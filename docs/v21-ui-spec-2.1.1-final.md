@@ -246,6 +246,28 @@ interface AsyncState {
 - `TextLike` 沿用现有 `src/locales/index.ts` 中的 `TextLike` 类型，不允许新建并行类型。
 - 任何接收 `value` 字段并展示给用户的 props 必须接受 `TextLike`，不允许 `string` 直写硬编码中文。
 
+### 5.10 模块专用组合组件
+
+以下组件用于承接设计稿中 Naive UI 没有的模块级工作台能力。它们不是跨模块共享基础组件，默认放在对应模块目录；只有被 2 个及以上模块复用时才允许提升到 `src/design-system/v211/components/`。
+
+| 组件 | 用途 | 实现约束 |
+| --- | --- | --- |
+| `V211MailWorkbench` | 邮件文件夹、消息列表、阅读区三栏组合 | `NLayout` + `NMenu` + `V211EntityList` + `NCard` |
+| `V211MailComposer` | 写信抽屉、附件、安全提示 | `NDrawer` + `NForm` + `NInput` + `NUpload` |
+| `V211CalendarGrid` | 周视图/日视图时间网格、事件色块 | 自定义 CSS grid + `NCard` + `NPopover` + `NDrawer`，进入白名单 |
+| `V211DriveExplorer` | 文件树、文件表、预览详情、分享面板 | `NTree` + `NDataTable` + `NDrawer` + `NUpload` |
+| `V211DocsEditorFrame` | 文档编辑画布、目录、评论、权限侧栏 | 编辑画布进入白名单；外层使用 `NTabs` + `NList` + `NDrawer` |
+| `V211SheetsGrid` | spreadsheet 网格、公式栏、选区、批注 | 自定义 grid renderer 进入白名单；工具栏使用 `NInput` + `NPopover` |
+| `V211PassVault` | 密码库列表、详情、安全评分、风险面板 | `V211EntityList` + `NCard` + `V211MiniChart` + `NModal` |
+| `V211CollaborationBoard` | 项目、任务、评论、成员活动组合 | `NDataTable` + `NList` + `NTimeline` |
+| `V211CommandConsole` | 命令执行、工作流、终端日志 | `NDataTable` + `NLog` 或白名单日志容器 |
+| `V211NotificationCenter` | 通知列表、规则、渠道、统计 | `V211EntityList` + `NDataTable` + `NForm` |
+| `V211AdminDashboard` | 管理后台 KPI、趋势图、审计、策略 | `V211MetricCard` + `V211Chart` + `NDataTable` |
+| `V211PermissionMatrix` | Docs/Admin 权限矩阵 | `NDataTable` + `NCheckbox` |
+| `V211AuditTimeline` | 审计和活动流 | `NTimeline` + `NTag` |
+
+模块专用组件同样受第 3 节 Naive UI 约束、第 10 节 ECharts 约束和第 13 节 a11y/i18n/响应式约束；不能因为不在共享组件目录而绕过门禁。
+
 ## 6. 架构分层
 
 ### 6.1 第一层：主题与 Token
@@ -716,6 +738,17 @@ use([LineChart, BarChart, PieChart, GaugeChart, GridComponent, TooltipComponent,
 | P4 | Pass / Collaboration / Command Center / Notifications 完成模块级验收；门禁达标（button ≤ 15、input ≤ 3、textarea = 0、select ≤ 1） |
 | P5 | Admin / Settings 完成；非白名单原生基础控件归零；dark 主题落地（如纳入） |
 | P6 | 全量并排截图签字；`v211-visual-parity-contract.test.mjs` 全部通过；性能/产物体积复测达标 |
+
+### 14.4 自动化门禁覆盖
+
+| 门禁 | 覆盖范围 |
+| --- | --- |
+| `pnpm --dir frontend-v2 test -- v211-naive-ui-contract` | 原生基础控件禁用、白名单格式、阶段阈值 |
+| `pnpm --dir frontend-v2 test -- v211-design-source-contract` | 模块路由与 `docs/MMMail/UI` 设计源映射、源图存在性 |
+| `pnpm --dir frontend-v2 test -- v211-visual-parity-contract` | 左侧导航宽度、顶部栏高度、右栏存在性、卡片密度、主色 token |
+| `pnpm --dir frontend-v2 test -- v21-design-token-contract` | `tokens.css`、`theme.ts`、图表色板语义 token 一致性 |
+| `pnpm --dir frontend-v2 test -- v21-design-system-components` | `V211*` 共享组件 barrel 导出、props/emits 签名和禁止深路径导入 |
+| `pnpm --dir frontend-v2 visual:qa` | 生成 `.tmp/v211-ui-comparison/` 下当前实现、设计源和并排对比截图 |
 
 ## 15. 目录结构与命名约定
 
