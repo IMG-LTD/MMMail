@@ -13,6 +13,12 @@
 - 运行与发布脚本：`scripts/`
 - CI 入口：`.github/workflows/ci.yml`
 
+## MMPay 仓库边界
+
+- `MMPay` 必须作为 `/home/xiang/桌面/project/MMMail-test/MMPay` 这类同级仓库存在，不得误嵌到 MMMail 工作树内。
+- 不允许新增 `MMMail/MMPay`、`MMMail/external/MMPay`、指向 MMPay 的 `.gitmodules`、`backend/pom.xml` 本地模块引用，或在 `docker-compose*.yml` 中引用 `../MMPay`。
+- `.gitignore` 必须保留 `MMPay/`，防止本地误 clone 或生成物被纳入 MMMail 提交。
+
 ## 仓库定位
 
 MMMail 是一个开源可自托管的邮件、日历、云盘、密码库与协作套件仓库。当前主线目标是把公开 Free 版本、自托管安装路径、v2.1.2 清理终态和 v2.2 开源商业化边界稳定下来。
