@@ -6,6 +6,7 @@ cd "$ROOT_DIR"
 
 source "$ROOT_DIR/scripts/lib/db-common.sh"
 source "$ROOT_DIR/scripts/lib/java-common.sh"
+source "$ROOT_DIR/scripts/check-docker-group.sh"
 
 MVN_BIN="$(resolve_maven_bin "$ROOT_DIR")"
 BACKEND_AUTH_RBAC_TESTS="AuthFlowIntegrationTest,OrgAuthenticationSecurityIntegrationTest,OrgAdminConsoleIntegrationTest,OrgMemberGovernanceIntegrationTest"
@@ -297,14 +298,11 @@ sed -i 's/MMMAIL_NACOS_ENABLED=true/MMMAIL_NACOS_ENABLED=false/' "$tmp_env_minim
 bash scripts/validate-runtime-env.sh "$tmp_env_minimal" >/tmp/mmmail-runtime-env-minimal.log 2>&1
 
 echo "[validate-local] compose assets"
-if command -v docker >/dev/null 2>&1 && docker_client_available; then
-  docker compose --env-file "$tmp_env_standard" -f docker-compose.yml config >/tmp/mmmail-docker-compose.log 2>&1
-  docker compose --env-file "$tmp_env_minimal" -f docker-compose.minimal.yml config >/tmp/mmmail-docker-compose-minimal.log 2>&1
-  echo "[validate-local] compose image smoke"
-  bash scripts/smoke-docker-compose.sh >/tmp/mmmail-compose-smoke.log 2>&1
-else
-  echo "[validate-local] skip docker compose config: docker daemon unavailable"
-fi
+require_docker_access
+docker compose --env-file "$tmp_env_standard" -f docker-compose.yml config >/tmp/mmmail-docker-compose.log 2>&1
+docker compose --env-file "$tmp_env_minimal" -f docker-compose.minimal.yml config >/tmp/mmmail-docker-compose-minimal.log 2>&1
+echo "[validate-local] compose image smoke"
+bash scripts/smoke-docker-compose.sh >/tmp/mmmail-compose-smoke.log 2>&1
 
 echo "[validate-local] secure defaults"
 if grep -nE "change-me|please-change-me-before-production-use" \

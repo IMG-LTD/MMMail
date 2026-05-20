@@ -10,6 +10,8 @@ import com.mmmail.server.commercial.oidc.OidcConfigVo;
 import com.mmmail.server.commercial.oidc.OidcSsoService;
 import com.mmmail.server.security.AuthCookieService;
 import com.mmmail.server.security.CommercialAuthorizationGate;
+import com.mmmail.server.service.OrgAccessService;
+import com.mmmail.server.util.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,22 +26,25 @@ import org.springframework.web.bind.annotation.RestController;
 public class OidcSsoController {
 
     private final CommercialAuthorizationGate commercialAuthorizationGate;
+    private final OrgAccessService orgAccessService;
     private final OidcSsoService oidcSsoService;
     private final AuthCookieService authCookieService;
 
     public OidcSsoController(
             CommercialAuthorizationGate commercialAuthorizationGate,
+            OrgAccessService orgAccessService,
             OidcSsoService oidcSsoService,
             AuthCookieService authCookieService
     ) {
         this.commercialAuthorizationGate = commercialAuthorizationGate;
+        this.orgAccessService = orgAccessService;
         this.oidcSsoService = oidcSsoService;
         this.authCookieService = authCookieService;
     }
 
     @GetMapping("/api/v2/orgs/{orgId}/oidc/config")
     public Result<OidcConfigVo> config(@PathVariable Long orgId, HttpServletRequest request) {
-        commercialAuthorizationGate.enforceFeature(request, orgId, FeatureCode.OIDC_SSO);
+        enforceConfigAccess(request, orgId);
         return Result.success(oidcSsoService.config(orgId));
     }
 
@@ -49,7 +54,7 @@ public class OidcSsoController {
             @RequestBody OidcConfigUpsertRequest body,
             HttpServletRequest request
     ) {
-        commercialAuthorizationGate.enforceFeature(request, orgId, FeatureCode.OIDC_SSO);
+        enforceConfigAccess(request, orgId);
         return Result.success(oidcSsoService.saveConfig(orgId, body));
     }
 
@@ -77,5 +82,10 @@ public class OidcSsoController {
                 AuthCookieService.V2_AUTH_COOKIE_PATH
         );
         return Result.success(result);
+    }
+
+    private void enforceConfigAccess(HttpServletRequest request, Long orgId) {
+        orgAccessService.requireManageMember(SecurityUtils.currentUserId(), orgId);
+        commercialAuthorizationGate.enforceFeature(request, orgId, FeatureCode.OIDC_SSO);
     }
 }

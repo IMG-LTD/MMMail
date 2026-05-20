@@ -10,8 +10,8 @@
 #
 # 环境变量:
 #   MMMAIL_RELEASE_GATE_LOG_DIR  日志目录，默认 /tmp
-#   MMMAIL_SKIP_BACKEND          1 = 跳过后端 mvn test（5）
-#   MMMAIL_SKIP_E2E              1 = 跳过前端 e2e（8，本地无 docker 时使用）
+#   MMMAIL_SKIP_BACKEND          1 = 跳过后端测试步骤（9，本地排查用）
+#   MMMAIL_SKIP_E2E              1 = 跳过前端 e2e 步骤（12，本地排查用）
 
 set -euo pipefail
 

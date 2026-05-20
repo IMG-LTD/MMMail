@@ -2,6 +2,7 @@ package com.mmmail.server.controller;
 
 import com.mmmail.server.commercial.FeatureCode;
 import com.mmmail.server.security.CommercialAuthorizationGate;
+import com.mmmail.server.service.OrgAccessService;
 import com.mmmail.server.service.OrgAuditQueryService;
 import com.mmmail.server.util.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,13 +26,16 @@ public class OrgAuditExportController {
     private static final String JSONL_MEDIA_TYPE = "application/x-ndjson";
 
     private final CommercialAuthorizationGate commercialAuthorizationGate;
+    private final OrgAccessService orgAccessService;
     private final OrgAuditQueryService orgAuditQueryService;
 
     public OrgAuditExportController(
             CommercialAuthorizationGate commercialAuthorizationGate,
+            OrgAccessService orgAccessService,
             OrgAuditQueryService orgAuditQueryService
     ) {
         this.commercialAuthorizationGate = commercialAuthorizationGate;
+        this.orgAccessService = orgAccessService;
         this.orgAuditQueryService = orgAuditQueryService;
     }
 
@@ -70,6 +74,7 @@ public class OrgAuditExportController {
             String sortDirection,
             HttpServletRequest request
     ) {
+        orgAccessService.requireManageMember(userId, orgId);
         commercialAuthorizationGate.enforceFeature(request, orgId, FeatureCode.AUDIT_EXPORT);
         OrgAuditQueryService.JsonlExportFile file = orgAuditQueryService.exportJsonlEvents(
                 userId, orgId, limit, eventTypes, cursor, fromDate, toDate, sortDirection, request.getRemoteAddr()

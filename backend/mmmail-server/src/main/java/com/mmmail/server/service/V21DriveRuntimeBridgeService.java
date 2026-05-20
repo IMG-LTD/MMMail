@@ -5,13 +5,11 @@ import com.mmmail.common.exception.BizException;
 import com.mmmail.common.exception.ErrorCode;
 import com.mmmail.server.mapper.DriveItemMapper;
 import com.mmmail.server.mapper.DriveShareLinkMapper;
-import com.mmmail.server.model.dto.CreateDriveFileRequest;
 import com.mmmail.server.model.dto.CreateDriveShareRequest;
 import com.mmmail.server.model.dto.MoveDriveItemRequest;
 import com.mmmail.server.model.dto.RenameDriveItemRequest;
 import com.mmmail.server.model.dto.UploadDriveFileRequest;
 import com.mmmail.server.model.dto.V21DriveFileUpdateRequest;
-import com.mmmail.server.model.dto.V21DriveUploadRequest;
 import com.mmmail.server.model.entity.DriveItem;
 import com.mmmail.server.model.entity.DriveShareLink;
 import com.mmmail.server.model.vo.DriveItemVo;
@@ -28,7 +26,6 @@ public class V21DriveRuntimeBridgeService {
     private static final String ITEM_TYPE_FILE = "FILE";
     private static final String ITEM_TYPE_FOLDER = "FOLDER";
     private static final String SHARE_STATUS_ACTIVE = "ACTIVE";
-    private static final String DEFAULT_BINARY_MIME = "application/octet-stream";
     private static final int DELETED_FLAG_ACTIVE = 0;
     private static final int MAX_LIST_LIMIT = 100;
     private static final long EMPTY_SIZE_BYTES = 0L;
@@ -60,10 +57,6 @@ public class V21DriveRuntimeBridgeService {
 
     public DriveUsageVo usage(Long userId, String ipAddress) {
         return driveService.usage(userId, ipAddress);
-    }
-
-    public DriveItemVo createUpload(Long userId, V21DriveUploadRequest request, String ipAddress) {
-        return driveService.createFile(userId, toCreateFileRequest(request), ipAddress);
     }
 
     public DriveItemVo uploadFile(Long userId, UploadDriveFileRequest request, String ipAddress) {
@@ -104,17 +97,6 @@ public class V21DriveRuntimeBridgeService {
 
     public DriveShareLinkVo createShare(Long userId, Long itemId, CreateDriveShareRequest request, String ipAddress) {
         return driveService.createShare(userId, itemId, request, ipAddress);
-    }
-
-    private static CreateDriveFileRequest toCreateFileRequest(V21DriveUploadRequest request) {
-        return new CreateDriveFileRequest(
-                request.fileName(),
-                request.parentId(),
-                DEFAULT_BINARY_MIME,
-                request.sizeBytes(),
-                null,
-                null
-        );
     }
 
     private static Integer normalizeListLimit(Integer limit) {

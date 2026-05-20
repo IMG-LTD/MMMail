@@ -58,8 +58,9 @@ class BackendV22AuditExportContractTest {
     @Test
     void v2ControllerRequiresBusinessAuditExportFeatureBeforeReturningJsonl() {
         CommercialAuthorizationGate gate = mock(CommercialAuthorizationGate.class);
+        OrgAccessService accessService = mock(OrgAccessService.class);
         OrgAuditQueryService service = mock(OrgAuditQueryService.class);
-        OrgAuditExportController controller = new OrgAuditExportController(gate, service);
+        OrgAuditExportController controller = new OrgAuditExportController(gate, accessService, service);
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v2/orgs/99/audit/events/export");
         byte[] content = "{}\n".getBytes(StandardCharsets.UTF_8);
         when(service.exportJsonlEvents(USER_ID, ORG_ID, 20, "ORG_DOMAIN_ADD", "0", null, null, "ASC", "203.0.113.10"))
@@ -71,6 +72,7 @@ class BackendV22AuditExportContractTest {
         );
 
         verify(gate).enforceFeature(request, ORG_ID, FeatureCode.AUDIT_EXPORT);
+        verify(accessService).requireManageMember(USER_ID, ORG_ID);
         assertThat(response.getHeaders().getContentType().toString()).contains("application/x-ndjson");
         assertThat(response.getHeaders().getContentDisposition().getFilename()).endsWith(".jsonl");
     }

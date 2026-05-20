@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mmmail.common.exception.ErrorCode;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -14,6 +16,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -144,6 +147,45 @@ class BackendV21DriveRuntimeBridgeTest {
     }
 
     @Test
+    void v21DriveJsonUploadShouldRejectMetadataOnlySuccess() throws Exception {
+        String token = register("v21-drive-json-" + System.nanoTime() + "@mmmail.local", "V21 Drive Json");
+
+        mockMvc.perform(post("/api/v2/drive/uploads")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "fileName": "metadata-only.txt",
+                                  "parentId": null,
+                                  "sizeBytes": 12
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("multipart")));
+    }
+
+    @Test
+    void v21DriveDuplicateMultipartUploadShouldNotLeaveOrphanStoredFile() throws Exception {
+        String token = register("v21-drive-duplicate-" + System.nanoTime() + "@mmmail.local", "V21 Drive Duplicate");
+        createV21Upload(token, "duplicate.txt", null, 12);
+        long storedFilesBeforeDuplicate = countStoredFiles();
+        MockMultipartFile duplicate = new MockMultipartFile(
+                "file",
+                "duplicate.txt",
+                "text/plain",
+                "duplicate content".getBytes(StandardCharsets.UTF_8)
+        );
+
+        mockMvc.perform(multipart("/api/v2/drive/uploads")
+                        .file(duplicate)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.INVALID_ARGUMENT.getCode()));
+
+        assertThat(countStoredFiles()).isEqualTo(storedFilesBeforeDuplicate);
+    }
+
+    @Test
     void v21DrivePatchShouldRejectUnknownFieldsBeforeMutation() throws Exception {
         String token = register("v21-drive-strict-" + System.nanoTime() + "@mmmail.local", "V21 Drive Strict");
         String fileId = createV21Upload(token, "v21-strict.bin", null, 7);
@@ -183,17 +225,15 @@ class BackendV21DriveRuntimeBridgeTest {
     }
 
     private String createV21Upload(String token, String fileName, String parentId, long sizeBytes) throws Exception {
-        String parentField = parentId == null ? "null" : '"' + parentId + '"';
-        MvcResult result = mockMvc.perform(post("/api/v2/drive/uploads")
-                        .header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "fileName": "%s",
-                                  "parentId": %s,
-                                  "sizeBytes": %d
-                                }
-                                """.formatted(fileName, parentField, sizeBytes)))
+        byte[] content = "x".repeat(Math.toIntExact(sizeBytes)).getBytes(StandardCharsets.UTF_8);
+        MockMultipartFile file = new MockMultipartFile("file", fileName, "application/octet-stream", content);
+        var request = multipart("/api/v2/drive/uploads")
+                .file(file)
+                .header("Authorization", "Bearer " + token);
+        if (parentId != null) {
+            request.param("parentId", parentId);
+        }
+        MvcResult result = mockMvc.perform(request)
                 .andExpect(status().isOk())
                 .andReturn();
         return readJson(result).at("/data/id").asText();
@@ -232,5 +272,15 @@ class BackendV21DriveRuntimeBridgeTest {
 
     private JsonNode readJson(MvcResult result) throws Exception {
         return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    private long countStoredFiles() throws Exception {
+        Path driveRoot = Path.of(System.getProperty("java.io.tmpdir"), "mmmail-drive-test");
+        if (!Files.exists(driveRoot)) {
+            return 0L;
+        }
+        try (var paths = Files.walk(driveRoot)) {
+            return paths.filter(Files::isRegularFile).count();
+        }
     }
 }

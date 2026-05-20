@@ -39,9 +39,15 @@ class BackendV22CommercialSurfaceCoverageContractTest {
         String auditController = read("backend/mmmail-server/src/main/java/com/mmmail/server/controller/OrgAuditExportController.java");
         String dsrController = read("backend/mmmail-server/src/main/java/com/mmmail/server/controller/DsrRequestController.java");
 
-        assertThat(count(oidcController, "commercialAuthorizationGate.enforceFeature(request, orgId, FeatureCode.OIDC_SSO)")).isEqualTo(2);
+        assertThat(oidcController).contains("OrgAccessService", "requireManageMember(SecurityUtils.currentUserId(), orgId)");
+        assertThat(count(oidcController, "commercialAuthorizationGate.enforceFeature(request, orgId, FeatureCode.OIDC_SSO)")).isEqualTo(1);
         assertThat(oidcService).contains("featureGate().requireFeature", "FeatureCode.OIDC_SSO");
-        assertThat(auditController).contains("commercialAuthorizationGate.enforceFeature(request, orgId, FeatureCode.AUDIT_EXPORT)");
+        assertThat(auditController).contains(
+                "OrgAccessService",
+                "orgAccessService.requireManageMember(userId, orgId)",
+                "commercialAuthorizationGate.enforceFeature(request, orgId, FeatureCode.AUDIT_EXPORT)"
+        );
+        assertThat(dsrController).contains("OrgAccessService", "orgAccessService.requireManageMember");
         assertThat(count(dsrController, "commercialAuthorizationGate.enforceFeature(request, orgId, FeatureCode.DSR_REQUESTS)")).isEqualTo(3);
     }
 

@@ -261,6 +261,9 @@ test("v2.2 local validation guards repository governance files", async () => {
   assert.match(validateSecurity, /report_root="\$ROOT_DIR\/\$report_root"/);
   assert.match(ciWorkflow, /MMMAIL_SECURITY_REPORT_DIR: artifacts\/security/);
   assert.doesNotMatch(validateLocal, /ROOT_DIR\/artifacts\/security/);
+  assert.match(validateLocal, /source "\$ROOT_DIR\/scripts\/check-docker-group\.sh"/);
+  assert.match(validateLocal, /require_docker_access/);
+  assert.doesNotMatch(validateLocal, /skip docker compose config: docker daemon unavailable/);
   assert.match(validateLocal, /node frontend-admin\/scripts\/normalize-generated-types\.mjs/);
   assert.match(validateLocal, /git diff --check/);
 });
@@ -288,6 +291,8 @@ test("v2.2 release gate documents the expanded deployment step count", async () 
   assert.match(releaseGate, /run_step 21 "legacy-frontend-freeze"/);
   assert.match(releaseGate, /step_compose_smoke/);
   assert.match(releaseGate, /run_step 22 "compose-image-smoke"/);
+  assert.match(releaseGate, /MMMAIL_SKIP_BACKEND\s+1 = 跳过后端测试步骤（9，本地排查用）/);
+  assert.match(releaseGate, /MMMAIL_SKIP_E2E\s+1 = 跳过前端 e2e 步骤（12，本地排查用）/);
   assert.match(releaseGateJob, /fetch-depth: 0/);
   assert.match(releaseGateJob, /needs: \[frontend, backend, validate, docker-test-baseline\]/);
   assert.doesNotMatch(releaseGate, /全 12 步/);

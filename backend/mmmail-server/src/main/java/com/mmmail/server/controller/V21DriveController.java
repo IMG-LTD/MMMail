@@ -1,5 +1,7 @@
 package com.mmmail.server.controller;
 
+import com.mmmail.common.exception.BizException;
+import com.mmmail.common.exception.ErrorCode;
 import com.mmmail.common.model.Result;
 import com.mmmail.server.model.dto.CreateDriveShareRequest;
 import com.mmmail.server.model.dto.UploadDriveFileRequest;
@@ -67,11 +69,7 @@ public class V21DriveController {
             @Valid @RequestBody V21DriveUploadRequest request,
             HttpServletRequest httpRequest
     ) {
-        return Result.success(driveRuntimeBridgeService.createUpload(
-                SecurityUtils.currentUserId(),
-                request,
-                clientIpResolver.resolve(httpRequest)
-        ));
+        throw new BizException(ErrorCode.INVALID_ARGUMENT, "Drive upload requires multipart file content");
     }
 
     @PostMapping(path = "/uploads", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

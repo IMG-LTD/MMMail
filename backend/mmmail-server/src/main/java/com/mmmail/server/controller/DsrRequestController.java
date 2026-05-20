@@ -6,6 +6,7 @@ import com.mmmail.server.compliance.DsrRequestService;
 import com.mmmail.server.model.dto.DsrRequestCreateRequest;
 import com.mmmail.server.model.vo.DsrJobVo;
 import com.mmmail.server.security.CommercialAuthorizationGate;
+import com.mmmail.server.service.OrgAccessService;
 import com.mmmail.server.util.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -25,13 +26,16 @@ public class DsrRequestController {
     private static final String TRACE_ID_HEADER = "X-B3-TraceId";
 
     private final CommercialAuthorizationGate commercialAuthorizationGate;
+    private final OrgAccessService orgAccessService;
     private final DsrRequestService dsrRequestService;
 
     public DsrRequestController(
             CommercialAuthorizationGate commercialAuthorizationGate,
+            OrgAccessService orgAccessService,
             DsrRequestService dsrRequestService
     ) {
         this.commercialAuthorizationGate = commercialAuthorizationGate;
+        this.orgAccessService = orgAccessService;
         this.dsrRequestService = dsrRequestService;
     }
 
@@ -54,6 +58,7 @@ public class DsrRequestController {
             String traceId,
             HttpServletRequest request
     ) {
+        orgAccessService.requireManageMember(userId, orgId);
         commercialAuthorizationGate.enforceFeature(request, orgId, FeatureCode.DSR_REQUESTS);
         return Result.success(dsrRequestService.queueExport(userId, orgId, requestBody, requestId, traceId));
     }
@@ -66,9 +71,11 @@ public class DsrRequestController {
             @RequestHeader(value = TRACE_ID_HEADER, required = false) String traceId,
             HttpServletRequest request
     ) {
+        Long userId = SecurityUtils.currentUserId();
+        orgAccessService.requireManageMember(userId, orgId);
         commercialAuthorizationGate.enforceFeature(request, orgId, FeatureCode.DSR_REQUESTS);
         return Result.success(dsrRequestService.queueErasure(
-                SecurityUtils.currentUserId(), orgId, requestBody, requestId, traceId
+                userId, orgId, requestBody, requestId, traceId
         ));
     }
 
@@ -78,6 +85,7 @@ public class DsrRequestController {
             @PathVariable Long jobId,
             HttpServletRequest request
     ) {
+        orgAccessService.requireManageMember(SecurityUtils.currentUserId(), orgId);
         commercialAuthorizationGate.enforceFeature(request, orgId, FeatureCode.DSR_REQUESTS);
         return Result.success(dsrRequestService.readJob(orgId, jobId));
     }

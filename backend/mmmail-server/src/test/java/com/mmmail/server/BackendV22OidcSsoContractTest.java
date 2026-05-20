@@ -192,9 +192,11 @@ class BackendV22OidcSsoContractTest {
         String spec = read("docs/v22-open-source-commercial-spec.md");
 
         assertThat(controller).contains(
+                "OrgAccessService",
                 "/api/v2/orgs/{orgId}/oidc/config",
                 "/api/v2/auth/oidc/login",
                 "/api/v2/auth/oidc/callback",
+                "requireManageMember(SecurityUtils.currentUserId(), orgId)",
                 "enforceFeature(request, orgId, FeatureCode.OIDC_SSO)"
         );
         assertThat(service).contains(

@@ -24,6 +24,7 @@ import com.mmmail.server.jobs.ExplicitJobRunHandlerRegistry;
 import com.mmmail.server.model.dto.DsrRequestCreateRequest;
 import com.mmmail.server.model.vo.DsrJobVo;
 import com.mmmail.server.security.CommercialAuthorizationGate;
+import com.mmmail.server.service.OrgAccessService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -36,6 +37,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
@@ -73,8 +75,9 @@ class BackendV22DsrContractTest {
     @Test
     void controllerRequiresBusinessDsrFeatureBeforeQueuingRequests() {
         CommercialAuthorizationGate gate = mock(CommercialAuthorizationGate.class);
+        OrgAccessService accessService = mock(OrgAccessService.class);
         DsrRequestService service = mock(DsrRequestService.class);
-        DsrRequestController controller = new DsrRequestController(gate, service);
+        DsrRequestController controller = new DsrRequestController(gate, accessService, service);
         MockHttpServletRequest httpRequest = new MockHttpServletRequest("POST", "/api/v2/orgs/42/dsr/export");
         DsrRequestCreateRequest body = dsrRequest(DsrErasureMode.ANONYMIZE);
         DsrJobVo queued = new DsrJobVo(100L, "export", "queued", SUBJECT_USER_ID, "subject@example.com", null);
@@ -84,8 +87,30 @@ class BackendV22DsrContractTest {
                 ACTOR_USER_ID, ORG_ID, body, "req-1", "trace-1", httpRequest
         );
 
+        verify(accessService).requireManageMember(ACTOR_USER_ID, ORG_ID);
         verify(gate).enforceFeature(httpRequest, ORG_ID, FeatureCode.DSR_REQUESTS);
         assertThat(result.data()).isEqualTo(queued);
+    }
+
+    @Test
+    void controllerRejectsDsrRequestsBeforeQueuingWhenActorCannotManageOrg() {
+        CommercialAuthorizationGate gate = mock(CommercialAuthorizationGate.class);
+        OrgAccessService accessService = mock(OrgAccessService.class);
+        DsrRequestService service = mock(DsrRequestService.class);
+        DsrRequestController controller = new DsrRequestController(gate, accessService, service);
+        MockHttpServletRequest httpRequest = new MockHttpServletRequest("POST", "/api/v2/orgs/42/dsr/export");
+        DsrRequestCreateRequest body = dsrRequest(DsrErasureMode.ANONYMIZE);
+        when(accessService.requireManageMember(ACTOR_USER_ID, ORG_ID))
+                .thenThrow(new com.mmmail.common.exception.BizException(
+                        com.mmmail.common.exception.ErrorCode.ORG_FORBIDDEN,
+                        "Only OWNER or ADMIN can manage organization governance"
+                ));
+
+        assertThatThrownBy(() -> controller.queueExport(ACTOR_USER_ID, ORG_ID, body, "req-1", "trace-1", httpRequest))
+                .isInstanceOf(com.mmmail.common.exception.BizException.class)
+                .hasMessageContaining("OWNER or ADMIN");
+        verify(gate, times(0)).enforceFeature(any(), any(), any());
+        verify(service, times(0)).queueExport(any(), any(), any(), any(), any());
     }
 
     @Test

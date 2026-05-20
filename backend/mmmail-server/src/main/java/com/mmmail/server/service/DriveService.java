@@ -417,8 +417,9 @@ public class DriveService {
     @Transactional
     public DriveItemVo uploadFile(Long userId, UploadDriveFileRequest request, String ipAddress) {
         ensureParentFolder(userId, request.getParentId());
-        PreparedUpload upload = prepareOwnedUpload(userId, request, null, ipAddress);
-        ensureNameUnique(userId, request.getParentId(), ITEM_TYPE_FILE, upload.fileName(), null);
+        ResolvedUploadInput uploadInput = resolveUploadInput(request, null);
+        ensureNameUnique(userId, request.getParentId(), ITEM_TYPE_FILE, uploadInput.fileName(), null);
+        PreparedUpload upload = prepareOwnedUpload(userId, uploadInput, ipAddress);
         LocalDateTime now = LocalDateTime.now();
         DriveItem item = new DriveItem();
         item.setOwnerId(userId);
@@ -485,7 +486,7 @@ public class DriveService {
     @Transactional
     public DriveItemVo uploadFileVersion(Long userId, Long itemId, UploadDriveFileRequest request, String ipAddress) {
         DriveItem currentItem = loadOwnedFile(userId, itemId);
-        PreparedUpload upload = prepareOwnedUpload(userId, request, currentItem.getName(), ipAddress);
+        PreparedUpload upload = prepareOwnedUpload(userId, resolveUploadInput(request, currentItem.getName()), ipAddress);
         snapshotCurrentItemAsVersion(currentItem);
         currentItem.setMimeType(upload.mimeType());
         currentItem.setSizeBytes(upload.sizeBytes());
@@ -1314,16 +1315,23 @@ public class DriveService {
         return mimeType.trim().toLowerCase();
     }
 
-    private PreparedUpload prepareOwnedUpload(
-            Long userId,
-            UploadDriveFileRequest request,
-            String fixedFileName,
-            String ipAddress
-    ) {
-        MultipartFile file = requireUploadFile(request.getFile());
-        byte[] content = readUploadBytes(file);
+    private PreparedUpload prepareOwnedUpload(Long userId, ResolvedUploadInput uploadInput, String ipAddress) {
+        byte[] content = readUploadBytes(uploadInput.file());
         long storedSize = validateUploadSize(content.length);
         suiteService.assertDriveStorageQuota(userId, storedSize, ipAddress);
+        String storagePath = normalizeNullableText(storeUploadedFile(userId, uploadInput.fileName(), content), 512);
+        return new PreparedUpload(
+                uploadInput.fileName(),
+                uploadInput.mimeType(),
+                storedSize,
+                storagePath,
+                sha256(content),
+                uploadInput.e2eeMetadata()
+        );
+    }
+
+    private ResolvedUploadInput resolveUploadInput(UploadDriveFileRequest request, String fixedFileName) {
+        MultipartFile file = requireUploadFile(request.getFile());
         DriveFileE2eeService.DriveFileE2eeMetadata e2eeMetadata = driveFileE2eeService.resolveUpload(
                 request.getE2eeEnabled(),
                 request.getE2eeAlgorithm(),
@@ -1331,8 +1339,7 @@ public class DriveService {
         );
         String fileName = resolveUploadFileName(request, file, fixedFileName, e2eeMetadata.enabled());
         String mimeType = resolveUploadMimeType(request, file, e2eeMetadata.enabled());
-        String storagePath = normalizeNullableText(storeUploadedFile(userId, fileName, content), 512);
-        return new PreparedUpload(fileName, mimeType, storedSize, storagePath, sha256(content), e2eeMetadata);
+        return new ResolvedUploadInput(file, fileName, mimeType, e2eeMetadata);
     }
 
     private MultipartFile requireUploadFile(MultipartFile file) {
@@ -2324,6 +2331,14 @@ public class DriveService {
             return false;
         }
         return currentParentId.equals(targetParentId);
+    }
+
+    private record ResolvedUploadInput(
+            MultipartFile file,
+            String fileName,
+            String mimeType,
+            DriveFileE2eeService.DriveFileE2eeMetadata e2eeMetadata
+    ) {
     }
 
     private record PreparedUpload(
