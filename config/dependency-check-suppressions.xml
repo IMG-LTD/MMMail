@@ -140,6 +140,18 @@
         unrelated Netty runtime artifacts. Keep each suppression narrow to the exact
         Maven package URL and CVE so unrelated Netty findings still fail CI.
         ]]></notes>
+        <packageUrl>pkg:maven/io.netty/netty-transport-native-kqueue@4.1.133.Final</packageUrl>
+        <cve>CVE-2026-42582</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+        False positive for Netty artifacts at 4.1.133.Final.
+        CVE-2026-42582 targets the Netty HTTP/3 codec package io.netty:netty-codec-http3
+        QPACK decoder and is patched in 4.2.13.Final. MMMail does not include
+        io.netty:netty-codec-http3; the scanner matched the broader Netty CPE to
+        unrelated Netty runtime artifacts. Keep each suppression narrow to the exact
+        Maven package URL and CVE so unrelated Netty findings still fail CI.
+        ]]></notes>
         <packageUrl>pkg:maven/io.netty/netty-codec-http@4.1.133.Final</packageUrl>
         <cve>CVE-2026-42582</cve>
     </suppress>
