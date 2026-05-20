@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { createE2EAccount, createWalletAccount, loginViaUi, receiveWalletTransaction } from './real-backend';
+import {
+  createE2EAccount,
+  createWalletAccount,
+  gotoAppRoute,
+  loginViaUi,
+  receiveWalletTransaction
+} from './real-backend';
 
 test('v212 wallet flow shows a backend deposit and signs the pending transaction', async ({
   page,
@@ -11,7 +17,7 @@ test('v212 wallet flow shows a backend deposit and signs the pending transaction
   const transaction = await receiveWalletTransaction(request, account, wallet.accountId, 25_000);
 
   await loginViaUi(page, account);
-  await page.goto(`/wallet/transactions/${transaction.transactionId}`);
+  await gotoAppRoute(page, `/wallet/transactions/${transaction.transactionId}`);
 
   await expect(page.getByText(walletName).first()).toBeVisible();
   await expect(page.getByText(transaction.transactionId).first()).toBeVisible();

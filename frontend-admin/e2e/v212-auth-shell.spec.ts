@@ -12,18 +12,21 @@ test.beforeEach(async ({ page }) => {
 
 test('fetchLogin authenticates from the redesigned login shell', async ({ page }) => {
   await page.goto('/login');
+  await waitForAppIdle(page);
 
   await expect(page.getByText('MMMail').first()).toBeVisible();
   await page.getByPlaceholder(/邮箱|email/i).fill('user@mmmail.local');
   await page.getByPlaceholder(/密码|password/i).fill('123456');
   await page.getByRole('button', { name: /确认|confirm/i }).click();
 
-  await page.waitForURL(/\/home$/);
+  await expect(page).toHaveURL(/\/home$/);
+  await waitForAppIdle(page);
   await expect(page.getByText(/Workspace|工作台|System Status|系统状态/i).first()).toBeVisible();
 });
 
 test('fetchRegister creates an account from the redesigned register flow', async ({ page }) => {
   await page.goto('/login/register');
+  await waitForAppIdle(page);
 
   await page.getByPlaceholder(/用户名|user name/i).fill('E2EUser');
   await page.getByPlaceholder(/邮箱|email/i).fill('new-user@mmmail.local');
@@ -31,9 +34,15 @@ test('fetchRegister creates an account from the redesigned register flow', async
   await page.getByPlaceholder(/再次输入密码|password again/i).fill('123456');
   await page.getByRole('button', { name: /创建账户|create account/i }).click();
 
-  await page.waitForURL(/\/home$/);
+  await expect(page).toHaveURL(/\/home$/);
+  await waitForAppIdle(page);
   await expect(page.getByText(/Workspace|工作台|System Status|系统状态/i).first()).toBeVisible();
 });
+
+async function waitForAppIdle(page: Page) {
+  await page.locator('#nprogress').waitFor({ state: 'detached' });
+  await expect(page.locator('vite-error-overlay')).toHaveCount(0);
+}
 
 async function registerAuthRoutes(page: Page) {
   await page.route('**/api/v2/auth/login', async route => {

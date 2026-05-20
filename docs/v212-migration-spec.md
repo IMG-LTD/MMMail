@@ -449,7 +449,7 @@ Soybean Admin 内置了完整的认证流程，需要适配 MMMail 后端：
 | 功能 | 实现方式 |
 |------|----------|
 | Token 刷新 | 沿用 Soybean 的 `refreshToken` 拦截器 |
-| 组织上下文 | 请求拦截器注入 `X-Org-Id` header |
+| 组织上下文 | 请求拦截器注入 `X-MMMAIL-ORG-ID` header |
 | 错误码映射 | 适配 MMMail 后端错误码（code: 20001-90000） |
 | 文件上传 | multipart/form-data 处理 |
 | WebSocket | 独立连接管理（通知/协同编辑） |
@@ -764,7 +764,7 @@ export const request = createRequest({
   onRequest(config) {
     const orgStore = useOrgStore()
     if (orgStore.currentOrgId) {
-      config.headers['X-Org-Id'] = orgStore.currentOrgId
+      config.headers['X-MMMAIL-ORG-ID'] = orgStore.currentOrgId
     }
     return config
   },

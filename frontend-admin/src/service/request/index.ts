@@ -8,6 +8,7 @@ import { getAuthorization, handleExpiredRequest, showErrorMsg } from './shared';
 import type { RequestInstanceState } from './type';
 
 const REQUEST_ID_RESPONSE_HEADER = 'x-request-id';
+const ORG_SCOPE_HEADER = 'X-MMMAIL-ORG-ID';
 
 const isHttpProxy = import.meta.env.DEV && import.meta.env.VITE_HTTP_PROXY === 'Y';
 const { baseURL, otherBaseURL } = getServiceBaseURL(import.meta.env, isHttpProxy);
@@ -30,7 +31,7 @@ export const request = createFlatRequest(
       const orgStore = useOrgStore();
       Object.assign(config.headers, {
         Authorization,
-        'X-Org-Id': orgStore.currentOrgId || undefined
+        [ORG_SCOPE_HEADER]: orgStore.currentOrgId || undefined
       });
 
       return config;

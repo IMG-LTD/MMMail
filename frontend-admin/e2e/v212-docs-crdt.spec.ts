@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createDocsNote, createE2EAccount, loginViaUi } from './real-backend';
+import { createDocsNote, createE2EAccount, gotoAppRoute, loginViaUi } from './real-backend';
 
 test('v212 docs CRDT syncs edits between two browser contexts over the real websocket', async ({
   browser,
@@ -32,7 +32,7 @@ test('v212 docs CRDT syncs edits between two browser contexts over the real webs
 });
 
 async function openNote(page: Page, noteTitle: string) {
-  await page.goto('/docs');
+  await gotoAppRoute(page, '/docs');
   await page.getByText(noteTitle).first().click();
   await expect(page.locator('.ProseMirror')).toBeVisible();
 }

@@ -162,7 +162,7 @@ Base path: `/api/v1/search`
 
 Base path: `/api/v1/domains`
 
-- 所有请求必须带 `X-Org-Id`。
+- 所有组织作用域请求必须带 `X-MMMAIL-ORG-ID`。
 - `GET /api/v1/domains`：列出组织域名。
 - `POST /api/v1/domains`：创建域名。
 - `GET /api/v1/domains/{domainId}`：读取域名详情。

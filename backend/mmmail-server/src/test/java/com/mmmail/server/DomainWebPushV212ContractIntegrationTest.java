@@ -2,6 +2,7 @@ package com.mmmail.server;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mmmail.foundation.tenant.TenantScopeHeaders;
 import com.mmmail.server.service.DomainDnsLookupService;
 import com.mmmail.server.service.WebPushDeliveryGateway;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DomainWebPushV212ContractIntegrationTest {
 
     private static final String PASSWORD = "Password@123";
-    private static final String ORG_HEADER = "X-Org-Id";
+    private static final String ORG_HEADER = TenantScopeHeaders.ORG_ID;
     private static final String ENDPOINT = "https://push.example.test/subscriptions/v212";
     private static final String P256DH = "BOr7vJH3xpP9Jm7hM7W9l0lmZg0b4YdOq0sVQxv5V4w";
     private static final String AUTH = "f3dJ6l7Qf8k2m1z9";

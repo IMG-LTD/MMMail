@@ -129,7 +129,8 @@ test('v2.1.2 phase 1 adapts MMMail auth, org scope, and access checks', async ()
   assert.match(authApi, /\/api\/v2\/auth\/register/);
   assert.match(authApi, /\/api\/v2\/auth\/refresh/);
   assert.match(request, /@sa\/axios/);
-  assert.match(request, /X-Org-Id/);
+  assert.match(request, /X-MMMAIL-ORG-ID/);
+  assert.doesNotMatch(request, /X-Org-Id/);
   assert.match(orgStore, /currentOrgId/);
   assert.match(authStore, /entitlements/);
   assert.match(authStore, /featureFlags/);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createE2EAccount, createTeamSpace, loginViaUi } from './real-backend';
+import { createE2EAccount, createTeamSpace, gotoAppRoute, loginViaUi } from './real-backend';
 
 test('v212 business overview renders backend team-space data and opens the drawer', async ({
   page,
@@ -10,7 +10,7 @@ test('v212 business overview renders backend team-space data and opens the drawe
   await createTeamSpace(request, account, teamName);
 
   await loginViaUi(page, account);
-  await page.goto('/business-overview');
+  await gotoAppRoute(page, '/business-overview');
 
   await expect(page.getByText(teamName).first()).toBeVisible();
   await page

@@ -106,10 +106,11 @@ test('blocked commercial state consumes backend entitlement details and is local
 });
 
 test('commercial browser a11y gate covers auth and entitlement surfaces', async () => {
-  const [packageJsonSource, e2eSpec, playwrightConfig] = await Promise.all([
+  const [packageJsonSource, e2eSpec, playwrightConfig, e2eWebServer] = await Promise.all([
     readSource('package.json'),
     readSource('e2e/v22-commercial-a11y.spec.ts'),
-    readSource('playwright.config.ts')
+    readSource('playwright.config.ts'),
+    readSource('scripts/e2e-web-server.sh')
   ]);
   const packageJson = JSON.parse(packageJsonSource);
 
@@ -124,5 +125,6 @@ test('commercial browser a11y gate covers auth and entitlement surfaces', async 
   assert.match(e2eSpec, /requiredEdition:\s*'BUSINESS'/);
   assert.match(e2eSpec, /critical|serious/);
   assert.match(e2eSpec, /api\/v2\/billing\/license\/status/);
-  assert.match(playwrightConfig, /VITE_DEVTOOLS_ENABLED=N/);
+  assert.match(playwrightConfig, /scripts\/e2e-web-server\.sh/);
+  assert.match(e2eWebServer, /VITE_DEVTOOLS_ENABLED=N/);
 });

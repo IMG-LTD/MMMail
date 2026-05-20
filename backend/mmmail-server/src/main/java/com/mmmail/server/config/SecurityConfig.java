@@ -3,6 +3,7 @@ package com.mmmail.server.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mmmail.common.exception.ErrorCode;
 import com.mmmail.common.model.Result;
+import com.mmmail.common.observability.TraceContext;
 import com.mmmail.foundation.tenant.TenantScopeHeaders;
 import com.mmmail.server.observability.RequestTracingFilter;
 import com.mmmail.server.security.JwtAuthFilter;
@@ -183,12 +184,18 @@ public class SecurityConfig {
                 TenantScopeHeaders.ORG_ID,
                 TenantScopeHeaders.SCOPE_ID,
                 "X-Drive-Share-Password",
+                TraceContext.REQUEST_ID_HEADER,
                 "Accept",
                 "Origin",
                 "Cache-Control",
                 "Pragma"
         ));
-        config.setExposedHeaders(List.of("Content-Disposition", "X-Preview-Truncated", "Set-Cookie"));
+        config.setExposedHeaders(List.of(
+                "Content-Disposition",
+                "X-Preview-Truncated",
+                "Set-Cookie",
+                TraceContext.REQUEST_ID_HEADER
+        ));
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
 

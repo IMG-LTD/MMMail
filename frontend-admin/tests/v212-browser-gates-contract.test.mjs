@@ -35,6 +35,53 @@ test('v2.1.2 browser gates cover auth shell flows and Lighthouse threshold', asy
   assert.match(lighthouseScript, /process\.exit\(0\)/);
 });
 
+test('v2.1.2 e2e auth waits for app idle before direct route hops', async () => {
+  const [
+    realBackend,
+    authShellSpec,
+    commercialA11ySpec,
+    businessOverviewSpec,
+    mailFlowSpec,
+    meetFlowSpec,
+    walletFlowSpec,
+    docsCrdtSpec,
+    entitlementPaywallSpec
+  ] = await Promise.all([
+    read('e2e/real-backend.ts'),
+    read('e2e/v212-auth-shell.spec.ts'),
+    read('e2e/v22-commercial-a11y.spec.ts'),
+    read('e2e/v212-business-overview.spec.ts'),
+    read('e2e/v212-mail-flow.spec.ts'),
+    read('e2e/v212-meet-flow.spec.ts'),
+    read('e2e/v212-wallet-flow.spec.ts'),
+    read('e2e/v212-docs-crdt.spec.ts'),
+    read('e2e/v212-entitlement-paywall.spec.ts')
+  ]);
+
+  assert.match(realBackend, /export async function waitForAppIdle/);
+  assert.match(realBackend, /export async function gotoAppRoute/);
+  assert.match(realBackend, /locator\('#nprogress'\)\.waitFor\(\{ state: 'detached'/);
+  assert.match(realBackend, /await page\.goto\('\/login'\);\n\s+await waitForAppIdle\(page\);/);
+  assert.match(realBackend, /await page\.goto\(route\);\n\s+await waitForAppIdle\(page\);/);
+  assert.match(authShellSpec, /await page\.goto\('\/login'\);\n\s+await waitForAppIdle\(page\);/);
+  assert.match(authShellSpec, /await page\.goto\('\/login\/register'\);\n\s+await waitForAppIdle\(page\);/);
+  assert.match(authShellSpec, /await expect\(page\)\.toHaveURL\(\/\\\/home\$\//);
+  assert.match(commercialA11ySpec, /async function gotoAppRoute/);
+  assert.match(commercialA11ySpec, /await gotoAppRoute\(page, '\/login\/register'\);/);
+  assert.match(commercialA11ySpec, /await waitForAppIdle\(page\);/);
+
+  for (const spec of [
+    businessOverviewSpec,
+    mailFlowSpec,
+    meetFlowSpec,
+    walletFlowSpec,
+    docsCrdtSpec,
+    entitlementPaywallSpec
+  ]) {
+    assert.match(spec, /gotoAppRoute/);
+  }
+});
+
 test('v2.1.2 password login first screen avoids heavy form component imports', async () => {
   const pwdLogin = await read('src/views/_builtin/login/modules/pwd-login.vue');
 

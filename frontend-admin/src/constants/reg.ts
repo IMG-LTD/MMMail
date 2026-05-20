@@ -12,7 +12,8 @@ export const REG_PHONE =
 export const REG_PWD = /^\w{6,18}$/;
 
 /** Email reg */
-export const REG_EMAIL = /^\w+([-+.]\w+)*@\w+([-.]\w+)*\.\w+([-.]\w+)*$/;
+export const REG_EMAIL =
+  /^[A-Za-z0-9](?:[A-Za-z0-9._%+-]*[A-Za-z0-9])?@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
 
 /** Six digit code reg */
 export const REG_CODE_SIX = /^\d{6}$/;

@@ -50,18 +50,18 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('v22 login and register shells have no severe a11y violations', async ({ page }) => {
-  await page.goto('/login');
+  await gotoAppRoute(page, '/login');
   await expect(page.getByText('MMMail').first()).toBeVisible();
   await assertNoSevereA11yViolations(page);
 
-  await page.goto('/login/register');
+  await gotoAppRoute(page, '/login/register');
   await expect(page.getByRole('button', { name: /创建账户|create account/i })).toBeVisible();
   await assertNoSevereA11yViolations(page);
 });
 
 test('v22 license settings panel has no severe a11y violations', async ({ page }) => {
   await authenticate(page);
-  await page.goto('/settings');
+  await gotoAppRoute(page, '/settings');
 
   await expect(page.getByText(/许可证|License/i).first()).toBeVisible();
   await expect(page.getByText(/外部计费状态|External billing status/i).first()).toBeVisible();
@@ -70,7 +70,7 @@ test('v22 license settings panel has no severe a11y violations', async ({ page }
 
 test('v22 billing and OIDC blocked state have no severe a11y violations', async ({ page }) => {
   await authenticate(page);
-  await page.goto('/admin/billing');
+  await gotoAppRoute(page, '/admin/billing');
 
   await expect(page.getByText(/外部计费状态|External billing status/i).first()).toBeVisible();
   await expect(page.getByText(/OIDC|单点登录/i).first()).toBeVisible();
@@ -81,11 +81,17 @@ test('v22 billing and OIDC blocked state have no severe a11y violations', async 
 });
 
 async function authenticate(page: Page) {
-  await page.goto('/login');
+  await gotoAppRoute(page, '/login');
   await page.getByPlaceholder(/邮箱|email/i).fill(E2E_USER);
   await page.getByPlaceholder(/密码|password/i).fill(E2E_PASSWORD);
   await page.getByRole('button', { name: /确认|confirm/i }).click();
-  await page.waitForURL(/\/home$/);
+  await expect(page).toHaveURL(/\/home$/, { timeout: 20_000 });
+  await waitForAppIdle(page);
+}
+
+async function gotoAppRoute(page: Page, route: string) {
+  await page.goto(route);
+  await waitForAppIdle(page);
 }
 
 async function assertNoSevereA11yViolations(page: Page, selector = DOCUMENT_A11Y_SCOPE) {

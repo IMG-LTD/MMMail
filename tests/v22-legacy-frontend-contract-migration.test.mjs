@@ -33,7 +33,8 @@ test('v2.2 legacy auth and workspace contracts are covered by frontend-admin sur
   ]);
 
   assert.match(request, /Authorization/);
-  assert.match(request, /X-Org-Id/);
+  assert.match(request, /X-MMMAIL-ORG-ID/);
+  assert.doesNotMatch(request, /X-Org-Id/);
   assert.match(orgStore, /currentOrgId/);
   assert.match(authStore, /localStg\.set\('refreshToken'/);
   assert.match(authStore, /orgStore\.setCurrentOrgId\(payload\.currentOrgId/);

@@ -3,6 +3,7 @@ import { expect, type APIRequestContext, type Page, type TestInfo } from '@playw
 const API_SUCCESS_CODE = 0;
 const DEFAULT_BACKEND_PORT = process.env.MMMAIL_E2E_BACKEND_PORT || 18080;
 const DEFAULT_API_BASE_URL = `http://127.0.0.1:${DEFAULT_BACKEND_PORT}`;
+const APP_IDLE_TIMEOUT_MS = 20_000;
 const E2E_PASSWORD = 'Password_123';
 
 export interface E2EAccount {
@@ -76,13 +77,25 @@ export async function createE2EAccount(
 
 export async function loginViaUi(page: Page, account: E2EAccount) {
   await page.goto('/login');
+  await waitForAppIdle(page);
   await page.getByPlaceholder(/邮箱|email/i).fill(account.email);
   await page.getByPlaceholder(/密码|password/i).fill(account.password);
   await page.getByRole('button', { name: /确认|confirm/i }).click();
   await page.waitForFunction(hasStoredToken, undefined, { timeout: 20_000 });
   if (account.orgId) {
-    await page.waitForURL(/\/home$/);
+    await expect(page).toHaveURL(/\/home$/, { timeout: APP_IDLE_TIMEOUT_MS });
   }
+  await waitForAppIdle(page);
+}
+
+export async function waitForAppIdle(page: Page) {
+  await page.locator('#nprogress').waitFor({ state: 'detached', timeout: APP_IDLE_TIMEOUT_MS });
+  await expect(page.locator('vite-error-overlay')).toHaveCount(0);
+}
+
+export async function gotoAppRoute(page: Page, route: string) {
+  await page.goto(route);
+  await waitForAppIdle(page);
 }
 
 export async function createTeamSpace(request: APIRequestContext, account: E2EAccount, name: string) {
@@ -168,7 +181,7 @@ async function enableSuitePreviewAccess(request: APIRequestContext, token: strin
 function authHeaders(account: E2EAccount) {
   return {
     Authorization: `Bearer ${account.token}`,
-    'X-Org-Id': account.orgId
+    'X-MMMAIL-ORG-ID': account.orgId
   };
 }
 

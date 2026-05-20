@@ -10,11 +10,16 @@ const LOCAL_NO_PROXY = '127.0.0.1,localhost';
 
 process.env.NO_PROXY = mergeNoProxy(process.env.NO_PROXY);
 process.env.no_proxy = mergeNoProxy(process.env.no_proxy);
+process.env.MMMAIL_E2E_API_BASE_URL = API_BASE_URL;
+process.env.MMMAIL_E2E_HOST = HOST;
+process.env.MMMAIL_E2E_PORT = String(PORT);
 
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
   fullyParallel: false,
+  // Docker-backed e2e shares one real backend and one preview process.
+  workers: 1,
   reporter: [['list']],
   globalSetup: './e2e/global-setup.ts',
   globalTeardown: './e2e/global-teardown.ts',
@@ -32,7 +37,7 @@ export default defineConfig({
     }
   },
   webServer: {
-    command: `VITE_DEVTOOLS_ENABLED=N VITE_SERVICE_BASE_URL=${API_BASE_URL} pnpm dev --mode test --host ${HOST} --port ${PORT}`,
+    command: 'scripts/e2e-web-server.sh',
     url: `${BASE_URL}/login`,
     reuseExistingServer: false,
     timeout: 120_000,

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createE2EAccount, loginViaUi } from './real-backend';
+import { createE2EAccount, gotoAppRoute, loginViaUi } from './real-backend';
 
 test('v212 mail flow saves a draft through the real backend and reads it from drafts', async ({
   page,
@@ -9,7 +9,7 @@ test('v212 mail flow saves a draft through the real backend and reads it from dr
   const subject = `E2E Draft ${Date.now()}`;
 
   await loginViaUi(page, account);
-  await page.goto('/mail/drafts');
+  await gotoAppRoute(page, '/mail/drafts');
   await page.getByRole('button', { name: /写邮件|写信|Compose/i }).click();
 
   const drawer = page.getByRole('dialog');
@@ -26,6 +26,6 @@ test('v212 mail flow saves a draft through the real backend and reads it from dr
     drawer.getByRole('button', { name: /保存草稿|Save draft/i }).click()
   ]);
 
-  await page.goto('/mail/drafts');
+  await gotoAppRoute(page, '/mail/drafts');
   await expect(page.getByText(subject).first()).toBeVisible();
 });

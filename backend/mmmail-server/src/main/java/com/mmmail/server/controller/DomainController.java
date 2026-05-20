@@ -1,6 +1,7 @@
 package com.mmmail.server.controller;
 
 import com.mmmail.common.model.Result;
+import com.mmmail.foundation.tenant.TenantScopeHeaders;
 import com.mmmail.server.model.dto.CreateOrgCustomDomainRequest;
 import com.mmmail.server.model.vo.DomainDnsDiagnosticsVo;
 import com.mmmail.server.model.vo.DomainDnsRecordsVo;
@@ -26,8 +27,6 @@ import java.util.List;
 @RequestMapping("/api/v1/domains")
 public class DomainController {
 
-    private static final String ORG_HEADER = "X-Org-Id";
-
     private final OrgCustomDomainService orgCustomDomainService;
 
     public DomainController(OrgCustomDomainService orgCustomDomainService) {
@@ -35,13 +34,13 @@ public class DomainController {
     }
 
     @GetMapping
-    public Result<List<OrgCustomDomainVo>> list(@RequestHeader(ORG_HEADER) Long orgId, HttpServletRequest request) {
+    public Result<List<OrgCustomDomainVo>> list(@RequestHeader(TenantScopeHeaders.ORG_ID) Long orgId, HttpServletRequest request) {
         return Result.success(orgCustomDomainService.listDomains(SecurityUtils.currentUserId(), orgId, request.getRemoteAddr()));
     }
 
     @PostMapping
     public Result<OrgCustomDomainVo> create(
-            @RequestHeader(ORG_HEADER) Long orgId,
+            @RequestHeader(TenantScopeHeaders.ORG_ID) Long orgId,
             @Valid @RequestBody CreateOrgCustomDomainRequest body,
             HttpServletRequest request
     ) {
@@ -49,28 +48,28 @@ public class DomainController {
     }
 
     @GetMapping("/{domainId}")
-    public Result<OrgCustomDomainVo> read(@RequestHeader(ORG_HEADER) Long orgId, @PathVariable Long domainId, HttpServletRequest request) {
+    public Result<OrgCustomDomainVo> read(@RequestHeader(TenantScopeHeaders.ORG_ID) Long orgId, @PathVariable Long domainId, HttpServletRequest request) {
         return Result.success(orgCustomDomainService.getDomain(SecurityUtils.currentUserId(), orgId, domainId, request.getRemoteAddr()));
     }
 
     @DeleteMapping("/{domainId}")
-    public Result<Void> delete(@RequestHeader(ORG_HEADER) Long orgId, @PathVariable Long domainId, HttpServletRequest request) {
+    public Result<Void> delete(@RequestHeader(TenantScopeHeaders.ORG_ID) Long orgId, @PathVariable Long domainId, HttpServletRequest request) {
         orgCustomDomainService.removeDomain(SecurityUtils.currentUserId(), orgId, domainId, request.getRemoteAddr());
         return Result.success(null);
     }
 
     @PostMapping("/{domainId}/verify")
-    public Result<OrgCustomDomainVo> verify(@RequestHeader(ORG_HEADER) Long orgId, @PathVariable Long domainId, HttpServletRequest request) {
+    public Result<OrgCustomDomainVo> verify(@RequestHeader(TenantScopeHeaders.ORG_ID) Long orgId, @PathVariable Long domainId, HttpServletRequest request) {
         return Result.success(orgCustomDomainService.verifyDomainWithDns(SecurityUtils.currentUserId(), orgId, domainId, request.getRemoteAddr()));
     }
 
     @GetMapping("/{domainId}/dns-records")
-    public Result<DomainDnsRecordsVo> dnsRecords(@RequestHeader(ORG_HEADER) Long orgId, @PathVariable Long domainId, HttpServletRequest request) {
+    public Result<DomainDnsRecordsVo> dnsRecords(@RequestHeader(TenantScopeHeaders.ORG_ID) Long orgId, @PathVariable Long domainId, HttpServletRequest request) {
         return Result.success(orgCustomDomainService.getExpectedDnsRecords(SecurityUtils.currentUserId(), orgId, domainId, request.getRemoteAddr()));
     }
 
     @GetMapping("/{domainId}/diagnostics")
-    public Result<DomainDnsDiagnosticsVo> diagnostics(@RequestHeader(ORG_HEADER) Long orgId, @PathVariable Long domainId, HttpServletRequest request) {
+    public Result<DomainDnsDiagnosticsVo> diagnostics(@RequestHeader(TenantScopeHeaders.ORG_ID) Long orgId, @PathVariable Long domainId, HttpServletRequest request) {
         return Result.success(orgCustomDomainService.diagnoseDomain(SecurityUtils.currentUserId(), orgId, domainId, request.getRemoteAddr()));
     }
 }
