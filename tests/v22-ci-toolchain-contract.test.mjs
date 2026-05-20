@@ -142,6 +142,7 @@ test('backend dependency scan keeps Prometheus and Netty false-positive suppress
   assert.match(suppressions, /Prometheus server remote read endpoint/);
   assert.match(suppressions, /pkg:maven\/io\.netty\/netty-transport@4\.1\.133\.Final/);
   assert.match(suppressions, /pkg:maven\/io\.netty\/netty-transport-classes-epoll@4\.1\.133\.Final/);
+  assert.match(suppressions, /pkg:maven\/io\.netty\/netty-transport-native-epoll@4\.1\.133\.Final/);
   assert.match(suppressions, /pkg:maven\/io\.netty\/netty-transport-native-kqueue@4\.1\.133\.Final/);
   assert.match(suppressions, /pkg:maven\/io\.netty\/netty-codec-http@4\.1\.133\.Final/);
   assert.doesNotMatch(suppressions, /<packageUrl>pkg:maven\/io\.netty\/netty-codec-http3@/);
