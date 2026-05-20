@@ -5,6 +5,7 @@ import java.time.Instant;
 public record LicenseState(
         long orgId,
         String claimsJson,
+        String signedLicenseKey,
         LicenseStatus status,
         Instant syncedAt,
         Instant expiresAt
@@ -20,5 +21,9 @@ public record LicenseState(
         if (status == null || syncedAt == null || expiresAt == null) {
             throw new IllegalArgumentException("status, syncedAt and expiresAt are required");
         }
+    }
+
+    public boolean hasSignedLicenseKey() {
+        return signedLicenseKey != null && !signedLicenseKey.isBlank();
     }
 }

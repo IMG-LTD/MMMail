@@ -279,7 +279,7 @@ test('v2.2 open source governance docs keep frontend-admin as the product fronte
   const i18nGovernance = await read('docs/open-source/i18n-governance.md');
 
   assert.match(i18nGovernance, /frontend-admin/);
-  assert.match(i18nGovernance, /legacy `frontend-v2`/);
+  assert.match(i18nGovernance, /历史 `frontend-v2`/);
   assert.doesNotMatch(i18nGovernance, /当前治理对象为 `frontend-v2`/);
   assert.doesNotMatch(i18nGovernance, /Frontend-v2 tests/);
   assert.doesNotMatch(i18nGovernance, /pnpm --dir frontend-v2 test/);
@@ -300,11 +300,11 @@ test('v2.2 runtime governance docs use frontend-admin as the runtime frontend', 
     assert.match(document, /frontend-admin/);
   }
   for (const document of [readme, supportBoundaries, install, deploymentTopology]) {
-    assert.match(document, /冻结 legacy reference/);
-    assert.match(document, /只允许删除文件或迁出历史材料/);
+    assert.match(document, /历史 `frontend-v2`/);
+    assert.match(document, /归档证据/);
   }
-  assert.match(installEn, /frozen legacy reference/);
-  assert.match(installEn, /only deletion or migration out of historical material is allowed/);
+  assert.match(installEn, /historical `frontend-v2` directory has been retired/);
+  assert.match(installEn, /archival evidence only/);
   assert.doesNotMatch(deploymentRunbook, /统一 `frontend-v2`/);
   assert.doesNotMatch(deploymentRunbook, /当前默认自托管运行模型：`frontend-v2 Web/);
   assert.doesNotMatch(deploymentRunbook, /`frontend-v2` tests/);
@@ -313,7 +313,7 @@ test('v2.2 runtime governance docs use frontend-admin as the runtime frontend', 
   assert.doesNotMatch(threatModel, /pnpm --dir frontend-v2 audit/);
 });
 
-test('v2.2 legacy frontend governance entries are explicitly migration-scoped', async () => {
+test('v2.2 legacy frontend governance entries guard against reintroduction', async () => {
   const [codeowners, dependabot, topologyAudit, convergenceDecision] = await Promise.all([
     read('.github/CODEOWNERS'),
     read('.github/dependabot.yml'),
@@ -321,17 +321,17 @@ test('v2.2 legacy frontend governance entries are explicitly migration-scoped', 
     read('docs/frontend/v22-frontend-convergence-decision.md')
   ]);
 
-  assert.match(codeowners, /Legacy frontend-v2 ownership is limited to deletion or rename-out archival/);
-  assert.match(codeowners, /\/frontend-v2\/ @IMG-LTD/);
-  assert.match(dependabot, /Legacy frontend-v2 stays on dependency alerts only until contract archival/);
-  assert.match(dependabot, /directory: "\/frontend-v2"[\s\S]+open-pull-requests-limit: 0/);
+  assert.doesNotMatch(codeowners, /\/frontend-v2\/ @IMG-LTD/);
+  assert.doesNotMatch(dependabot, /directory: "\/frontend-v2"/);
   assert.match(topologyAudit, /v22-frontend-convergence-decision\.md/);
   assert.match(topologyAudit, /validate-legacy-frontend-v2-freeze\.sh/);
   assert.match(topologyAudit, /Selected legacy contracts have moved/);
   assert.match(topologyAudit, /Historical `docs\/superpowers\/`/);
   assert.match(topologyAudit, /not current release gates, runtime topology, or product frontend instructions/);
+  assert.match(topologyAudit, /reintroduction guard/);
   assert.match(convergenceDecision, /archival evidence only/);
   assert.match(convergenceDecision, /must not be used as current product gates/);
+  assert.match(convergenceDecision, /frontend-v2` is deleted from the mainline/);
   assert.doesNotMatch(topologyAudit, /validate-legacy-frontend-v2\.sh/);
 });
 
@@ -345,9 +345,9 @@ test('v2.2 legacy frontend freeze gate blocks new frontend-v2 product files', as
   assert.match(validateLocal, /validate-legacy-frontend-v2-freeze\.sh/);
   assert.match(spec, /legacy-frontend-freeze/);
   assert.match(validateLocal, /docs\/frontend\/v22-frontend-convergence-decision\.md/);
-  assert.match(convergenceDecision, /Decision: keep `frontend-v2` as a v2\.2 legacy reference only/);
-  assert.match(convergenceDecision, /No new feature, bugfix, dependency bump, style change, or migration shim may enter `frontend-v2`/);
-  assert.match(convergenceDecision, /only deletion or rename-out archival is allowed/);
+  assert.match(convergenceDecision, /Decision: retire `frontend-v2` from the mainline/);
+  assert.match(convergenceDecision, /No new feature, bugfix, dependency bump, style change, or migration shim may recreate `frontend-v2`/);
+  assert.match(convergenceDecision, /frontend-v2` must not be recreated/);
   assert.match(freezeScript, /MMMAIL_LEGACY_FRONTEND_BASE_REF/);
   assert.match(freezeScript, /new or modified frontend-v2 files are blocked/);
 

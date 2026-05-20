@@ -4,8 +4,17 @@
   "title": "MMMail License Claims",
   "type": "object",
   "additionalProperties": false,
-  "required": ["orgId", "edition", "seats", "features", "issuedAt", "expiresAt"],
+  "required": ["licenseId", "product", "orgId", "edition", "seats", "features", "issuedAt", "expiresAt"],
   "properties": {
+    "licenseId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$"
+    },
+    "product": {
+      "const": "MMMail"
+    },
     "orgId": {
       "type": "integer",
       "minimum": 1

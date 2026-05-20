@@ -51,6 +51,7 @@ public class LicenseSyncService {
             LicenseState state = new LicenseState(
                     orgId,
                     claimsJson(claims),
+                    licenseKey,
                     LicenseStatus.ACTIVE,
                     clock.instant(),
                     claims.expiresAt()
@@ -70,6 +71,8 @@ public class LicenseSyncService {
 
     private Map<String, Object> claimMap(LicenseClaims claims) {
         return Map.of(
+                "licenseId", claims.licenseId(),
+                "product", claims.product(),
                 "orgId", claims.orgId(),
                 "edition", claims.edition().name(),
                 "seats", claims.seats(),

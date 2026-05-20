@@ -222,6 +222,10 @@ public record V21ApiContractCatalog(String version, List<V21ApiContract> contrac
     private static List<V21ApiContract> billingContracts() {
         return module("billing", "docs/MMMail/UI/Admin", new String[][]{
                 {"GET", "/api/v2/billing/readiness", "BillingReadinessCapabilities", COMMUNITY, "billing:readiness:read"},
+                {"GET", "/api/v2/billing/license/status", "CommercialLicenseStatus", COMMUNITY, "billing:license:read"},
+                {"POST", "/api/v2/billing/license", "CommercialLicenseStatus", COMMUNITY, "billing:license:write"},
+                {"POST", "/api/v2/billing/license/file", "CommercialLicenseStatus", COMMUNITY, "billing:license:write"},
+                {"POST", "/api/v2/billing/webhook", "BillingWebhookReceipt", COMMUNITY, "billing:webhook"},
                 {"GET", "/api/v2/billing/summary", "BillingSummary", HOSTED, "billing:read"},
                 {"GET", "/api/v2/billing/plans", "BillingPlan[]", HOSTED, "billing:plans:read"},
                 {"GET", "/api/v2/billing/invoices", "BillingInvoice[]", HOSTED, "billing:invoices:read"},

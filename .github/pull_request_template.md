@@ -21,7 +21,7 @@
 
 ## Governance
 - [ ] Commit 已包含 `Signed-off-by`
-- [ ] 未新增或修改 legacy `frontend-v2` 文件；如触及该目录，只包含删除或迁出历史材料
+- [ ] 未重新创建或修改 legacy `frontend-v2` 文件；该路径已退场
 - [ ] 如修改 owner / support / roadmap，已同步 `GOVERNANCE.md`、`MAINTAINERS.md` 或 `ROADMAP.md`
 - [ ] 商业文案仍保持 `real payment processing is not live`；`license signing private keys stay outside the public repository`
 - [ ] 如调整 GitHub private vulnerability reporting 状态，已用 GitHub API 结果同步 `SECURITY.md` / `SUPPORT.md` / completion audit / external evidence verifier

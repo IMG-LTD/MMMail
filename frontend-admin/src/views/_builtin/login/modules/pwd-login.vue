@@ -24,7 +24,7 @@ interface FormModel {
 
 const model: FormModel = reactive({
   email: '',
-  password: '123456'
+  password: 'Password@123'
 });
 
 async function handleSubmit() {
@@ -70,7 +70,7 @@ function clearValidation() {
   validationMessage.value = '';
 }
 
-type AccountKey = 'super' | 'admin' | 'user';
+type AccountKey = 'admin' | 'user';
 
 interface Account {
   key: AccountKey;
@@ -81,22 +81,16 @@ interface Account {
 
 const accounts = computed<Account[]>(() => [
   {
-    key: 'super',
-    label: $t('page.login.pwdLogin.superAdmin'),
-    userName: 'super@mmmail.local',
-    password: '123456'
-  },
-  {
     key: 'admin',
     label: $t('page.login.pwdLogin.admin'),
     userName: 'admin@mmmail.local',
-    password: '123456'
+    password: 'Password@123'
   },
   {
     key: 'user',
     label: $t('page.login.pwdLogin.user'),
-    userName: 'user@mmmail.local',
-    password: '123456'
+    userName: 'demo@mmmail.local',
+    password: 'Password@123'
   }
 ]);
 

@@ -4,7 +4,7 @@
 - 当前公开协作基线以 `v2.1.2-shipping-clean` 为准，权威范围见 `README.md`、`docs/release/v2-support-boundaries.md` 与 `docs/open-source/module-maturity-matrix.md`。
 - `GA` 模块的回归、文档与运维能力属于 release-blocking 范围；`Beta / Preview` 改动不得破坏 `GA` 门禁，也不得夸大未交付能力。
 - 当前主线优先级仍是 `Mail → Calendar → Drive → Pass` 协作闭环与自托管可采用性。
-- `frontend-admin` 是唯一产品前端；`frontend-v2` 是冻结 legacy reference，只允许删除文件或迁出历史材料，不允许新增或修改文件。
+- `frontend-admin` 是唯一产品前端；历史 `frontend-v2` 目录已退场，不允许重新创建或修改该路径。
 
 ## Before You Open a PR
 1. 阅读 `README.md`、`SUPPORT.md`、`SECURITY.md`、`docs/release/v2-support-boundaries.md`。
@@ -54,7 +54,7 @@
 - [ ] 若影响 Helm / image / env / deployment，已同步 chart、workflow、release notes 或 install docs
 - [ ] 若响应 Dependabot 告警，已记录告警包名、fixed version，并运行供应链安全相关 contract / typecheck / backend guard
 - [ ] 若把 v2.2 外部证据项标为 done，已附真实外部证据并运行 `bash scripts/validate-v22-external-evidence.sh`
-- [ ] 未新增或修改 `frontend-v2` 文件；如触及该目录，只包含删除或迁出历史材料
+- [ ] 未重新创建或修改 `frontend-v2` 文件；该路径已退场
 - [ ] 未新增超过 500 行的活跃源码文件；若触及历史超限文件，新增职责已拆到小模块
 
 ## Support Routing

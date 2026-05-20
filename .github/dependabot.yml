@@ -14,10 +14,3 @@ updates:
     directory: "/frontend-admin"
     schedule:
       interval: "weekly"
-
-  - package-ecosystem: "npm"
-    # Legacy frontend-v2 stays on dependency alerts only until contract archival.
-    directory: "/frontend-v2"
-    open-pull-requests-limit: 0
-    schedule:
-      interval: "weekly"

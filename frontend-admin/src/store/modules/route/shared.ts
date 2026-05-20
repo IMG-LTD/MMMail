@@ -26,7 +26,7 @@ function filterAuthRouteByRoles(route: ElegantConstRoute, roles: string[]): Eleg
   const isEmptyRoles = !routeRoles.length;
 
   // if the user's role is included in the route's "roles", then it is allowed to access
-  const hasPermission = routeRoles.some(role => roles.includes(role));
+  const hasPermission = routeRoles.some(role => roles.some(current => sameRole(current, role)));
 
   const filterRoute = { ...route };
 
@@ -40,6 +40,10 @@ function filterAuthRouteByRoles(route: ElegantConstRoute, roles: string[]): Eleg
   }
 
   return hasPermission || isEmptyRoles ? [filterRoute] : [];
+}
+
+function sameRole(left: string, right: string) {
+  return left.trim().toLowerCase() === right.trim().toLowerCase();
 }
 
 /**

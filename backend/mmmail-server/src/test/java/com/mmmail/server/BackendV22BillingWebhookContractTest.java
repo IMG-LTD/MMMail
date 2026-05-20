@@ -16,6 +16,7 @@ import com.mmmail.server.commercial.SubscriptionStateMachine;
 import com.mmmail.server.commercial.SubscriptionStateRepository;
 import com.mmmail.server.commercial.SubscriptionStatus;
 import com.mmmail.server.controller.BillingWebhookController;
+import com.mmmail.server.controller.BillingWebhookExceptionHandler;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -101,6 +102,7 @@ class BackendV22BillingWebhookContractTest {
     @Test
     void comm03ControllerSchemaDocsAndMigrationContractsExist() throws Exception {
         assertThat(BillingWebhookController.class).isNotNull();
+        assertThat(BillingWebhookExceptionHandler.class).isNotNull();
 
         String schema = Files.readString(repoPath("contracts/billing/webhook-event.schema.json"));
         assertThat(schema).contains("\"eventId\"", "\"orgId\"", "\"plan\"", "\"status\"", "\"occurredAt\"", "\"signatureVersion\"");
@@ -116,6 +118,15 @@ class BackendV22BillingWebhookContractTest {
         assertThat(migration).contains("create table if not exists org_subscription_state");
         assertThat(migration).contains("event_id varchar(128) not null primary key");
         assertThat(migration).contains("schema_version = '38'");
+
+        String security = Files.readString(repoPath("backend/mmmail-server/src/main/java/com/mmmail/server/config/SecurityConfig.java"));
+        String exceptionHandler = Files.readString(repoPath(
+                "backend/mmmail-server/src/main/java/com/mmmail/server/controller/BillingWebhookExceptionHandler.java"
+        ));
+        assertThat(security).contains("\"/api/v2/billing/webhook\"");
+        assertThat(exceptionHandler)
+                .contains("BillingWebhookVerificationException", "HttpStatus.BAD_REQUEST")
+                .contains("reason=\" + ex.reason()");
     }
 
     private static void assertWebhookFailure(

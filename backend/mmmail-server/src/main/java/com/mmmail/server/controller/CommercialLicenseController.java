@@ -8,16 +8,21 @@ import com.mmmail.server.commercial.CommercialLicenseUploadService;
 import com.mmmail.server.commercial.Edition;
 import com.mmmail.server.model.dto.CommercialLicenseUploadRequest;
 import com.mmmail.server.model.vo.CommercialLicenseStatusVo;
+import com.mmmail.server.security.RequireRole;
 import com.mmmail.server.service.OrgProductAccessGuardService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
+@RequireRole("ADMIN")
 @RequestMapping("/api/v2/billing/license")
 public class CommercialLicenseController {
 
@@ -46,6 +51,14 @@ public class CommercialLicenseController {
             HttpServletRequest request
     ) {
         return Result.success(uploadService.upload(activeOrgId(request), requestBody));
+    }
+
+    @PostMapping(path = "/file", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<CommercialLicenseStatusVo> uploadLicenseFile(
+            @RequestPart("file") MultipartFile file,
+            HttpServletRequest request
+    ) {
+        return Result.success(uploadService.uploadFile(activeOrgId(request), file));
     }
 
     private long activeOrgId(HttpServletRequest request) {

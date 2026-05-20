@@ -10,8 +10,8 @@ RUN pnpm install --frozen-lockfile
 
 COPY frontend-admin ./
 
-ARG VITE_API_BASE_URL=http://localhost:8080
-ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+ARG VITE_SERVICE_BASE_URL=http://localhost:8080
+ENV VITE_SERVICE_BASE_URL=$VITE_SERVICE_BASE_URL
 
 RUN pnpm build
 
@@ -30,4 +30,4 @@ COPY --from=build /app/dist ./dist
 
 EXPOSE 3001
 
-CMD ["pnpm", "exec", "vite", "preview", "--host", "0.0.0.0", "--port", "3001"]
+CMD ["sh", "-c", "node -e \"const fs=require('fs'); const config={serviceBaseUrl:process.env.VITE_SERVICE_BASE_URL || ''}; fs.writeFileSync('dist/mmmail-runtime-config.js','window.__MMMAIL_RUNTIME_CONFIG__ = '+JSON.stringify(config)+';\\n');\" && pnpm exec vite preview --host 0.0.0.0 --port 3001"]

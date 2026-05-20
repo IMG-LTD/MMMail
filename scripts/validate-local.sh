@@ -169,7 +169,7 @@ done
 echo "[validate-local] sanitized secrets in config templates"
 placeholder_checks=(
   ".env.example|MMMAIL_NACOS_ENABLED=false"
-  ".env.example|VITE_API_BASE_URL=http://localhost:8080"
+  ".env.example|VITE_SERVICE_BASE_URL=http://localhost:8080"
   ".env.example|MMMAIL_JWT_SECRET=replace-with-32-plus-char-random-secret"
   ".env.example|MMMAIL_JWT_SECRET_FILE="
   ".env.example|MMMAIL_BILLING_WEBHOOK_SECRET=replace-with-32-plus-char-random-secret"
@@ -219,7 +219,7 @@ done
 
 echo "[validate-local] env templates include required keys"
 required_env_keys=(
-  VITE_API_BASE_URL
+  VITE_SERVICE_BASE_URL
   MMMAIL_NACOS_ENABLED
   MMMAIL_JWT_SECRET
   MMMAIL_JWT_SECRET_FILE

@@ -7,6 +7,7 @@ import com.mmmail.common.model.Result;
 import com.mmmail.server.commercial.CommercialLicenseStatusMapper;
 import com.mmmail.server.commercial.CommercialLicenseStatusReader;
 import com.mmmail.server.commercial.CommercialLicenseUploadService;
+import com.mmmail.server.commercial.Edition;
 import com.mmmail.server.commercial.LicenseKeyVerifier;
 import com.mmmail.server.commercial.LicensePublicKeyProvider;
 import com.mmmail.server.commercial.LicenseState;
@@ -32,6 +33,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -80,6 +82,55 @@ class BackendV22LicenseManagementApiContractTest {
     }
 
     @Test
+    void uploadFileEndpointVerifiesOfflineLicenseFileAndPersistsSignedMaterial() throws Exception {
+        KeyPair keyPair = generateEd25519KeyPair();
+        String publicKey = Base64.getEncoder().encodeToString(keyPair.getPublic().getEncoded());
+        InMemoryLicenseStateRepository repository = new InMemoryLicenseStateRepository();
+        CommercialLicenseController controller = controller(repository, publicKey);
+        String licenseKey = signLicense(keyPair.getPrivate(), validClaims(ORG_ID, NOW.plusSeconds(86400)));
+        MockMultipartFile file = new MockMultipartFile(
+                "file",
+                "mmmail-license.json",
+                "application/json",
+                OBJECT_MAPPER.writeValueAsBytes(Map.of("licenseKey", licenseKey))
+        );
+
+        Result<CommercialLicenseStatusVo> result = controller.uploadLicenseFile(
+                file,
+                request("/api/v2/billing/license/file", ORG_ID)
+        );
+
+        LicenseState state = repository.findByOrgId(ORG_ID).orElseThrow();
+        assertThat(result.data().state()).isEqualTo(CommercialLicenseStatusVo.State.ACTIVE);
+        assertThat(state.signedLicenseKey()).isEqualTo(licenseKey);
+        assertThat(state.claimsJson()).contains("\"licenseId\"", "\"product\":\"MMMail\"");
+    }
+
+    @Test
+    void uploadEndpointRejectsInvalidLicensesWithoutSavingState() throws Exception {
+        KeyPair trusted = generateEd25519KeyPair();
+        KeyPair wrong = generateEd25519KeyPair();
+        String publicKey = Base64.getEncoder().encodeToString(trusted.getPublic().getEncoded());
+
+        assertUploadRejected(publicKey, tamperSignature(signLicense(
+                trusted.getPrivate(),
+                validClaims(ORG_ID, NOW.plusSeconds(86400))
+        )), "SIGNATURE_INVALID");
+        assertUploadRejected(publicKey, signLicense(
+                trusted.getPrivate(),
+                validClaims(ORG_ID, NOW.minusSeconds(1))
+        ), "EXPIRED");
+        assertUploadRejected(publicKey, signLicense(
+                trusted.getPrivate(),
+                validClaims(ORG_ID + 1, NOW.plusSeconds(86400))
+        ), "ORG_MISMATCH");
+        assertUploadRejected(publicKey, signLicense(
+                wrong.getPrivate(),
+                validClaims(ORG_ID, NOW.plusSeconds(86400))
+        ), "SIGNATURE_INVALID");
+    }
+
+    @Test
     void licenseManagementRequiresOrgContextAndConfiguredPublicKey() {
         CommercialLicenseController noOrgController = controller(new InMemoryLicenseStateRepository(), "unused", null);
         CommercialLicenseController noKeyController = controller(new InMemoryLicenseStateRepository(), "");
@@ -110,8 +161,10 @@ class BackendV22LicenseManagementApiContractTest {
     ) {
         OrgProductAccessGuardService guardService = mock(OrgProductAccessGuardService.class);
         CommercialLicenseStatusMapper mapper = new CommercialLicenseStatusMapper(OBJECT_MAPPER, FIXED_CLOCK);
+        LicensePublicKeyProvider keyProvider = new LicensePublicKeyProvider(publicKey);
+        LicenseKeyVerifier verifier = new LicenseKeyVerifier(OBJECT_MAPPER, FIXED_CLOCK);
         LicenseSyncService syncService = new LicenseSyncService(
-                new LicenseKeyVerifier(OBJECT_MAPPER, FIXED_CLOCK),
+                verifier,
                 repository,
                 OBJECT_MAPPER,
                 new RuntimeTraceService(ObservationRegistry.create())
@@ -119,8 +172,8 @@ class BackendV22LicenseManagementApiContractTest {
         when(guardService.resolveActiveOrgId(org.mockito.ArgumentMatchers.any())).thenReturn(activeOrgId);
         return new CommercialLicenseController(
                 guardService,
-                new CommercialLicenseStatusReader(repository, mapper),
-                new CommercialLicenseUploadService(syncService, new LicensePublicKeyProvider(publicKey), mapper)
+                new CommercialLicenseStatusReader(repository, mapper, verifier, keyProvider),
+                new CommercialLicenseUploadService(syncService, keyProvider, mapper, OBJECT_MAPPER)
         );
     }
 
@@ -153,6 +206,8 @@ class BackendV22LicenseManagementApiContractTest {
 
     private static Map<String, Object> validClaims(long orgId, Instant expiresAt) {
         return Map.of(
+                "licenseId", "lic-" + orgId,
+                "product", "MMMail",
                 "orgId", orgId,
                 "edition", "PRO",
                 "seats", 12,
@@ -160,6 +215,27 @@ class BackendV22LicenseManagementApiContractTest {
                 "issuedAt", NOW.minusSeconds(60).toString(),
                 "expiresAt", expiresAt.toString()
         );
+    }
+
+    private static String tamperSignature(String licenseKey) {
+        int signatureIndex = licenseKey.lastIndexOf('.');
+        byte[] signature = Base64.getUrlDecoder().decode(licenseKey.substring(signatureIndex + 1));
+        signature[0] = (byte) (signature[0] ^ 0x01);
+        return licenseKey.substring(0, signatureIndex + 1)
+                + Base64.getUrlEncoder().withoutPadding().encodeToString(signature);
+    }
+
+    private void assertUploadRejected(String publicKey, String licenseKey, String reason) {
+        InMemoryLicenseStateRepository repository = new InMemoryLicenseStateRepository();
+        CommercialLicenseController controller = controller(repository, publicKey);
+
+        assertThatThrownBy(() -> controller.uploadLicense(
+                new CommercialLicenseUploadRequest(licenseKey),
+                request("/api/v2/billing/license", ORG_ID)
+        ))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining(reason);
+        assertThat(repository.findByOrgId(ORG_ID)).isEmpty();
     }
 
     private static final class InMemoryLicenseStateRepository implements LicenseStateRepository {

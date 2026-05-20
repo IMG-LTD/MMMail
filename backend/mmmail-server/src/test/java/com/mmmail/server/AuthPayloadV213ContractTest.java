@@ -41,7 +41,8 @@ class AuthPayloadV213ContractTest {
         JsonNode login = login(email).path("data");
 
         assertThat(login.path("currentOrgId").asText()).isEqualTo(orgId);
-        assertThat(textValues(login.path("entitlements"))).contains("WALLET", "MEET", "MAIL", "BUSINESS");
+        assertThat(textValues(login.path("entitlements")))
+                .contains("WALLET", "MEET", "MAIL", "BUSINESS", "settings.read", "admin.read");
         assertThat(textValues(login.path("featureFlags"))).contains("feat.wallet.enabled", "feat.meet.enabled");
     }
 

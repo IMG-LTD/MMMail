@@ -78,7 +78,7 @@
 - 再检查部署时的 API origin 与反向代理路径是否一致。
 
 ### Frontend 页面可打开但 API 异常
-- 先检查 `VITE_API_BASE_URL`。
+- 先检查 `VITE_SERVICE_BASE_URL`。
 - 再看 `docker compose logs backend`。
 - 最后确认浏览器请求是否命中当前 `main` 的后端环境。
 

@@ -106,7 +106,9 @@ services:
       context: .
       dockerfile: frontend-admin/Dockerfile
       args:
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+        VITE_SERVICE_BASE_URL: ${VITE_SERVICE_BASE_URL}
+    environment:
+      VITE_SERVICE_BASE_URL: ${VITE_SERVICE_BASE_URL}
     container_name: mmmail-frontend
     restart: unless-stopped
     depends_on:

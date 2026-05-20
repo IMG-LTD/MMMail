@@ -125,6 +125,7 @@ test('v2.2 legacy frontend-v2 migration signal is retired after contract migrati
   ]);
 
   assert.equal(await exists('scripts/validate-legacy-frontend-v2.sh'), false);
+  assert.equal(await exists('frontend-v2'), false);
   assert.doesNotMatch(validateLocal, /validate-legacy-frontend-v2\.sh/);
   assert.doesNotMatch(ci, /legacy-frontend-migration/);
   assert.doesNotMatch(ci, /frontend-v2\/pnpm-lock\.yaml/);

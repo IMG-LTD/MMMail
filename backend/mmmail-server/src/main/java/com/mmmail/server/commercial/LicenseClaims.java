@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.util.Set;
 
 public record LicenseClaims(
+        String licenseId,
+        String product,
         Long orgId,
         Edition edition,
         int seats,
@@ -14,6 +16,12 @@ public record LicenseClaims(
 ) {
 
     public LicenseClaims {
+        if (licenseId == null || licenseId.isBlank()) {
+            throw new IllegalArgumentException("licenseId is required");
+        }
+        if (product == null || product.isBlank()) {
+            throw new IllegalArgumentException("product is required");
+        }
         if (orgId == null || orgId <= 0) {
             throw new IllegalArgumentException("orgId must be positive");
         }

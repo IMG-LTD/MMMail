@@ -13,7 +13,7 @@
   - 一个 `frontend-admin` Web 前端
   - 一个 `Spring Boot` 后端进程
   - `MySQL` + `Redis`
-- `frontend-v2` 是冻结 legacy reference，只允许删除文件或迁出历史材料，不属于运行时拓扑、Compose 服务、Helm chart 或镜像发布矩阵。
+- 历史 `frontend-v2` 目录已退场，不属于运行时拓扑、Compose 服务、Helm chart 或镜像发布矩阵；旧文档中的引用仅作归档证据。
 - 标准模式里的 `Nacos` 只代表本地注册/配置依赖占位，不代表仓库已经拆分出真实服务发现拓扑或多服务编排。
 - 当前仓库没有把 `Kafka` 作为当前公开运行主路径。
 
@@ -52,7 +52,7 @@
 ## 运行时环境边界
 - 所有真实凭据从仓库外 `.env` 注入。
 - `.env.example` 只保留占位值，不可直接用于启动。
-- `VITE_API_BASE_URL` 是当前前端 API 目标配置入口。
+- `VITE_SERVICE_BASE_URL` 是当前前端 API 目标配置入口。
 - 启动前必须执行：
   - `./scripts/validate-runtime-env.sh .env`
 

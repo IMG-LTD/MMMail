@@ -21,6 +21,7 @@ public class LicenseKeyVerifier {
 
     private static final String ALG = "EdDSA";
     private static final String TYP = "MMMail-License";
+    private static final String PRODUCT = "MMMail";
 
     private final ObjectMapper objectMapper;
     private final Clock clock;
@@ -100,6 +101,8 @@ public class LicenseKeyVerifier {
         JsonNode payload = readJson(payloadJson, LicenseFailureReason.CLAIMS_INVALID);
         try {
             return new LicenseClaims(
+                    text(payload, "licenseId"),
+                    product(payload),
                     number(payload, "orgId").longValue(),
                     Edition.valueOf(text(payload, "edition")),
                     number(payload, "seats").intValue(),
@@ -110,6 +113,14 @@ public class LicenseKeyVerifier {
         } catch (RuntimeException ex) {
             throw failure(LicenseFailureReason.CLAIMS_INVALID, "license claims are invalid");
         }
+    }
+
+    private String product(JsonNode payload) {
+        String product = text(payload, "product");
+        if (!PRODUCT.equals(product)) {
+            throw failure(LicenseFailureReason.CLAIMS_INVALID, "license product is invalid");
+        }
+        return product;
     }
 
     private Set<FeatureCode> features(JsonNode payload) {

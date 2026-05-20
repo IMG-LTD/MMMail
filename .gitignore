@@ -17,8 +17,6 @@ config/*.local
 !frontend-admin/.env.test
 
 # Frontend
-frontend-v2/node_modules
-frontend-v2/dist
 frontend-admin/node_modules/
 frontend-admin/dist/
 frontend-admin/coverage/

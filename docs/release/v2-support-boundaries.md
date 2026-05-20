@@ -29,7 +29,7 @@
 
 ## 当前自托管运行模型
 - `frontend-admin Web + 单个 Spring Boot 后端进程 + MySQL / Redis`
-- `frontend-v2` 是冻结 legacy reference，只允许删除文件或迁出历史材料，不是产品运行入口
+- 历史 `frontend-v2` 目录已退场，不是产品运行入口；旧文档中的引用仅作归档证据
 - 标准模式可额外启用 `Nacos`，但这不代表仓库交付了微服务网格
 - Compose 运行入口默认使用 `http://127.0.0.1:3001`
 - 本地产品前端开发入口默认使用 `http://127.0.0.1:9527`

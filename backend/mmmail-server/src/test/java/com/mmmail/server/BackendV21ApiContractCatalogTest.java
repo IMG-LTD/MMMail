@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class BackendV21ApiContractCatalogTest {
 
     private static final String PASSWORD = "Password@123";
-    private static final int EXPECTED_CONTRACT_COUNT = 152;
+    private static final int EXPECTED_CONTRACT_COUNT = 156;
     private static final Set<String> REQUIRED_OWNER_MODULES = Set.of(
             "workspace",
             "mail",
@@ -94,6 +94,10 @@ class BackendV21ApiContractCatalogTest {
 
         assertThat(ownerModules).containsAll(REQUIRED_OWNER_MODULES);
         assertContract(contractsByIdentity, "GET /api/v2/billing/readiness", "billing", "BillingReadinessCapabilities", "community");
+        assertContract(contractsByIdentity, "GET /api/v2/billing/license/status", "billing", "CommercialLicenseStatus", "community");
+        assertContract(contractsByIdentity, "POST /api/v2/billing/license", "billing", "CommercialLicenseStatus", "community");
+        assertContract(contractsByIdentity, "POST /api/v2/billing/license/file", "billing", "CommercialLicenseStatus", "community");
+        assertContract(contractsByIdentity, "POST /api/v2/billing/webhook", "billing", "BillingWebhookReceipt", "community");
         assertContract(contractsByIdentity, "GET /api/v2/billing/summary", "billing", "BillingSummary", "hosted");
         assertContract(contractsByIdentity, "GET /api/v2/billing/plans", "billing", "BillingPlan[]", "hosted");
         assertContract(contractsByIdentity, "GET /api/v2/billing/invoices", "billing", "BillingInvoice[]", "hosted");

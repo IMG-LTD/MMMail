@@ -106,6 +106,7 @@ public class SecurityConfig {
                                 "/api/v2/auth/refresh",
                                 "/api/v2/auth/oidc/login",
                                 "/api/v2/auth/oidc/callback",
+                                "/api/v2/billing/webhook",
                                 "/api/v2/platform/capabilities",
                                 "/api/v2/share/capabilities",
                                 "/api/v2/share/mail/**",

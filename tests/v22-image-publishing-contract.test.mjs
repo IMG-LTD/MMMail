@@ -31,12 +31,20 @@ test('v2.2 image publishing workflow exists for tags and manual dry runs', async
 });
 
 test('v2.2 image matrix publishes backend and frontend-admin only', async () => {
-  const workflow = await read('.github/workflows/images.yml');
+  const [workflow, dockerfile] = await Promise.all([
+    read('.github/workflows/images.yml'),
+    read('frontend-admin/Dockerfile')
+  ]);
 
   assert.match(workflow, /backend\/Dockerfile/);
   assert.match(workflow, /frontend-admin\/Dockerfile/);
   assert.match(workflow, /mmmail-backend/);
   assert.match(workflow, /mmmail-frontend-admin/);
+  assert.match(workflow, /VITE_SERVICE_BASE_URL/);
+  assert.match(dockerfile, /VITE_SERVICE_BASE_URL/);
+  assert.match(dockerfile, /mmmail-runtime-config\.js/);
+  assert.doesNotMatch(workflow, /VITE_API_BASE_URL/);
+  assert.doesNotMatch(dockerfile, /VITE_API_BASE_URL/);
   assert.doesNotMatch(workflow, /frontend-v2/);
   assert.doesNotMatch(workflow, /mmmail-frontend-v2/);
 });

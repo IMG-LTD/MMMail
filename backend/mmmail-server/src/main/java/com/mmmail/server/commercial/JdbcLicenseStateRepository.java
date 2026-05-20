@@ -13,10 +13,11 @@ import org.springframework.stereotype.Repository;
 public class JdbcLicenseStateRepository implements LicenseStateRepository {
 
     private static final String UPSERT_SQL = """
-            insert into license_state (org_id, claims_json, status, synced_at, expires_at)
-            values (?, ?, ?, ?, ?)
+            insert into license_state (org_id, claims_json, signed_license_key, status, synced_at, expires_at)
+            values (?, ?, ?, ?, ?, ?)
             on duplicate key update
                 claims_json = values(claims_json),
+                signed_license_key = values(signed_license_key),
                 status = values(status),
                 synced_at = values(synced_at),
                 expires_at = values(expires_at),
@@ -41,6 +42,7 @@ public class JdbcLicenseStateRepository implements LicenseStateRepository {
                 UPSERT_SQL,
                 state.orgId(),
                 state.claimsJson(),
+                state.signedLicenseKey(),
                 state.status().name(),
                 timestamp(state.syncedAt()),
                 timestamp(state.expiresAt())
@@ -54,10 +56,11 @@ public class JdbcLicenseStateRepository implements LicenseStateRepository {
                 "table", "license_state",
                 "operation", "select"
         ), () -> jdbcTemplate.query(
-                "select org_id, claims_json, status, synced_at, expires_at from license_state where org_id = ?",
+                "select org_id, claims_json, signed_license_key, status, synced_at, expires_at from license_state where org_id = ?",
                 (rs, rowNum) -> new LicenseState(
                         rs.getLong("org_id"),
                         rs.getString("claims_json"),
+                        rs.getString("signed_license_key"),
                         LicenseStatus.valueOf(rs.getString("status")),
                         instant(rs.getTimestamp("synced_at")),
                         instant(rs.getTimestamp("expires_at"))

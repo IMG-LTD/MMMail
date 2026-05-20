@@ -13,7 +13,7 @@ permissions:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAMESPACE: img-ltd
-  VITE_API_BASE_URL: ${{ vars.MMMAIL_IMAGE_VITE_API_BASE_URL || 'http://localhost:8080' }}
+  VITE_SERVICE_BASE_URL: ${{ vars.MMMAIL_IMAGE_VITE_SERVICE_BASE_URL || 'http://localhost:8080' }}
 
 jobs:
   images:
@@ -68,7 +68,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            ${{ matrix.component == 'frontend-admin' && format('VITE_API_BASE_URL={0}', env.VITE_API_BASE_URL) || '' }}
+            ${{ matrix.component == 'frontend-admin' && format('VITE_SERVICE_BASE_URL={0}', env.VITE_SERVICE_BASE_URL) || '' }}
           provenance: true
 
       - name: Publish image digest summary

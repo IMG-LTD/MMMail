@@ -9,7 +9,7 @@ MMMail Free is a privacy-first, self-host-friendly collaboration suite built aro
 - 面向团队的自托管协作基线，当前主线覆盖 `Mail / Calendar / Drive / Admin / Workspace Shell / Settings`
 - `Pass / Docs / Sheets` 当前作为可见 `Beta` 面保留在主线中
 - `Labs` 与 `Collaboration / Command Center / Notifications` 继续作为 `Preview` 面
-- `frontend-admin` 是当前产品前端；`frontend-v2` 是冻结 legacy reference，只允许删除文件或迁出历史材料
+- `frontend-admin` 是当前唯一产品前端；历史 `frontend-v2` 目录已退场，旧文档中的引用仅作归档证据
 
 ## 当前已交付 | What ships today
 - `Mail → Calendar → Drive → Pass` 主线协作链路

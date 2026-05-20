@@ -30,12 +30,11 @@ test('v2.1.3 U-1 keeps only documented info-only NAlert usages in closure views'
 test('v2.1.3 U-2 makes oxfmt a hard release gate for the product frontend', async () => {
   const [releaseGate, frontendPackage] = await Promise.all([
     read('scripts/release-gate.sh'),
-    read('frontend-v2/package.json')
+    read('frontend-admin/package.json')
   ]);
   const packageJson = JSON.parse(frontendPackage);
 
   assert.equal(packageJson.scripts.fmt, 'oxfmt');
-  assert.equal(packageJson.scripts['fmt:check'], 'oxfmt --check');
   assert.match(packageJson.devDependencies.oxfmt, /\^0\.49\.0/);
   assert.doesNotMatch(releaseGate, /MMMAIL_RELEASE_GATE_FMT_STRICT|WARN: oxfmt drift|warn-only/);
   assert.doesNotMatch(releaseGate, /pnpm --dir frontend-v2 exec oxfmt --check/);

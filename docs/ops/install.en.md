@@ -6,7 +6,7 @@
 ## Current boundaries and prerequisites
 - Public baseline: `main` / `v2.1.2-shipping-clean`; the repository mainline contains v2-only code and runtime paths.
 - Default self-hosted runtime: `frontend-admin Web + single Spring Boot backend + MySQL / Redis`.
-- `frontend-v2` is a frozen legacy reference; only deletion or migration out of historical material is allowed, and it is not the product runtime entry.
+- The historical `frontend-v2` directory has been retired; old references are archival evidence only and it is not the product runtime entry.
 - Standard mode may additionally enable `Nacos`, but this is not a promise of a production microservice mesh.
 - Docker installs require `Docker` and `Docker Compose v2`; at least `4 CPU / 8 GB RAM` is recommended.
 - Minimal mode ports: `3001`, `8080`, `3306`, `6379`; standard mode additionally uses `8848`.
@@ -68,7 +68,7 @@ Minimal mode is recommended for the first self-hosted validation. It starts only
 
 1. Check `.env`:
    - `MMMAIL_NACOS_ENABLED=false`
-   - `VITE_API_BASE_URL=http://localhost:8080`
+   - `VITE_SERVICE_BASE_URL=http://localhost:8080`
    - Required secrets and passwords have replaced placeholder values
 2. Start:
    - `docker compose --env-file .env -f docker-compose.minimal.yml up -d --build`
@@ -77,7 +77,11 @@ Minimal mode is recommended for the first self-hosted validation. It starts only
 4. Inspect logs:
    - `docker compose -f docker-compose.minimal.yml logs -f backend`
    - `docker compose -f docker-compose.minimal.yml logs -f frontend`
-5. Stop:
+5. Validate local login:
+   - Open `http://127.0.0.1:3001`
+   - Local quick validation account: `admin@mmmail.local` / `Password@123`; regular user: `demo@mmmail.local` / `Password@123`
+   - These accounts come from the Flyway quickstart seed and are only for the first local validation; change passwords or remove them before exposing the deployment.
+6. Stop:
    - `docker compose -f docker-compose.minimal.yml down`
 
 ### Standard mode
@@ -126,9 +130,9 @@ Use the bare-metal path when installing without Docker. These are high-level ste
    - For production-like hosting, manage the Java process with systemd, supervisor, or equivalent platform tooling; systemd services should use `EnvironmentFile=/path/to/.env` or equivalent environment injection.
 4. Build and serve the frontend:
    - `pnpm --dir frontend-admin install`
-   - `VITE_API_BASE_URL=https://api.example.com pnpm --dir frontend-admin build`
+   - `VITE_SERVICE_BASE_URL=https://api.example.com pnpm --dir frontend-admin build`
    - Serve `frontend-admin/dist` through a static file server or reverse proxy.
-   - Frontend commands do not automatically read the repository-root `.env`; set build-time `VITE_API_BASE_URL` through the shell environment or `frontend-admin/.env.production`.
+   - Frontend commands do not automatically read the repository-root `.env`; set build-time `VITE_SERVICE_BASE_URL` through the shell environment or `frontend-admin/.env.production`.
 5. Database migrations:
    - Check migration status: `./scripts/db-upgrade.sh .env info`
    - Run upgrades when needed: `./scripts/db-upgrade.sh .env upgrade`
@@ -138,7 +142,7 @@ Local experience is for development, debugging, or quickly trying the frontend. 
 
 Frontend dev server:
 - `pnpm --dir frontend-admin install`
-- Set `VITE_API_BASE_URL=http://localhost:8080` through the shell environment or `frontend-admin/.env.local`.
+- Set `VITE_SERVICE_BASE_URL=http://localhost:8080` through the shell environment or `frontend-admin/.env.local`.
 - `pnpm --dir frontend-admin dev`
 - Default URL: `http://127.0.0.1:9527`
 
@@ -172,7 +176,7 @@ Optional checks:
 - Standard mode starts but the backend cannot connect to Nacos:
   - Confirm you are using the default `docker-compose.yml`, and set `MMMAIL_NACOS_ENABLED=true`, `NACOS_USERNAME`, `NACOS_PASSWORD`, `NACOS_AUTH_TOKEN`, `NACOS_AUTH_IDENTITY_KEY`, and `NACOS_AUTH_IDENTITY_VALUE`.
 - The frontend opens but calls the wrong API:
-  - Check `VITE_API_BASE_URL`, then rebuild the frontend image or restart the Vite dev server.
+  - Check `VITE_SERVICE_BASE_URL`, then rebuild the frontend image or restart the Vite dev server.
 - The backend cannot connect to MySQL:
   - Check `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, and the MySQL listen address.
 - Database schema is missing or inconsistent:

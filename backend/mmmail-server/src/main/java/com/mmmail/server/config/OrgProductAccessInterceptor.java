@@ -2,7 +2,7 @@ package com.mmmail.server.config;
 
 import com.mmmail.server.service.AccountProductAccessGuardService;
 import com.mmmail.server.service.OrgProductAccessGuardService;
-import com.mmmail.server.util.SecurityUtils;
+import com.mmmail.server.security.JwtPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.Authentication;
@@ -27,10 +27,10 @@ public class OrgProductAccessInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof JwtPrincipal principal)) {
             return true;
         }
-        Long userId = SecurityUtils.currentUserId();
+        Long userId = principal.userId();
         accountProductAccessGuardService.enforce(request, userId);
         orgProductAccessGuardService.enforce(request, userId);
         return true;

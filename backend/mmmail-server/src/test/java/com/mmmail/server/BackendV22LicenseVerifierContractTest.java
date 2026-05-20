@@ -43,6 +43,8 @@ class BackendV22LicenseVerifierContractTest {
                 .verify(licenseKey, 42L, keyPair.getPublic());
 
         assertThat(claims.orgId()).isEqualTo(42L);
+        assertThat(claims.licenseId()).isEqualTo("lic-42");
+        assertThat(claims.product()).isEqualTo("MMMail");
         assertThat(claims.edition()).isEqualTo(Edition.PRO);
         assertThat(claims.seats()).isEqualTo(12);
         assertThat(claims.features()).containsExactlyInAnyOrder(FeatureCode.LICENSE_MANAGEMENT, FeatureCode.BILLING_ADMIN);
@@ -76,7 +78,16 @@ class BackendV22LicenseVerifierContractTest {
         assertThat(LicenseSyncService.class).isNotNull();
 
         String schema = Files.readString(repoPath("contracts/license/license-claims.schema.json"));
-        assertThat(schema).contains("\"orgId\"", "\"edition\"", "\"seats\"", "\"features\"", "\"issuedAt\"", "\"expiresAt\"");
+        assertThat(schema).contains(
+                "\"licenseId\"",
+                "\"product\"",
+                "\"orgId\"",
+                "\"edition\"",
+                "\"seats\"",
+                "\"features\"",
+                "\"issuedAt\"",
+                "\"expiresAt\""
+        );
         assertThat(schema).contains("\"FREE\"", "\"PRO\"", "\"BUSINESS\"");
         assertThat(schema).contains("license.management", "billing.admin", "oidc.sso", "audit.export", "dsr.requests");
 
@@ -85,6 +96,8 @@ class BackendV22LicenseVerifierContractTest {
         assertThat(migration).contains("create table if not exists license_state");
         assertThat(migration).contains("org_id bigint not null primary key");
         assertThat(migration).contains("claims_json text not null");
+        assertThat(Files.readString(repoPath("backend/mmmail-server/src/main/resources/db/migration/V40__license_signed_material.sql")))
+                .contains("signed_license_key text");
         assertThat(migration).contains("status varchar(32) not null");
         assertThat(migration).contains("synced_at timestamp not null");
         assertThat(migration).contains("schema_version = '37'");
@@ -125,6 +138,8 @@ class BackendV22LicenseVerifierContractTest {
 
     private static Map<String, Object> validClaims(long orgId, String edition, Instant expiresAt) {
         return Map.of(
+                "licenseId", "lic-" + orgId,
+                "product", "MMMail",
                 "orgId", orgId,
                 "edition", edition,
                 "seats", 12,

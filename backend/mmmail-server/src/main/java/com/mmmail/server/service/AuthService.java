@@ -345,9 +345,19 @@ public class AuthService {
         }
         OrgMember current = memberships.getFirst();
         Set<String> entitlements = new LinkedHashSet<>(orgProductAccessService.listEnabledProductKeys(userId, current.getOrgId()));
+        entitlements.addAll(baseRouteEntitlements(current));
         entitlements.add("BUSINESS");
         entitlements.addAll(readEntitlements(entitlements));
         return new OrgAccessSnapshot(String.valueOf(current.getOrgId()), List.copyOf(entitlements));
+    }
+
+    private Set<String> baseRouteEntitlements(OrgMember current) {
+        Set<String> entitlements = new LinkedHashSet<>();
+        entitlements.add("settings");
+        if (orgAccessService.canManage(current.getRole())) {
+            entitlements.add("admin");
+        }
+        return entitlements;
     }
 
     private List<String> readEntitlements(Set<String> productKeys) {

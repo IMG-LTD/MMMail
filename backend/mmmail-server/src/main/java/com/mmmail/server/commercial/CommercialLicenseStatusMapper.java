@@ -62,6 +62,36 @@ public class CommercialLicenseStatusMapper {
         );
     }
 
+    public CommercialLicenseStatusVo fromClaims(LicenseState state, LicenseClaims claims) {
+        CommercialLicenseStatusVo.State currentState = currentState(state);
+        return new CommercialLicenseStatusVo(
+                String.valueOf(state.orgId()),
+                currentState,
+                claims.edition().name(),
+                features(claims),
+                EXTERNAL_BILLING_STATUS,
+                state.expiresAt(),
+                state.syncedAt(),
+                requiredAction(currentState),
+                message(currentState)
+        );
+    }
+
+    public CommercialLicenseStatusVo verificationFailed(LicenseState state, LicenseFailureReason reason) {
+        CommercialLicenseStatusVo.State currentState = failureState(reason);
+        return new CommercialLicenseStatusVo(
+                String.valueOf(state.orgId()),
+                currentState,
+                DEFAULT_EDITION,
+                List.of(),
+                EXTERNAL_BILLING_STATUS,
+                state.expiresAt(),
+                state.syncedAt(),
+                UPLOAD_ACTION,
+                failureMessage(reason)
+        );
+    }
+
     private CommercialLicenseStatusVo.State currentState(LicenseState state) {
         if (state.status() == LicenseStatus.ACTIVE && !state.expiresAt().isAfter(clock.instant())) {
             return CommercialLicenseStatusVo.State.EXPIRED;
@@ -91,6 +121,10 @@ public class CommercialLicenseStatusMapper {
         return values.stream().sorted(Comparator.naturalOrder()).toList();
     }
 
+    private List<String> features(LicenseClaims claims) {
+        return claims.features().stream().map(FeatureCode::code).sorted(Comparator.naturalOrder()).toList();
+    }
+
     private String text(JsonNode claims, String fieldName) {
         JsonNode node = claims.get(fieldName);
         if (node == null || !node.isTextual() || node.asText().isBlank()) {
@@ -110,5 +144,18 @@ public class CommercialLicenseStatusMapper {
             case INVALID -> "license is invalid";
             case MISSING -> "license is not uploaded";
         };
+    }
+
+    private CommercialLicenseStatusVo.State failureState(LicenseFailureReason reason) {
+        return reason == LicenseFailureReason.EXPIRED
+                ? CommercialLicenseStatusVo.State.EXPIRED
+                : CommercialLicenseStatusVo.State.INVALID;
+    }
+
+    private String failureMessage(LicenseFailureReason reason) {
+        if (reason == LicenseFailureReason.EXPIRED) {
+            return "license has expired";
+        }
+        return "license verification failed: reason=" + reason;
     }
 }

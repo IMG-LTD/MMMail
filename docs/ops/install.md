@@ -6,7 +6,7 @@
 ## 当前边界与前置条件
 - 当前公开基线为 `main` / `v2.1.2-shipping-clean`，仓库主线只保留 v2 代码与运行路径。
 - 当前默认自托管运行模型为 `frontend-admin Web + 单个 Spring Boot 后端进程 + MySQL / Redis`。
-- `frontend-v2` 是冻结 legacy reference，只允许删除文件或迁出历史材料，不是产品运行入口。
+- 历史 `frontend-v2` 目录已退场，不是产品运行入口；旧文档中的引用仅作归档证据。
 - 标准模式可额外启用 `Nacos`，但这不代表仓库已经交付真实微服务网格。
 - Docker 安装需要 `Docker` 与 `Docker Compose v2`；建议至少 `4 CPU / 8 GB RAM`。
 - 最小模式端口：`3001`、`8080`、`3306`、`6379`；标准模式额外使用 `8848`。
@@ -68,7 +68,7 @@ Windows PowerShell：
 
 1. 确认 `.env`：
    - `MMMAIL_NACOS_ENABLED=false`
-   - `VITE_API_BASE_URL=http://localhost:8080`
+   - `VITE_SERVICE_BASE_URL=http://localhost:8080`
    - 必填密钥与密码已替换占位值
 2. 启动：
    - `docker compose --env-file .env -f docker-compose.minimal.yml up -d --build`
@@ -77,7 +77,11 @@ Windows PowerShell：
 4. 查看日志：
    - `docker compose -f docker-compose.minimal.yml logs -f backend`
    - `docker compose -f docker-compose.minimal.yml logs -f frontend`
-5. 停止：
+5. 本地登录验证：
+   - 打开 `http://127.0.0.1:3001`
+   - 本地快速验证账号：`admin@mmmail.local` / `Password@123`，普通用户：`demo@mmmail.local` / `Password@123`
+   - 这些账号来自 Flyway quickstart seed，只用于本地首次验证；对外开放前必须改密或移除。
+6. 停止：
    - `docker compose -f docker-compose.minimal.yml down`
 
 ### 标准模式
@@ -126,9 +130,9 @@ Windows PowerShell：
    - 生产守护方式可用 systemd、supervisor 或等价平台能力管理 Java 进程；systemd 服务请配置 `EnvironmentFile=/path/to/.env` 或等价环境注入。
 4. 构建并托管前端：
    - `pnpm --dir frontend-admin install`
-   - `VITE_API_BASE_URL=https://api.example.com pnpm --dir frontend-admin build`
+   - `VITE_SERVICE_BASE_URL=https://api.example.com pnpm --dir frontend-admin build`
    - 将 `frontend-admin/dist` 交给静态文件服务器或反向代理托管。
-   - 前端命令不会自动读取仓库根目录 `.env`；请通过 shell 环境变量，或 `frontend-admin/.env.production` 设置构建时 `VITE_API_BASE_URL`。
+   - 前端命令不会自动读取仓库根目录 `.env`；请通过 shell 环境变量，或 `frontend-admin/.env.production` 设置构建时 `VITE_SERVICE_BASE_URL`。
 5. 数据迁移：
    - 查看迁移状态：`./scripts/db-upgrade.sh .env info`
    - 需要升级时执行：`./scripts/db-upgrade.sh .env upgrade`
@@ -138,7 +142,7 @@ Windows PowerShell：
 
 前端开发服务器：
 - `pnpm --dir frontend-admin install`
-- 通过 shell 环境变量或 `frontend-admin/.env.local` 设置 `VITE_API_BASE_URL=http://localhost:8080`。
+- 通过 shell 环境变量或 `frontend-admin/.env.local` 设置 `VITE_SERVICE_BASE_URL=http://localhost:8080`。
 - `pnpm --dir frontend-admin dev`
 - 默认地址：`http://127.0.0.1:9527`
 
@@ -172,7 +176,7 @@ Windows PowerShell：
 - 标准模式启动后后端无法连接 Nacos：
   - 确认使用默认 `docker-compose.yml`，并设置 `MMMAIL_NACOS_ENABLED=true`、`NACOS_USERNAME`、`NACOS_PASSWORD`、`NACOS_AUTH_TOKEN`、`NACOS_AUTH_IDENTITY_KEY`、`NACOS_AUTH_IDENTITY_VALUE`。
 - Frontend 页面可打开但 API 指向错误：
-  - 检查 `VITE_API_BASE_URL`，重新构建前端镜像或重新启动 Vite dev server。
+  - 检查 `VITE_SERVICE_BASE_URL`，重新构建前端镜像或重新启动 Vite dev server。
 - Backend 无法连接 MySQL：
   - 检查 `SPRING_DATASOURCE_URL`、`SPRING_DATASOURCE_USERNAME`、`SPRING_DATASOURCE_PASSWORD` 与 MySQL 监听地址。
 - 数据库表结构异常或缺表：

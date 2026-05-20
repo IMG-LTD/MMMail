@@ -7,6 +7,7 @@ import json5 from 'json5';
  */
 export function createServiceConfig(env: Env.ImportMeta) {
   const { VITE_SERVICE_BASE_URL, VITE_OTHER_SERVICE_BASE_URL } = env;
+  const runtimeBaseUrl = typeof window === 'undefined' ? '' : window['__MMMAIL_RUNTIME_CONFIG__']?.serviceBaseUrl || '';
 
   let other = {} as Record<App.Service.OtherBaseURLKey, string>;
   try {
@@ -17,7 +18,7 @@ export function createServiceConfig(env: Env.ImportMeta) {
   }
 
   const httpConfig: App.Service.SimpleServiceConfig = {
-    baseURL: VITE_SERVICE_BASE_URL,
+    baseURL: runtimeBaseUrl || VITE_SERVICE_BASE_URL,
     other
   };
 

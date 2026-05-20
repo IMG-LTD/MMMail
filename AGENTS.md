@@ -8,7 +8,7 @@
 - 当前公开协作基线：`v2.1.2-shipping-clean`
 - 当前执行规格入口：`docs/v22-open-source-commercial-spec.md`
 - 产品前端：`frontend-admin`
-- legacy `frontend-v2`：只作为冻结历史参考，不允许新增或修改文件，不承载新产品功能或 CI migration signal
+- retired `frontend-v2`：目录已从主线删除，不允许重新创建，不承载新产品功能或 CI migration signal
 - 后端：`backend/mmmail-server`，Spring Boot + Flyway + Maven
 - 运行与发布脚本：`scripts/`
 - CI 入口：`.github/workflows/ci.yml`
@@ -42,7 +42,7 @@ MMMail 是一个开源可自托管的邮件、日历、云盘、密码库与协�
 
 - `docs/superpowers/`、旧 `docs/v21*` / `docs/v212*` spec、旧 `docs/release/v2.0.*` release notes 是历史执行记录或历史发布记录。
 - 这些历史文档中出现的 `frontend-v2` 命令、运行时描述或验收口径不代表当前产品入口、当前 CI 门禁或当前发布流程。
-- 新实现、新验证和新文档必须以 `frontend-admin`、`docs/frontend/v22-frontend-topology-audit.md`、`docs/frontend/v22-frontend-convergence-decision.md` 和 `scripts/validate-legacy-frontend-v2-freeze.sh` 为准。
+- 新实现、新验证和新文档必须以 `frontend-admin`、`docs/frontend/v22-frontend-topology-audit.md`、`docs/frontend/v22-frontend-convergence-decision.md` 和 `scripts/validate-legacy-frontend-v2-freeze.sh` 为准；freeze gate 仅用于阻断 `frontend-v2` 路径被重新引入。
 
 ## 工作原则
 
@@ -57,10 +57,10 @@ MMMail 是一个开源可自托管的邮件、日历、云盘、密码库与协�
 ## 前端边界
 
 - `frontend-admin` 是唯一产品前端，所有新 UI、路由、i18n、e2e、bundle、style discipline 都应落在这里。
-- legacy `frontend-v2` 只保留为冻结历史参考；已迁移的契约由 `frontend-admin/tests` 或根目录 `tests` 承载，只允许删除文件或迁出历史材料。
+- retired `frontend-v2` 已从主线删除；已迁移的契约由 `frontend-admin/tests` 或根目录 `tests` 承载，不得重新创建该目录。
 - 不要把 `frontend-v2` 重新加入 compose、产品安装文档、发布制品、主 release-gate typecheck/lint/format。
 - 不要重新引入已退休的 legacy migration signal 或 CI legacy migration job；只保留 freeze gate 阻断旧前端新增和修改。
-- `.github/dependabot.yml` 对 `frontend-v2` 只保留依赖告警，不自动开启版本更新 PR，避免绕过 legacy freeze 边界。
+- `.github/dependabot.yml` 不再为 `frontend-v2` 配置依赖更新；该目录已退场，任何重新引入都必须由 freeze gate 阻断。
 - 前端样式必须服从当前 `frontend-admin` 视觉系统，不引入与现有 shell、导航、卡片密度和 i18n 行为冲突的页面。
 - `frontend-admin/.env` 与 `frontend-admin/.env.test` 只承载非敏感 Vite 构建默认值，必须跟随源码进入 CI 和 Docker fresh build；真实 secret 仍只能通过环境变量、secret file 或根目录本地 ignored env 注入。
 - `frontend-admin` 的 OpenAPI 类型生成必须在同一脚本内完成格式化，避免 CI diff guard 依赖开发者手动运行 formatter。
@@ -208,7 +208,7 @@ git status --short --branch
 
 ## 明确禁止
 
-- 新增或修改 `frontend-v2` 文件；该目录只允许删除文件或迁出历史材料。
+- 重新创建或修改 `frontend-v2` 文件；该目录已退场，只允许历史删除记录保留在 Git 历史中。
 - 为测试通过新增 mock success、fake billing paid state、伪 license 成功、silent fallback 或吞错成功。
 - 在源码、示例、测试夹具中写入真实 secret。
 - 让 CI 或 release candidate 使用 skip、only 或本地诊断开关。

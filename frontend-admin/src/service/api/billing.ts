@@ -24,6 +24,20 @@ export function uploadCommercialLicense(data: Api.Billing.CommercialLicenseUploa
   });
 }
 
+export function uploadCommercialLicenseFile(file: File) {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  return request<Api.Billing.CommercialLicenseStatus>({
+    url: '/api/v2/billing/license/file',
+    method: 'post',
+    data: formData,
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  });
+}
+
 export function createSuiteBillingQuote(data: Api.Billing.QuotePayload) {
   return request<Api.Billing.Quote>({
     url: '/api/v1/suite/billing/quote',

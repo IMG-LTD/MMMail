@@ -2163,3 +2163,38 @@ on duplicate key update
     enabled = values(enabled),
     description = values(description),
     updated_at = current_timestamp;
+
+create table if not exists license_state (
+    org_id bigint not null primary key,
+    claims_json text not null,
+    signed_license_key text,
+    status varchar(32) not null,
+    synced_at timestamp not null,
+    expires_at timestamp not null,
+    updated_at timestamp not null default current_timestamp
+);
+
+alter table license_state add column if not exists signed_license_key text;
+create index if not exists idx_license_state_status_synced on license_state(status, synced_at);
+
+create table if not exists billing_webhook_event (
+    event_id varchar(128) not null primary key,
+    provider varchar(32) not null,
+    org_id bigint not null,
+    plan varchar(32) not null,
+    status varchar(32) not null,
+    occurred_at timestamp not null,
+    processed_at timestamp not null,
+    signature_version varchar(16) not null,
+    payload_json text not null
+);
+
+create table if not exists org_subscription_state (
+    org_id bigint not null primary key,
+    plan varchar(32) not null,
+    status varchar(32) not null,
+    provider varchar(32) not null,
+    updated_at timestamp not null default current_timestamp
+);
+
+create index if not exists idx_org_subscription_state_status on org_subscription_state(status, updated_at);

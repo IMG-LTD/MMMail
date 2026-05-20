@@ -13,6 +13,7 @@ import { useTabStore } from '../tab';
 import { clearAuthStorage, getToken } from './shared';
 
 const LOCK_UNTIL_PATTERN = /locked until ([\d.:-]+T[\d.:-]+)/;
+const ADMIN_FRONTEND_ROLES = ['BILLING_ADMIN'] as const;
 
 export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
   const route = useRoute();
@@ -42,7 +43,7 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
   const isStaticSuper = computed(() => {
     const { VITE_AUTH_ROUTE_MODE, VITE_STATIC_SUPER_ROLE } = import.meta.env;
 
-    return VITE_AUTH_ROUTE_MODE === 'static' && userInfo.roles.includes(VITE_STATIC_SUPER_ROLE);
+    return VITE_AUTH_ROUTE_MODE === 'static' && userInfo.roles.some(role => sameRole(role, VITE_STATIC_SUPER_ROLE));
   });
 
   /** Is login */
@@ -168,7 +169,7 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     Object.assign(userInfo, profile, {
       userId: String(profile.userId || profile.id || ''),
       userName: profile.userName || profile.displayName || profile.email || '',
-      roles,
+      roles: expandFrontendRoles(roles),
       buttons: profile.buttons || []
     });
   }
@@ -232,7 +233,7 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
   }
 
   function hasRole(roles: string[] = []) {
-    return !roles.length || roles.some(role => userInfo.roles.includes(role));
+    return !roles.length || roles.some(role => userInfo.roles.some(current => sameRole(current, role)));
   }
 
   function accessRoles(meta: Api.Auth.AccessDecisionMeta) {
@@ -249,6 +250,18 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
   function hasAnyEntitlement(anyOf: string[] = []) {
     return !anyOf.length || anyOf.some(item => entitlements.value.includes(item));
+  }
+
+  function expandFrontendRoles(roles: string[]) {
+    const expanded = roles.map(role => role.trim()).filter(Boolean);
+    if (expanded.some(role => sameRole(role, 'ADMIN'))) {
+      expanded.push(...ADMIN_FRONTEND_ROLES);
+    }
+    return Array.from(new Set(expanded));
+  }
+
+  function sameRole(left: string, right: string) {
+    return left.trim().toLowerCase() === right.trim().toLowerCase();
   }
 
   async function getUserInfo() {

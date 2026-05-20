@@ -120,3 +120,9 @@ declare namespace Env {
 interface ImportMeta {
   readonly env: Env.ImportMeta;
 }
+
+interface Window {
+  __MMMAIL_RUNTIME_CONFIG__?: {
+    serviceBaseUrl?: string;
+  };
+}

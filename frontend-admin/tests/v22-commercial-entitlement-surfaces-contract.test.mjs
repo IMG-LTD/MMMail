@@ -14,8 +14,12 @@ test('v2.2 commercial license API client uses real v2 endpoints', async () => {
 
   assert.match(billingApi, /readCommercialLicenseStatus/);
   assert.match(billingApi, /uploadCommercialLicense/);
+  assert.match(billingApi, /uploadCommercialLicenseFile/);
+  assert.match(billingApi, /FormData/);
   assert.match(billingApi, /\/api\/v2\/billing\/license\/status/);
   assert.match(billingApi, /\/api\/v2\/billing\/license/);
+  assert.match(billingApi, /\/api\/v2\/billing\/license\/file/);
+  assert.match(billingApi, /multipart\/form-data/);
   assert.doesNotMatch(billingApi, /\(mock\)|mock.*success|fake.*success/i);
 
   assert.match(billingTypes, /interface CommercialLicenseStatus/);
@@ -23,7 +27,7 @@ test('v2.2 commercial license API client uses real v2 endpoints', async () => {
   assert.match(billingTypes, /type CommercialLicenseState/);
 });
 
-test('settings page exposes license status and paste upload workflow', async () => {
+test('settings page exposes license status and file upload workflow', async () => {
   const [settingsPage, licensePanel] = await Promise.all([
     readSource('src/views/settings/index.vue'),
     readSource('src/views/settings/modules/LicensePanel.vue')
@@ -31,9 +35,13 @@ test('settings page exposes license status and paste upload workflow', async () 
 
   assert.match(settingsPage, /LicensePanel/);
   assert.match(licensePanel, /readCommercialLicenseStatus/);
-  assert.match(licensePanel, /uploadCommercialLicense/);
-  assert.match(licensePanel, /type="textarea"/);
-  assert.match(licensePanel, /licenseKey/);
+  assert.match(licensePanel, /uploadCommercialLicenseFile/);
+  assert.match(licensePanel, /NUpload/);
+  assert.match(licensePanel, /NUploadDragger/);
+  assert.match(licensePanel, /statusMessage/);
+  assert.match(licensePanel, /requiredAction/);
+  assert.doesNotMatch(licensePanel, /type="textarea"/);
+  assert.doesNotMatch(licensePanel, /licenseKey/);
   assert.doesNotMatch(licensePanel, /\(mock\)|mock.*success|fake.*success/i);
 });
 

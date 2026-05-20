@@ -7,7 +7,7 @@
 - 支持语言：`en-US`、`zh-CN`、`zh-TW`
 - 当前治理对象为 `frontend-admin` 的壳层导航、公开页面、工作区路由面和 v2.1.2 迁移后的产品页面
 - 当前默认证据来自 `frontend-admin` 的 i18n key parity contract、v2.1.2 contract tests 与统一前端测试门禁
-- legacy `frontend-v2` 只作为冻结历史参考，不再是当前产品 i18n 治理对象
+- 历史 `frontend-v2` 目录已退场，不再是当前产品 i18n 治理对象；旧文档中的引用仅作归档证据
 
 ## 默认门禁
 - 本地：

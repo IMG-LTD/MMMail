@@ -220,6 +220,14 @@ paths:
     get: {summary: Read admin risk, x-permission: ["admin:risk:read"], x-entitlement: enterprise-governance, x-design-source: docs/MMMail/UI/Admin, x-response-model: "AdminRiskOverview", responses: {"200": {description: "Successful AdminRiskOverview response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/AdminRiskOverview"}}}]}}}}}}
   /api/v2/billing/readiness:
     get: {summary: Read billing readiness capabilities, x-permission: ["billing:readiness:read"], x-entitlement: community, x-design-source: docs/MMMail/UI/Admin, x-response-model: "BillingReadinessCapabilities", responses: {"200": {description: "Successful BillingReadinessCapabilities response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/BillingReadinessCapabilities"}}}]}}}}}}
+  /api/v2/billing/license/status:
+    get: {summary: Read commercial license status, x-permission: ["billing:license:read"], x-entitlement: community, x-design-source: docs/MMMail/UI/Admin, x-response-model: "CommercialLicenseStatus", responses: {"200": {description: "Successful CommercialLicenseStatus response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/CommercialLicenseStatus"}}}]}}}}}}
+  /api/v2/billing/license:
+    post: {summary: Upload commercial license key, x-permission: ["billing:license:write"], x-entitlement: community, x-design-source: docs/MMMail/UI/Admin, x-response-model: "CommercialLicenseStatus", responses: {"200": {description: "Successful CommercialLicenseStatus response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/CommercialLicenseStatus"}}}]}}}}}}
+  /api/v2/billing/license/file:
+    post: {summary: Upload commercial license file, x-permission: ["billing:license:write"], x-entitlement: community, x-design-source: docs/MMMail/UI/Admin, x-response-model: "CommercialLicenseStatus", responses: {"200": {description: "Successful CommercialLicenseStatus response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/CommercialLicenseStatus"}}}]}}}}}}
+  /api/v2/billing/webhook:
+    post: {summary: Receive billing provider webhook, x-permission: ["billing:webhook"], x-entitlement: community, x-design-source: docs/MMMail/UI/Admin, x-response-model: "BillingWebhookReceipt", responses: {"200": {description: "Successful BillingWebhookReceipt response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/BillingWebhookReceipt"}}}]}}}}}}
   /api/v2/billing/summary:
     get: {summary: Read billing summary, x-permission: ["billing:read"], x-entitlement: hosted, x-design-source: docs/MMMail/UI/Admin, x-response-model: "BillingSummary", responses: {"200": {description: "Successful BillingSummary response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/BillingSummary"}}}]}}}}}}
   /api/v2/billing/plans:
@@ -305,6 +313,7 @@ components:
     BillingPlan: {type: object, additionalProperties: true}
     BillingReadinessCapabilities: {type: object, additionalProperties: true}
     BillingSummary: {type: object, additionalProperties: true}
+    BillingWebhookReceipt: {type: object, additionalProperties: true}
     BillingUsage: {type: object, additionalProperties: true}
     CalendarAvailability: {type: object, additionalProperties: true}
     CalendarEvent: {type: object, additionalProperties: true}
@@ -322,6 +331,7 @@ components:
     CommandCenterCommand: {type: object, additionalProperties: true}
     CommandCenterRun: {type: object, additionalProperties: true}
     CommandCenterWorkflow: {type: object, additionalProperties: true}
+    CommercialLicenseStatus: {type: object, additionalProperties: true}
     DeviceSession: {type: object, additionalProperties: true}
     DocsComment: {type: object, additionalProperties: true}
     DocsNoteDetail: {type: object, additionalProperties: true}

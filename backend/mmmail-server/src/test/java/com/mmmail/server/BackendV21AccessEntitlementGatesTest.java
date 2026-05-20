@@ -56,6 +56,10 @@ class BackendV21AccessEntitlementGatesTest {
         assertThat(contracts).containsKeys(
                 "GET /api/v2/workspace/aggregation",
                 "GET /api/v2/billing/readiness",
+                "GET /api/v2/billing/license/status",
+                "POST /api/v2/billing/license",
+                "POST /api/v2/billing/license/file",
+                "POST /api/v2/billing/webhook",
                 "GET /api/v2/platform/contracts",
                 "GET /api/v2/platform/capabilities",
                 "GET /api/v2/ai-platform/capabilities",
@@ -84,6 +88,8 @@ class BackendV21AccessEntitlementGatesTest {
                 .hasValueSatisfying(contract -> assertThat(contract.path()).isEqualTo("/api/v2/share/pass/:token"));
         assertThat(matcher.match("POST", "/api/v2/auth/sessions/session-1/revoke"))
                 .hasValueSatisfying(contract -> assertThat(contract.path()).isEqualTo("/api/v2/auth/sessions/:id/revoke"));
+        assertThat(matcher.match("POST", "/api/v2/billing/webhook"))
+                .hasValueSatisfying(contract -> assertThat(contract.path()).isEqualTo("/api/v2/billing/webhook"));
         assertThat(matcher.match("GET", "/api/v2/share/mail/public-token/attachments/12/download"))
                 .hasValueSatisfying(contract -> assertThat(contract.path()).isEqualTo("/api/v2/share/mail/:token/attachments/:id/download"));
         assertThat(matcher.match("GET", "/api/v2/share/drive/public-token/items/15/download"))
@@ -106,6 +112,19 @@ class BackendV21AccessEntitlementGatesTest {
 
         assertThat(decision.allowed()).isTrue();
         assertThat(decision.reason()).isEqualTo(AccessDecisionReason.PUBLIC_CONTRACT);
+
+        V21ApiContract webhook = matcher.match("POST", "/api/v2/billing/webhook").orElseThrow();
+        AccessDecision webhookDecision = gateService.evaluate(new AccessRequest(
+                "POST",
+                "/api/v2/billing/webhook",
+                null,
+                null,
+                null,
+                null,
+                webhook
+        ));
+        assertThat(webhookDecision.allowed()).isTrue();
+        assertThat(webhookDecision.reason()).isEqualTo(AccessDecisionReason.PUBLIC_CONTRACT);
     }
 
     @Test
@@ -151,10 +170,35 @@ class BackendV21AccessEntitlementGatesTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.version").value("v2.1"));
 
+        mockMvc.perform(get("/api/v2/billing/license/status")
+                        .header("Authorization", "Bearer " + token)
+                        .header("X-MMMAIL-Org-Id", "9200000005001"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.state").value("MISSING"));
+
         mockMvc.perform(get("/api/v2/admin/summary")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value(ErrorCode.V2_ENTITLEMENT_REQUIRED.getCode()));
+    }
+
+    @Test
+    void billingWebhookShouldReachSignatureValidationWithoutAuthentication() throws Exception {
+        mockMvc.perform(post("/api/v2/billing/webhook")
+                        .header("X-MMMail-Billing-Signature", "v1=bad")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "eventId": "evt-public-smoke",
+                                  "orgId": 9200000005001,
+                                  "plan": "PRO",
+                                  "status": "ACTIVE",
+                                  "occurredAt": "2026-05-16T00:00:00Z",
+                                  "signatureVersion": "v1"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("reason=")));
     }
 
     @Test
@@ -175,6 +219,10 @@ class BackendV21AccessEntitlementGatesTest {
 
         assertThat(openApi)
                 .contains("/api/v2/platform/contracts:")
+                .contains("/api/v2/billing/license/status:")
+                .contains("/api/v2/billing/license:")
+                .contains("/api/v2/billing/license/file:")
+                .contains("/api/v2/billing/webhook:")
                 .contains("/api/v2/platform/capabilities:")
                 .contains("/api/v2/ai-platform/capabilities:")
                 .contains("/api/v2/mcp/registry:")

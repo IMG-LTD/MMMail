@@ -1,7 +1,5 @@
 package com.mmmail.server.commercial;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mmmail.common.exception.BizException;
 import com.mmmail.common.exception.ErrorCode;
 import java.time.Clock;
@@ -20,31 +18,42 @@ public class JdbcEditionContextResolver implements EditionContextResolver {
 
     private final SubscriptionStateRepository subscriptionStateRepository;
     private final LicenseStateRepository licenseStateRepository;
+    private final LicenseKeyVerifier licenseKeyVerifier;
+    private final LicensePublicKeyProvider publicKeyProvider;
     private final JdbcTemplate jdbcTemplate;
-    private final ObjectMapper objectMapper;
     private final Clock clock;
 
     @Autowired
     public JdbcEditionContextResolver(
             SubscriptionStateRepository subscriptionStateRepository,
             LicenseStateRepository licenseStateRepository,
-            JdbcTemplate jdbcTemplate,
-            ObjectMapper objectMapper
+            LicenseKeyVerifier licenseKeyVerifier,
+            LicensePublicKeyProvider publicKeyProvider,
+            JdbcTemplate jdbcTemplate
     ) {
-        this(subscriptionStateRepository, licenseStateRepository, jdbcTemplate, objectMapper, Clock.systemUTC());
+        this(
+                subscriptionStateRepository,
+                licenseStateRepository,
+                licenseKeyVerifier,
+                publicKeyProvider,
+                jdbcTemplate,
+                Clock.systemUTC()
+        );
     }
 
     JdbcEditionContextResolver(
             SubscriptionStateRepository subscriptionStateRepository,
             LicenseStateRepository licenseStateRepository,
+            LicenseKeyVerifier licenseKeyVerifier,
+            LicensePublicKeyProvider publicKeyProvider,
             JdbcTemplate jdbcTemplate,
-            ObjectMapper objectMapper,
             Clock clock
     ) {
         this.subscriptionStateRepository = subscriptionStateRepository;
         this.licenseStateRepository = licenseStateRepository;
+        this.licenseKeyVerifier = licenseKeyVerifier;
+        this.publicKeyProvider = publicKeyProvider;
         this.jdbcTemplate = jdbcTemplate;
-        this.objectMapper = objectMapper;
         this.clock = clock;
     }
 
@@ -53,30 +62,57 @@ public class JdbcEditionContextResolver implements EditionContextResolver {
         if (orgId == null) {
             throw new IllegalArgumentException("orgId is required");
         }
-        return new EditionContext(orgId, resolveEdition(orgId));
+        return resolveContext(orgId);
     }
 
-    private Edition resolveEdition(long orgId) {
-        Optional<Edition> subscriptionEdition = subscriptionEdition(orgId);
-        if (subscriptionEdition.isPresent()) {
-            return subscriptionEdition.get();
+    private EditionContext resolveContext(long orgId) {
+        Optional<EditionContext> subscriptionContext = subscriptionContext(orgId);
+        if (subscriptionContext.isPresent()) {
+            return subscriptionContext.get();
         }
-        return licenseEdition(orgId).orElseGet(() -> workspaceEdition(orgId));
+        return licenseContext(orgId).orElseGet(() -> workspaceContext(orgId));
     }
 
-    private Optional<Edition> subscriptionEdition(long orgId) {
+    private Optional<EditionContext> subscriptionContext(long orgId) {
         return subscriptionStateRepository.findByOrgId(orgId)
-                .map(state -> isPaidStatus(state.status()) ? planEdition(state.plan()) : Edition.FREE);
+                .map(state -> editionContext(orgId, subscriptionEdition(state)));
     }
 
-    private Optional<Edition> licenseEdition(long orgId) {
-        return licenseStateRepository.findByOrgId(orgId)
-                .filter(state -> state.status() == LicenseStatus.ACTIVE)
-                .filter(state -> state.expiresAt().isAfter(clock.instant()))
-                .map(state -> parseLicenseEdition(state.claimsJson()));
+    private Optional<EditionContext> licenseContext(long orgId) {
+        Optional<LicenseState> licenseState = licenseStateRepository.findByOrgId(orgId);
+        if (licenseState.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(verifiedLicenseContext(licenseState.get()));
     }
 
-    private Edition workspaceEdition(long orgId) {
+    private EditionContext verifiedLicenseContext(LicenseState state) {
+        requireActiveLicense(state);
+        if (!state.hasSignedLicenseKey()) {
+            throw licenseDenied(state.orgId(), LicenseFailureReason.FORMAT_INVALID);
+        }
+        try {
+            LicenseClaims claims = licenseKeyVerifier.verify(
+                    state.signedLicenseKey(),
+                    state.orgId(),
+                    publicKeyProvider.requirePublicKey()
+            );
+            return new EditionContext(state.orgId(), claims.edition(), claims.features());
+        } catch (LicenseVerificationException ex) {
+            throw licenseDenied(state.orgId(), ex.reason());
+        }
+    }
+
+    private void requireActiveLicense(LicenseState state) {
+        if (state.status() != LicenseStatus.ACTIVE) {
+            throw licenseDenied(state.orgId(), LicenseFailureReason.CLAIMS_INVALID);
+        }
+        if (!state.expiresAt().isAfter(clock.instant())) {
+            throw licenseDenied(state.orgId(), LicenseFailureReason.EXPIRED);
+        }
+    }
+
+    private EditionContext workspaceContext(long orgId) {
         List<Edition> editions = jdbcTemplate.query(
                 WORKSPACE_EDITION_SQL,
                 (rs, rowNum) -> Edition.valueOf(rs.getString("edition")),
@@ -85,19 +121,18 @@ public class JdbcEditionContextResolver implements EditionContextResolver {
         if (editions.isEmpty()) {
             throw new BizException(ErrorCode.ORG_NOT_FOUND, "Organization workspace not found: orgId=" + orgId);
         }
-        return editions.getFirst();
-    }
-
-    private Edition parseLicenseEdition(String claimsJson) {
-        try {
-            return Edition.valueOf(objectMapper.readTree(claimsJson).path("edition").asText());
-        } catch (JsonProcessingException ex) {
-            throw new IllegalStateException("Unable to parse license claims", ex);
-        }
+        return editionContext(orgId, editions.getFirst());
     }
 
     private boolean isPaidStatus(SubscriptionStatus status) {
         return status == SubscriptionStatus.TRIAL || status == SubscriptionStatus.ACTIVE;
+    }
+
+    private Edition subscriptionEdition(SubscriptionState state) {
+        if (isPaidStatus(state.status())) {
+            return planEdition(state.plan());
+        }
+        return Edition.FREE;
     }
 
     private Edition planEdition(SubscriptionPlan plan) {
@@ -106,5 +141,15 @@ public class JdbcEditionContextResolver implements EditionContextResolver {
             case PRO -> Edition.PRO;
             case BUSINESS -> Edition.BUSINESS;
         };
+    }
+
+    private EditionContext editionContext(long orgId, Edition edition) {
+        return new EditionContext(orgId, edition, FeatureCode.featuresForEdition(edition));
+    }
+
+    private BizException licenseDenied(long orgId, LicenseFailureReason reason) {
+        String message = "License verification failed: orgId=%s, reason=%s, upgradeAction=upload-license"
+                .formatted(orgId, reason);
+        return new BizException(ErrorCode.V2_ENTITLEMENT_REQUIRED, message);
     }
 }

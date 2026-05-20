@@ -109,8 +109,8 @@ test('v2.2 repository agent instructions describe MMMail boundaries', async () =
 
   assert.match(agents, /当前仓库：`MMMail`/);
   assert.match(agents, /frontend-admin/);
-  assert.match(agents, /legacy `frontend-v2`/);
-  assert.match(agents, /新增或修改 `frontend-v2` 文件/);
+  assert.match(agents, /retired `frontend-v2`/);
+  assert.match(agents, /重新创建或修改 `frontend-v2` 文件/);
   assert.match(agents, /scripts\/validate-local\.sh/);
   assert.match(agents, /scripts\/validate-legacy-frontend-v2-freeze\.sh/);
   assert.doesNotMatch(agents, /scripts\/validate-legacy-frontend-v2\.sh/);
@@ -183,8 +183,10 @@ test('v2.2 touched oversized files keep new route, locale, and limiter logic spl
   assert.match(zhLocale, /v22CommercialPageLocale/);
   assert.doesNotMatch(enLocale, /licenseKeyPlaceholder: 'Paste the license key'/);
   assert.doesNotMatch(zhLocale, /licenseKeyPlaceholder: '粘贴许可证密钥'/);
-  assert.match(enCommercialLocale, /licenseKeyPlaceholder: 'Paste the license key'/);
-  assert.match(zhCommercialLocale, /licenseKeyPlaceholder: '粘贴许可证密钥'/);
+  assert.match(enCommercialLocale, /licenseFileHint: 'Drop a signed \.license or JSON file/);
+  assert.match(zhCommercialLocale, /licenseFileHint: '拖入 MMMail 授权签发方导出的 \.license 或 JSON 签名文件。'/);
+  assert.doesNotMatch(enCommercialLocale, /licenseKeyPlaceholder: 'Paste the license key'/);
+  assert.doesNotMatch(zhCommercialLocale, /licenseKeyPlaceholder: '粘贴许可证密钥'/);
   assert.doesNotMatch(driveService, /public_share_rate_limit/);
   assert.match(rateLimiter, /public_share_rate_limit/);
 });
@@ -222,7 +224,7 @@ test('v2.2 contribution templates protect commercial and deployment boundaries',
     /docs\/v22-external-evidence-checklist\.md/,
     /validate-v22-external-evidence\.sh/,
     /dry run、mock billing/,
-    /未新增或修改 .*frontend-v2.*文件/,
+    /未重新创建或修改 .*frontend-v2.*文件/,
     /Spring 管理组件如保留多个构造器/
   ]) {
     assert.match(`${contributing}\n${pullRequestTemplate}`, required);
@@ -275,7 +277,7 @@ test('v2.2 completion audit maps the objective to concrete evidence and external
   assert.match(audit, /BackendV22CommercialSurfaceCoverageContractTest/);
   assert.match(audit, /node --test tests\/\*\.test\.mjs/);
   assert.match(audit, /GitHub API-based PR commit enforcement that avoids merge-commit false positives/);
-  assert.match(audit, /legacy `frontend-v2` Dependabot version PRs are disabled with `open-pull-requests-limit: 0`/);
+  assert.match(audit, /historical `frontend-v2` is retired and not a runtime entry[\s\S]*\.github\/dependabot\.yml` no longer configures a deleted frontend path/);
   assert.match(audit, /Docker daemon access denied in the normal shell/);
   assert.match(audit, /No matching environment variable names in the current shell/);
   assert.match(audit, /`MMMail CI`, `DCO`, `MMMail Images`, and Dependabot workflows are visible/);
@@ -475,24 +477,17 @@ test('v2.2 external evidence verifier remains manual-only in default governance 
   ]);
   const runtimeVerifierCall = /execFileAsync\('bash', \['scripts\/validate-v22-external-evidence\.sh'\]/;
 
-  for (const required of [
-    /v2\.2 external evidence is incomplete:/,
-    /completion audit is still marked not-complete-external-evidence-required/,
-    /external evidence checklist is still pending/,
-    /BUS-01 live Keycloak SSO remains partial/,
-    /DEP-02 image digest evidence remains partial/,
-    /OBS-01 live OIDC trace evidence remains partial/,
-    /GATE-01 live Keycloak e2e gate remains partial/,
-    /private billing repository and real payment evidence remain external/,
-    /live OIDC evidence file is not provided/,
-    /image digest evidence file is not provided/,
-    /private billing evidence file is not provided/,
-    /current v2\.2 implementation is not published to a remote commit\/tag/,
-    /successful tag-triggered MMMail Images workflow run is not visible/,
-    /backend GHCR package versions are not visible/,
-    /frontend-admin GHCR package versions are not visible/,
-    /private billing repository is not accessible/
-  ]) {
+  const requiredExternalEvidence = [
+    /v2\.2 external evidence is incomplete:/, /completion audit is still marked not-complete-external-evidence-required/,
+    /external evidence checklist is still pending/, /BUS-01 live Keycloak SSO remains partial/,
+    /DEP-02 image digest evidence remains partial/, /OBS-01 live OIDC trace evidence remains partial/,
+    /GATE-01 live Keycloak e2e gate remains partial/, /private billing repository and real payment evidence remain external/,
+    /live OIDC evidence file is not provided/, /image digest evidence file is not provided/,
+    /private billing evidence file is not provided/, /current v2\.2 implementation is not published to a remote commit\/tag/,
+    /successful tag-triggered MMMail Images workflow run is not visible/, /backend GHCR package versions are not visible/,
+    /frontend-admin GHCR package versions are not visible/, /private billing repository is not accessible/
+  ];
+  for (const required of requiredExternalEvidence) {
     assert.match(externalVerifier, required);
   }
   assert.doesNotMatch(governanceContract, runtimeVerifierCall);

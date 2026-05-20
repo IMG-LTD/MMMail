@@ -712,10 +712,15 @@ declare namespace App {
           externalBillingStatus: string;
           expiresAt: string;
           syncedAt: string;
-          licenseKey: string;
-          licenseKeyPlaceholder: string;
-          licenseKeyRequired: string;
+          licenseFile: string;
+          licenseFileHint: string;
+          licenseFileRequired: string;
+          statusMessage: string;
+          requiredAction: string;
           upload: string;
+          uploadFile: string;
+          uploadFailed: string;
+          loadFailed: string;
           uploadAccepted: string;
           refresh: string;
         };

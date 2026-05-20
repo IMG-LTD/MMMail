@@ -12,6 +12,8 @@ import com.mmmail.server.commercial.JdbcEditionContextResolver;
 import com.mmmail.server.commercial.LicenseState;
 import com.mmmail.server.commercial.LicenseStateRepository;
 import com.mmmail.server.commercial.LicenseStatus;
+import com.mmmail.server.commercial.LicenseKeyVerifier;
+import com.mmmail.server.commercial.LicensePublicKeyProvider;
 import com.mmmail.server.commercial.RequiresEdition;
 import com.mmmail.server.commercial.RequiresFeature;
 import com.mmmail.server.commercial.SubscriptionPlan;
@@ -23,7 +25,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.PrivateKey;
+import java.security.Signature;
 import java.time.Instant;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,17 +73,49 @@ class BackendV22EditionCoreContractTest {
     }
 
     @Test
-    void editionResolverShouldPreferSubscriptionStateThenActiveLicense() {
-        LicenseStateRepository businessLicense = licenseRepository(Edition.BUSINESS);
+    void editionResolverShouldPreferSubscriptionStateThenVerifiedOfflineLicense() throws Exception {
+        KeyPair keyPair = generateEd25519KeyPair();
+        String licenseKey = signLicense(keyPair.getPrivate(), licenseClaims(42L, Edition.BUSINESS));
+        LicenseStateRepository businessLicense = licenseRepository(Edition.BUSINESS, licenseKey);
 
         JdbcEditionContextResolver canceledSubscription = resolver(
                 subscriptionRepository(SubscriptionPlan.BUSINESS, SubscriptionStatus.CANCELED),
-                businessLicense
+                businessLicense,
+                publicKey(keyPair)
         );
         assertThat(canceledSubscription.resolve(42L).edition()).isEqualTo(Edition.FREE);
 
-        JdbcEditionContextResolver noSubscription = resolver(emptySubscriptionRepository(), businessLicense);
+        JdbcEditionContextResolver noSubscription = resolver(emptySubscriptionRepository(), businessLicense, publicKey(keyPair));
         assertThat(noSubscription.resolve(42L).edition()).isEqualTo(Edition.BUSINESS);
+
+        JdbcEditionContextResolver wrongKey = resolver(
+                emptySubscriptionRepository(),
+                businessLicense,
+                publicKey(generateEd25519KeyPair())
+        );
+        assertThatThrownBy(() -> wrongKey.resolve(42L))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("SIGNATURE_INVALID");
+    }
+
+    @Test
+    void featureGateShouldUseVerifiedLicenseFeatureClaims() throws Exception {
+        KeyPair keyPair = generateEd25519KeyPair();
+        String licenseKey = signLicense(keyPair.getPrivate(), licenseClaims(
+                42L,
+                Edition.BUSINESS,
+                List.of("license.management", "billing.admin")
+        ));
+        EditionContext context = resolver(
+                emptySubscriptionRepository(),
+                licenseRepository(Edition.BUSINESS, licenseKey),
+                publicKey(keyPair)
+        ).resolve(42L);
+
+        assertThat(context.edition()).isEqualTo(Edition.BUSINESS);
+        assertThatThrownBy(() -> new FeatureGate().requireFeature(context, FeatureCode.OIDC_SSO))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("feature=oidc.sso");
     }
 
     @Test
@@ -108,13 +150,15 @@ class BackendV22EditionCoreContractTest {
 
     private JdbcEditionContextResolver resolver(
             SubscriptionStateRepository subscriptionRepository,
-            LicenseStateRepository licenseRepository
+            LicenseStateRepository licenseRepository,
+            String publicKey
     ) {
         return new JdbcEditionContextResolver(
                 subscriptionRepository,
                 licenseRepository,
-                new JdbcTemplate(),
-                new ObjectMapper()
+                new LicenseKeyVerifier(new ObjectMapper()),
+                new LicensePublicKeyProvider(publicKey),
+                new JdbcTemplate()
         );
     }
 
@@ -151,10 +195,11 @@ class BackendV22EditionCoreContractTest {
         };
     }
 
-    private LicenseStateRepository licenseRepository(Edition edition) {
+    private LicenseStateRepository licenseRepository(Edition edition, String licenseKey) {
         LicenseState state = new LicenseState(
                 42L,
-                "{\"edition\":\"" + edition.name() + "\"}",
+                "{\"licenseId\":\"lic-42\",\"product\":\"MMMail\",\"edition\":\"" + edition.name() + "\"}",
+                licenseKey,
                 LicenseStatus.ACTIVE,
                 Instant.now(),
                 Instant.now().plusSeconds(3600)
@@ -169,6 +214,50 @@ class BackendV22EditionCoreContractTest {
                 return Optional.of(state);
             }
         };
+    }
+
+    private static KeyPair generateEd25519KeyPair() throws Exception {
+        return KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+    }
+
+    private static String publicKey(KeyPair keyPair) {
+        return Base64.getEncoder().encodeToString(keyPair.getPublic().getEncoded());
+    }
+
+    private static String signLicense(PrivateKey privateKey, Map<String, Object> claims) throws Exception {
+        String header = encodeJson(Map.of("alg", "EdDSA", "typ", "MMMail-License"));
+        String payload = encodeJson(claims);
+        String signingInput = header + "." + payload;
+        Signature signature = Signature.getInstance("Ed25519");
+        signature.initSign(privateKey);
+        signature.update(signingInput.getBytes(StandardCharsets.UTF_8));
+        return signingInput + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(signature.sign());
+    }
+
+    private static String encodeJson(Map<String, Object> value) throws Exception {
+        byte[] json = new ObjectMapper().writeValueAsBytes(value);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(json);
+    }
+
+    private static Map<String, Object> licenseClaims(long orgId, Edition edition) {
+        return licenseClaims(
+                orgId,
+                edition,
+                List.of("license.management", "billing.admin", "oidc.sso")
+        );
+    }
+
+    private static Map<String, Object> licenseClaims(long orgId, Edition edition, List<String> features) {
+        return Map.of(
+                "licenseId", "lic-" + orgId,
+                "product", "MMMail",
+                "orgId", orgId,
+                "edition", edition.name(),
+                "seats", 12,
+                "features", features,
+                "issuedAt", Instant.now().minusSeconds(60).toString(),
+                "expiresAt", Instant.now().plusSeconds(3600).toString()
+        );
     }
 
     @RequiresEdition(Edition.PRO)

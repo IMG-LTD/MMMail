@@ -73,8 +73,10 @@ test('v2.2 Helm templates publish backend and frontend-admin only', async () => 
   assert.match(templates, /MMMAIL_OIDC_ENABLED/);
   assert.match(templates, /MMMAIL_AUDIT_EXPORT_ENABLED/);
   assert.match(templates, /OTEL_EXPORTER_OTLP_ENDPOINT/);
+  assert.match(templates, /VITE_SERVICE_BASE_URL/);
   assert.match(templates, /secretKeyRef/);
   assert.match(templates, /frontend-admin/);
+  assert.doesNotMatch(templates, /VITE_API_BASE_URL/);
   assert.doesNotMatch(templates, /frontend-v2/);
 });
 
