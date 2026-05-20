@@ -35,9 +35,8 @@ class BackendV21RuntimeContractGapClosureTest {
 
     private static final String PASSWORD = "Password@123";
     private static final Set<String> PUBLIC_SYSTEM_STATUSES = Set.of("operational", "degraded", "offline");
-    private static final Pattern HTTP_CLIENT_CALL = Pattern.compile(
-            "httpClient\\.(get|post|patch|delete)[^(]*\\((['`])([^'`]+)\\2"
-    );
+    private static final Pattern REQUEST_URL_FIELD = Pattern.compile("url:\\s*(['`])([^'`]+)\\1");
+    private static final Pattern REQUEST_METHOD_FIELD = Pattern.compile("method:\\s*['\"](get|post|put|patch|delete)['\"]");
     private static final Pattern TEMPLATE_EXPRESSION = Pattern.compile("\\$\\{[^}]+}");
 
     @Autowired
@@ -53,7 +52,10 @@ class BackendV21RuntimeContractGapClosureTest {
                 .collect(Collectors.toSet());
 
         assertThat(frontendRoutes)
-                .as("frontend-v2 service API /api/v2 routes must exist in V21ApiContractCatalog")
+                .as("frontend-admin service API /api/v2 routes must be discoverable")
+                .isNotEmpty();
+        assertThat(frontendRoutes)
+                .as("frontend-admin service API /api/v2 routes must exist in V21ApiContractCatalog")
                 .isSubsetOf(catalogRoutes);
     }
 
@@ -173,7 +175,7 @@ class BackendV21RuntimeContractGapClosureTest {
     }
 
     private Set<RouteIdentity> frontendV21Routes() throws Exception {
-        Path apiDir = resolveRepoRoot().resolve("frontend-v2/src/service/api");
+        Path apiDir = resolveRepoRoot().resolve("frontend-admin/src/service/api");
         try (Stream<Path> files = Files.walk(apiDir)) {
             return files
                     .filter(path -> path.toString().endsWith(".ts"))
@@ -184,18 +186,26 @@ class BackendV21RuntimeContractGapClosureTest {
 
     private Stream<RouteIdentity> readRoutes(Path file) {
         try {
-            Matcher matcher = HTTP_CLIENT_CALL.matcher(Files.readString(file));
+            String source = Files.readString(file);
+            Matcher matcher = REQUEST_URL_FIELD.matcher(source);
             Stream.Builder<RouteIdentity> routes = Stream.builder();
             while (matcher.find()) {
-                String rawPath = matcher.group(3);
+                String rawPath = matcher.group(2);
                 if (rawPath.startsWith("/api/v2/")) {
-                    routes.add(new RouteIdentity(matcher.group(1).toUpperCase(), canonicalPath(rawPath)));
+                    routes.add(new RouteIdentity(resolveRequestMethod(source, matcher.end()), canonicalPath(rawPath)));
                 }
             }
             return routes.build();
         } catch (Exception exception) {
             throw new IllegalStateException("Failed to read frontend API routes from " + file, exception);
         }
+    }
+
+    private static String resolveRequestMethod(String source, int urlEnd) {
+        int requestEnd = source.indexOf("});", urlEnd);
+        String configTail = requestEnd < 0 ? source.substring(urlEnd) : source.substring(urlEnd, requestEnd);
+        Matcher matcher = REQUEST_METHOD_FIELD.matcher(configTail);
+        return matcher.find() ? matcher.group(1).toUpperCase() : "GET";
     }
 
     private static String canonicalPath(String path) {
@@ -239,7 +249,7 @@ class BackendV21RuntimeContractGapClosureTest {
 
     private Path resolveRepoRoot() {
         Path current = Path.of("").toAbsolutePath().normalize();
-        while (current != null && !Files.isDirectory(current.resolve("frontend-v2"))) {
+        while (current != null && !Files.isDirectory(current.resolve("frontend-admin"))) {
             current = current.getParent();
         }
         assertThat(current).isNotNull();
