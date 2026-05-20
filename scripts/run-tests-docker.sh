@@ -36,6 +36,12 @@ BACKEND_BASE_URL="http://127.0.0.1:${BACKEND_PORT}"
 BACKEND_HEALTH_URL="${MMMAIL_E2E_BACKEND_HEALTH_URL:-$BACKEND_BASE_URL/actuator/health}"
 BACKEND_WAIT_ATTEMPTS=90
 BACKEND_WAIT_INTERVAL_SECONDS=2
+MYSQL_HOST_PORT="${MMMAIL_TEST_MYSQL_HOST_PORT:-${MMMAIL_MYSQL_HOST_PORT:-3306}}"
+REDIS_HOST_PORT="${MMMAIL_TEST_REDIS_HOST_PORT:-${MMMAIL_REDIS_HOST_PORT:-6379}}"
+
+export MMMAIL_MYSQL_HOST_PORT="$MYSQL_HOST_PORT"
+export MMMAIL_REDIS_HOST_PORT="$REDIS_HOST_PORT"
+export VITE_SERVICE_BASE_URL="${VITE_SERVICE_BASE_URL:-$BACKEND_BASE_URL}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -109,6 +115,9 @@ load_env_file() {
   # shellcheck disable=SC1090
   source "$ENV_FILE"
   set +a
+  export SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:${MYSQL_HOST_PORT}/mmmail?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
+  export SPRING_REDIS_HOST=127.0.0.1
+  export SPRING_REDIS_PORT="$REDIS_HOST_PORT"
 }
 
 start_host_backend() {
@@ -174,13 +183,14 @@ run_backend() {
   start_infra
   echo "[run-tests-docker] 后端集成测试..."
   ( cd "$ROOT_DIR" && mvn -f backend/pom.xml -pl mmmail-server -am test \
-      -Dspring.datasource.url="jdbc:mysql://127.0.0.1:3306/mmmail?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true" \
+      -Dspring.datasource.url="jdbc:mysql://127.0.0.1:${MYSQL_HOST_PORT}/mmmail?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true" \
 	      -Dspring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver \
 	      -Dspring.datasource.username=mmmail_app \
 	      -Dspring.datasource.password=mmmail_test_password \
 	      -Dspring.flyway.enabled=true \
 	      -Dspring.sql.init.mode=never \
 	      -Dspring.redis.host=127.0.0.1 \
+	      -Dspring.redis.port="$REDIS_HOST_PORT" \
 	      -Dspring.redis.password=redis_test_password )
 }
 

@@ -110,8 +110,8 @@ sudo ss -ltnp | grep -E '(:3306|:6379|:8080|:3001)'
 sudo systemctl stop mysql        # 占 3306 的
 sudo systemctl stop redis        # 占 6379 的
 
-# 选项 2：让测试栈用别的端口（在 .env.test 里改）
-# compose 当前绑 127.0.0.1:3306:3306，改第一个 3306 即可
+# 选项 2：让测试栈用别的宿主端口
+MMMAIL_TEST_MYSQL_HOST_PORT=13306 MMMAIL_TEST_REDIS_HOST_PORT=16379 bash scripts/run-tests-docker.sh backend
 ```
 
 ### 3.3 测试容器之间留下脏数据

@@ -9,8 +9,8 @@
 - The historical `frontend-v2` directory has been retired; old references are archival evidence only and it is not the product runtime entry.
 - Standard mode may additionally enable `Nacos`, but this is not a promise of a production microservice mesh.
 - Docker installs require `Docker` and `Docker Compose v2`; at least `4 CPU / 8 GB RAM` is recommended.
-- Minimal mode ports: `3001`, `8080`, `3306`, `6379`; standard mode additionally uses `8848`.
-- Docker paths publish MySQL `3306` and Redis `6379` on the host; restrict host access with firewalls or security groups, and put Web/API traffic behind TLS and a reverse proxy before internet exposure.
+- Minimal mode default ports: `3001`, `8080`, `3306`, `6379`; standard mode additionally uses `8848`. If another local stack already owns a port, override `MMMAIL_*_HOST_PORT` explicitly in `.env`.
+- Docker paths publish MySQL `3306` and Redis `6379` on the host by default; restrict host access with firewalls or security groups, and put Web/API traffic behind TLS and a reverse proxy before internet exposure.
 - Support boundaries: `../release/v2-support-boundaries.md`; module maturity: `../open-source/module-maturity-matrix.md`.
 
 ## 1. Choose an install path

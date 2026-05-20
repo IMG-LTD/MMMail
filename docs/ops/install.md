@@ -9,8 +9,8 @@
 - 历史 `frontend-v2` 目录已退场，不是产品运行入口；旧文档中的引用仅作归档证据。
 - 标准模式可额外启用 `Nacos`，但这不代表仓库已经交付真实微服务网格。
 - Docker 安装需要 `Docker` 与 `Docker Compose v2`；建议至少 `4 CPU / 8 GB RAM`。
-- 最小模式端口：`3001`、`8080`、`3306`、`6379`；标准模式额外使用 `8848`。
-- Docker 路径会在宿主机发布 MySQL `3306` 与 Redis `6379`；上线前请用防火墙或安全组限制访问，并在面向互联网暴露前为 Web/API 配置 TLS 与反向代理。
+- 最小模式默认端口：`3001`、`8080`、`3306`、`6379`；标准模式额外使用 `8848`。如本机已有其他栈占用端口，可在 `.env` 中显式调整 `MMMAIL_*_HOST_PORT`。
+- Docker 路径默认会在宿主机发布 MySQL `3306` 与 Redis `6379`；上线前请用防火墙或安全组限制访问，并在面向互联网暴露前为 Web/API 配置 TLS 与反向代理。
 - 权威范围见 `docs/release/v2-support-boundaries.md` 与 `docs/open-source/module-maturity-matrix.md`。
 
 ## 1. 路径选择
