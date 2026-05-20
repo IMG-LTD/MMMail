@@ -136,9 +136,14 @@ test('backend dependency scan keeps Prometheus and Netty false-positive suppress
 
   assert.match(suppressions, /pkg:maven\/io\.micrometer\/micrometer-registry-prometheus@1\.15\.11/);
   assert.match(suppressions, /pkg:maven\/io\.prometheus\/prometheus-metrics-core@1\.3\.10/);
+  assert.match(suppressions, /pkg:maven\/io\.prometheus\/prometheus-metrics-model@1\.3\.10/);
+  assert.match(suppressions, /pkg:maven\/io\.prometheus\/prometheus-metrics-exposition-textformats@1\.3\.10/);
   assert.match(suppressions, /CVE-2026-42154/);
   assert.match(suppressions, /Prometheus server remote read endpoint/);
   assert.match(suppressions, /pkg:maven\/io\.netty\/netty-transport@4\.1\.133\.Final/);
+  assert.match(suppressions, /pkg:maven\/io\.netty\/netty-transport-classes-epoll@4\.1\.133\.Final/);
+  assert.match(suppressions, /pkg:maven\/io\.netty\/netty-codec-http@4\.1\.133\.Final/);
+  assert.doesNotMatch(suppressions, /<packageUrl>pkg:maven\/io\.netty\/netty-codec-http3@/);
   assert.match(suppressions, /CVE-2026-42582/);
   assert.match(suppressions, /io\.netty:netty-codec-http3/);
 });
