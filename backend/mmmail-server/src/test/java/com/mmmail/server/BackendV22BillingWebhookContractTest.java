@@ -6,6 +6,7 @@ import com.mmmail.server.commercial.BillingProviderType;
 import com.mmmail.server.commercial.BillingWebhookApplyResult;
 import com.mmmail.server.commercial.BillingWebhookEvent;
 import com.mmmail.server.commercial.BillingWebhookEventRepository;
+import com.mmmail.server.commercial.BillingWebhookService;
 import com.mmmail.server.commercial.BillingWebhookVerificationException;
 import com.mmmail.server.commercial.BillingWebhookVerifier;
 import com.mmmail.server.commercial.BillingWebhookVerificationFailureReason;
@@ -17,6 +18,8 @@ import com.mmmail.server.commercial.SubscriptionStateRepository;
 import com.mmmail.server.commercial.SubscriptionStatus;
 import com.mmmail.server.controller.BillingWebhookController;
 import com.mmmail.server.controller.BillingWebhookExceptionHandler;
+import com.mmmail.server.observability.RuntimeTraceService;
+import io.micrometer.observation.ObservationRegistry;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -97,6 +100,28 @@ class BackendV22BillingWebhookContractTest {
             assertThat(stateMachine.apply(event("evt-" + status.name(), NOW, status)))
                     .isEqualTo(BillingWebhookApplyResult.APPLIED);
         }
+    }
+
+    @Test
+    void serviceRejectsWebhookEventsBeforeStateChangesWhenConfiguredProviderIsNone() {
+        RecordingWebhookEventRepository eventRepository = new RecordingWebhookEventRepository();
+        RecordingSubscriptionStateRepository stateRepository = new RecordingSubscriptionStateRepository();
+        SubscriptionStateMachine stateMachine = new SubscriptionStateMachine(eventRepository, stateRepository, FIXED_CLOCK);
+        BillingWebhookEvent event = event("evt-provider-none", NOW, SubscriptionStatus.ACTIVE);
+        BillingWebhookService service = new BillingWebhookService(
+                new BillingProviderRegistry(Set.of(new NoopBillingProvider(), new WebhookProviderFixture())),
+                new BillingWebhookVerifier(FIXED_CLOCK, Duration.ofMinutes(5)),
+                stateMachine,
+                traceService(),
+                "webhook-secret",
+                BillingProviderType.NONE.wireValue()
+        );
+
+        assertThatThrownBy(() -> service.process(event, sign("webhook-secret", canonical(event))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Configured billing provider cannot apply paid state");
+        assertThat(eventRepository.processedCount()).isZero();
+        assertThat(stateRepository.saveCount()).isZero();
     }
 
     @Test
@@ -181,6 +206,10 @@ class BackendV22BillingWebhookContractTest {
             current = current.getParent();
         }
         return current.resolve(relativePath);
+    }
+
+    private static RuntimeTraceService traceService() {
+        return new RuntimeTraceService(ObservationRegistry.NOOP);
     }
 
     private static final class WebhookProviderFixture implements BillingProvider {

@@ -17,5 +17,5 @@ MMMail Free is a privacy-first, self-host-friendly collaboration baseline.
 ## Start here
 - Install quickstart: `../ops/install.en.md`
 - Support boundaries: `../release/v2-support-boundaries.md`
-- Release notes: `../release/v2.1.2-shipping-clean-release-notes.md`
+- Release notes: `../release/v2.2.0-public-release-notes.md`
 - Module maturity: `module-maturity-matrix.md`

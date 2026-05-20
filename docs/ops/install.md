@@ -1,10 +1,10 @@
 # MMMail v2 Mainline 首次安装指南
 
-**版本**: `v2.1.2-shipping-clean`
-**日期**: `2026-05-16`
+**版本**: `v2.2.0-public`
+**日期**: `2026-05-21`
 
 ## 当前边界与前置条件
-- 当前公开基线为 `main` / `v2.1.2-shipping-clean`，仓库主线只保留 v2 代码与运行路径。
+- 当前公开基线为 `v2.2.0-public` scoped public release；`main` 可能包含后续部署硬化提交。
 - 当前默认自托管运行模型为 `frontend-admin Web + 单个 Spring Boot 后端进程 + MySQL / Redis`。
 - 历史 `frontend-v2` 目录已退场，不是产品运行入口；旧文档中的引用仅作归档证据。
 - 标准模式可额外启用 `Nacos`，但这不代表仓库已经交付真实微服务网格。
@@ -160,7 +160,7 @@ Windows PowerShell：
 安装或启动后至少验证：
 - Frontend：`http://127.0.0.1:3001`
 - Backend health：`http://127.0.0.1:8080/actuator/health`
-- Boundary page：`http://127.0.0.1:3001/boundary`
+- System health：`http://127.0.0.1:3001/settings/system-health`
 - Migration info：`./scripts/db-upgrade.sh .env info`
 
 可选验证：

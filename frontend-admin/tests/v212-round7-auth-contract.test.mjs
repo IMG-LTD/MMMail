@@ -43,6 +43,34 @@ test('round7 auth inputs expose accessible names', async () => {
   }
 });
 
+test('round7 password validation follows backend auth contracts', async () => {
+  const [pwdLogin, formRules, registerRequest, loginRequest, authShellSpec, zhCN, enUS] = await Promise.all([
+    read('src/views/_builtin/login/modules/pwd-login.vue'),
+    read('src/hooks/common/form.ts'),
+    read('../backend/mmmail-server/src/main/java/com/mmmail/server/model/dto/RegisterRequest.java'),
+    read('../backend/mmmail-server/src/main/java/com/mmmail/server/model/dto/LoginRequest.java'),
+    read('e2e/v212-auth-shell.spec.ts'),
+    read('src/locales/langs/zh-cn.ts'),
+    read('src/locales/langs/en-us.ts')
+  ]);
+
+  assert.match(registerRequest, /@NotBlank @Size\(min = 10, max = 128\) String password/);
+  assert.match(loginRequest, /@NotBlank String password/);
+  assert.match(pwdLogin, /if \(!model\.password\)/);
+  assert.doesNotMatch(pwdLogin, /REG_PWD|form\.pwd\.invalid/);
+  assert.match(formRules, /REGISTER_PASSWORD_MIN_LENGTH\s*=\s*10/);
+  assert.match(formRules, /REGISTER_PASSWORD_MAX_LENGTH\s*=\s*128/);
+  assert.match(formRules, /min:\s*REGISTER_PASSWORD_MIN_LENGTH/);
+  assert.match(formRules, /max:\s*REGISTER_PASSWORD_MAX_LENGTH/);
+  assert.doesNotMatch(formRules, /REG_PWD/);
+  assert.match(authShellSpec, /E2E_VALID_PASSWORD\s*=\s*'ValidPass123'/);
+  assert.doesNotMatch(authShellSpec, /123456/);
+
+  for (const source of [zhCN, enUS]) {
+    assert.match(source, /10-128/);
+  }
+});
+
 test('round7 code login does not simulate captcha or login success', async () => {
   const [codeLogin, captcha, register, resetPwd, appTypes, zhCN, zhTW, enUS] = await Promise.all([
     read('src/views/_builtin/login/modules/code-login.vue'),

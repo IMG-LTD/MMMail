@@ -285,7 +285,7 @@ test('v2.2 completion audit maps the objective to concrete evidence and external
   assert.match(audit, /workflow pnpm was 9 while `frontend-admin` requires pnpm `>=10\.5\.0`/);
   assert.match(audit, /Frontend-admin Docker build failed with `ERR_MODULE_NOT_FOUND` for `@iconify\/utils`/);
   assert.match(audit, /HTTP 403: GitHub API requires `read:packages` scope/);
-  assert.match(audit, /41 passed, build success/);
+  assert.match(audit, /43 passed, build success/);
   assert.match(audit, /performance=86/);
   assert.match(audit, /refs\/tags\/v2\.1\.2-shipping-clean/);
   assert.match(audit, /docs\/commercial\/oidc-live-evidence-template\.md/);
@@ -365,7 +365,7 @@ test('v2.2 completion audit maps the objective to concrete evidence and external
   assert.match(spec, /同 tag GitHub Release notes 同时记录 backend\/frontend-admin 镜像名和 immutable digest/);
   assert.match(spec, /all checks passed/);
   assert.match(spec, /pnpm --dir frontend-admin test:v212` 通过，125 tests/);
-  assert.match(spec, /41 tests \/ build success/);
+  assert.match(spec, /43 tests \/ build success/);
   assert.match(spec, /历史 `frontend-v2` 文档归类为 archival evidence/);
   assert.match(spec, /不是当前产品入口、CI 门禁或发布流程/);
   assert.match(spec, /\| GOV-01 \| done \|/);
@@ -423,8 +423,8 @@ test('v2.2 completion audit maps the objective to concrete evidence and external
     /release tag named by the image digest evidence must be visible on `origin`/,
     /origin\/main` or `origin\/release\/\*`/,
     /live OIDC evidence file is not provided/,
-    /visible rc10 through rc13 `MMMail Images` successes are historical baseline evidence only/,
-    /final image digest acceptance must come from a tag, GitHub Release notes, and workflow tied to the same Public MMMail commit/,
+    /visible rc10 through rc13 `MMMail Images` successes and the `v2\.2\.0-public` release are scoped public baseline evidence only/,
+    /final full-GA image digest acceptance must come from a tag, GitHub Release notes, and workflow tied to the same Public MMMail commit/,
     /backend GHCR package versions are not visible/,
     /private billing repository is not accessible/,
     /must not be executed by default `scripts\/validate-local\.sh`, CI, or release-gate paths/,

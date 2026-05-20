@@ -4,7 +4,7 @@
 **日期**: `2026-04-23`
 
 ## 当前反馈基线
-- 默认公开基线：`main` / `v2.1.2-shipping-clean`
+- 默认公开基线：`main` / `v2.2.0-public` scoped public release；full GA 仍取决于外部 OIDC、GHCR 可见性和私有 billing 证据
 - 支持边界：`docs/release/v2-support-boundaries.md`
 - 模块成熟度：`docs/open-source/module-maturity-matrix.md`
 

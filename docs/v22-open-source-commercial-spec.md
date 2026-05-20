@@ -84,7 +84,7 @@ iteration_history:
   - v1.54 同步后端 v2.2 contract 新鲜验证：10 个 BackendV22 contract class 共 40 个测试在 60 秒 timeout 内通过，作为主仓商业/OIDC/OTel/DSR/audit 证据；外部 live evidence 仍未完成
   - v1.55 同步前端 commercial surface 新鲜验证：`pnpm --dir frontend-admin test:v212` 通过 124 tests，包含 v2.2 commercial license、billing、OIDC entry、entitlement localization 和 commercial a11y gate contract
   - v1.56 同步仓库规范复查：README、安装文档、拓扑文档、CONTRIBUTING、PR template 和 CODEOWNERS 已把 legacy `frontend-v2` 从“只禁止新产品功能”收紧为冻结目录，只允许删除或迁出历史材料
-  - v1.57 同步仓库规范复查：补充 Spring 管理组件多构造器必须显式运行时注入规则，记录 OIDC StateService 构造器回归和登录页初始动画 Lighthouse 修复；后端 v2.2 contract 新鲜验证现为 41 tests
+  - v1.57 同步仓库规范复查：补充 Spring 管理组件多构造器必须显式运行时注入规则，记录 OIDC StateService 构造器回归和登录页初始动画 Lighthouse 修复；后端 v2.2 contract 新鲜验证现为 43 tests
   - v1.58 同步仓库规范复查：修复本地安全报告默认写入仓库根 `artifacts/` 的漂移；安全扫描默认输出到系统临时目录，CI 通过显式 `MMMAIL_SECURITY_REPORT_DIR` 收集 artifact
   - v1.59 同步 auth shell 性能复查：登录页首屏只同步加载密码登录模块，非首屏 auth 模块懒加载；品牌 logo、feature chip、语言和主题控件改为轻量原生实现，Lighthouse fresh build 提升到 performance=84
   - v1.60 同步完整本地门禁复查：V39 OIDC migration 更新 `system_release_metadata.schema_version` 到 39，Batch 3 migration gates 重新通过；`sg docker` + 临时 Helm PATH 下 `scripts/validate-local.sh` 输出 `all checks passed`
@@ -121,7 +121,7 @@ iteration_history:
   - v1.91 同步供应链安全规范复查：Dependabot open alert 处理、前端脆弱 transitive 版本 overrides、Bouncy Castle patched baseline、GHCR `read:packages` 证据权限和根目录供应链合约进入仓库规范
   - v1.92 同步主分支证据复查：供应链审计同步提交的远端 CI 成功，rc10 image workflow 只作为历史基线；最终 DEP-02 / OIDC / billing 外部证据必须锚定同一个待验收 Public MMMail commit
   - v1.93 同步 DEP-02 证据链复查：远端可见 `MMMail Images` 已有 rc10-rc13 成功 tag-baseline，最新可见成功为 rc13；这些仍只是历史 workflow baseline，不替代同 commit digest evidence、GHCR 可见性和 release notes
-  - v1.94 同步 DEP-02 release notes 复查：GitHub Release 列表最新仍是 v2.0.4，未发布 v2.2 release notes，因此 image digest evidence 仍缺 release note 记录
+  - v1.94 同步 DEP-02 release notes 复查：GitHub Release `v2.2.0-public` 已发布并记录 backend/frontend-admin digest；DEP-02 full GA 仍需同一验收提交的 completed image evidence 文件、GHCR package metadata 可见性和外部证据绑定
   - v1.95 同步外部 verifier 当前输出复查：当前主分支已发布且 tag-push Images workflow 可见，未发布实现和 Images workflow 不可见不再计入当前 read-only gap；实际失败口径为 7 个 status markers 加 6 个 read-only evidence gaps
   - v1.96 同步 DEP-02 release notes verifier：外部 verifier 完成态必须通过 `gh release view` 看到同 tag release notes，且 release body 同时包含 backend/frontend-admin 镜像名和对应 immutable digest；当前失败口径变为 7 个 status markers 加 7 个 read-only evidence gaps
   - v1.97 同步 DEP-02 状态表口径：P0 status table 不再只说真实 digest 由 tag push 生成，而是把 completed image digest evidence、同 tag GitHub Release notes、GHCR package visibility 和同 Public MMMail commit 绑定全部列为 remaining evidence

@@ -31,10 +31,7 @@ export function uploadCommercialLicenseFile(file: File) {
   return request<Api.Billing.CommercialLicenseStatus>({
     url: '/api/v2/billing/license/file',
     method: 'post',
-    data: formData,
-    headers: {
-      'Content-Type': 'multipart/form-data'
-    }
+    data: formData
   });
 }
 

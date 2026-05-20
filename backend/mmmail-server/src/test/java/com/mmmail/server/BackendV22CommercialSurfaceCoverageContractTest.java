@@ -54,7 +54,8 @@ class BackendV22CommercialSurfaceCoverageContractTest {
         assertThat(licenseController).contains("activeOrgId(request)", "V2_ENTITLEMENT_REQUIRED");
         assertThat(licenseController).doesNotContain("FeatureCode.LICENSE_MANAGEMENT");
         assertThat(webhookService).contains("verifier.verify(event, signatureHeader, webhookSecret)");
-        assertThat(webhookService).contains("Webhook billing provider cannot apply paid state");
+        assertThat(webhookService).contains("Configured billing provider cannot apply paid state");
+        assertThat(webhookService).contains("@Value(\"${mmmail.billing.provider:none}\")");
         assertThat(noopProvider).contains("return false;");
         assertThat(verifier).contains("HmacSHA256", "requireTimestampInWindow", "MessageDigest.isEqual");
     }

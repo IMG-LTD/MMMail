@@ -1,6 +1,6 @@
 # MMMail
 
-> Current shipped release: `v2.1.2-shipping-clean` on `main`.
+> Current public release: `v2.2.0-public`. Full GA remains blocked on external OIDC, GHCR visibility and private billing evidence.
 
 MMMail Free 是一个隐私导向、可自托管、以 Web 为中心的协作套件。
 MMMail Free is a privacy-first, self-host-friendly collaboration suite built around a real web runtime.
@@ -67,9 +67,9 @@ MMMail Free is a privacy-first, self-host-friendly collaboration suite built aro
 - Issue / PR templates: `.github/ISSUE_TEMPLATE/`、`.github/pull_request_template.md`
 
 ## 当前版本说明 | Release reference
-- 当前公开基线 | Current public baseline: `v2.1.2-shipping-clean` on `main`
+- 当前公开基线 | Current public baseline: `v2.2.0-public` scoped public release; `main` may contain later hardening commits
 - 当前支持边界 | Current support boundary: `docs/release/v2-support-boundaries.md`
-- 当前发布说明 | Current release notes: `docs/release/v2.1.2-shipping-clean-release-notes.md`
+- 当前发布说明 | Current release notes: `docs/release/v2.2.0-public-release-notes.md`
 - 先前 v2 发布说明 | Earlier v2 notes: `docs/release/v2.0.0-release-notes.md`, `docs/release/v2.0.1-release-notes.md`, `docs/release/v2.0.2-release-notes.md`, `docs/release/v2.0.3-release-notes.md`
 
 ## 许可证 | License

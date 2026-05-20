@@ -43,7 +43,7 @@ It replaces the earlier draft that tried to make `private billing repository is 
 | Current published head | `d6921aa23e601c107f4b992fa7039a6a7a866b62` (`d6921aa2`) |
 | Latest known main CI | `MMMail CI` run `25983793250`, success |
 | Historical image baselines | `v2.2.0-rc.10`, `v2.2.0-rc.11`, `v2.2.0-rc.13` tag-push image workflows succeeded |
-| Latest visible GitHub Release | `v2.0.4`; no v2.2 release notes are visible yet |
+| Latest visible GitHub Release | `v2.2.0-public`; scoped public release notes are visible, but full GA still requires external OIDC, GHCR visibility and private billing evidence |
 | Current GitHub CLI scopes | `gist`, `read:org`, `repo`; missing `read:packages` |
 | Completion audit status | `not-complete-external-evidence-required` |
 | External evidence checklist status | `pending-external-evidence` |

@@ -1,8 +1,8 @@
-# MMMail v2.1.2 Deployment Runbook
+# MMMail v2 Deployment Runbook
 
 **版本**: `v2-mainline`
 **日期**: `2026-05-17`
-**状态**: `v2.1.2 shipping-clean baseline + v2.2 governance aligned`
+**状态**: `v2.2.0-public scoped release + post-public deployment hardening`
 
 ## 1. 目的
 - 记录 `main` 当前公开部署基线。
@@ -15,7 +15,8 @@
   - `docs/ops/runbook.md`
 
 ## 2. 适用部署基线
-- 当前 shipped baseline：`main` / `v2.1.2-shipping-clean`
+- 当前 public release：`v2.2.0-public`
+- 当前 `main`：允许包含后续部署硬化提交；Full GA 仍取决于外部证据 verifier
 - 当前默认自托管运行模型：`frontend-admin Web + 单个 Spring Boot 后端进程 + MySQL / Redis`
 - legacy `frontend-v2` 只作为 contract / migration reference，不是产品运行入口
 - 标准模式可额外启用 `Nacos`
@@ -46,7 +47,7 @@
 ### 5.1 服务与页面
 - Frontend：`http://127.0.0.1:3001`
 - Backend health：`http://127.0.0.1:8080/actuator/health`
-- Boundary page：`http://127.0.0.1:3001/boundary`
+- System health：`http://127.0.0.1:3001/settings/system-health`
 - Swagger UI：`http://127.0.0.1:8080/swagger-ui.html`
 
 ### 5.2 主线验收
@@ -121,7 +122,7 @@
 - 需要恢复时，按 `docs/ops/backup-restore.md` 执行恢复或回滚
 
 ## 7. 发布工件对齐
-- Release notes source of truth: `docs/release/v2.1.2-shipping-clean-release-notes.md`
+- Release notes source of truth: `docs/release/v2.2.0-public-release-notes.md`
 - First-time install source of truth: `docs/ops/install.md`
 - Support boundaries: `docs/release/v2-support-boundaries.md`
 - Module maturity: `docs/open-source/module-maturity-matrix.md`

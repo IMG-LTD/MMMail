@@ -69,4 +69,4 @@
 - `docs/open-source/module-maturity-matrix.md`
 - `docs/ops/install.md`
 - `docs/ops/runbook.md`
-- `docs/release/v2.1.2-shipping-clean-release-notes.md`
+- `docs/release/v2.2.0-public-release-notes.md`

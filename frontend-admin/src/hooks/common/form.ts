@@ -1,8 +1,11 @@
 import { ref, toValue } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
 import type { FormInst } from 'naive-ui';
-import { REG_CODE_SIX, REG_EMAIL, REG_PHONE, REG_PWD, REG_USER_NAME } from '@/constants/reg';
+import { REG_CODE_SIX, REG_EMAIL, REG_PHONE, REG_USER_NAME } from '@/constants/reg';
 import { $t } from '@/locales';
+
+const REGISTER_PASSWORD_MIN_LENGTH = 10;
+const REGISTER_PASSWORD_MAX_LENGTH = 128;
 
 export function useFormRules() {
   const patternRules = {
@@ -17,7 +20,8 @@ export function useFormRules() {
       trigger: 'change'
     },
     pwd: {
-      pattern: REG_PWD,
+      min: REGISTER_PASSWORD_MIN_LENGTH,
+      max: REGISTER_PASSWORD_MAX_LENGTH,
       message: $t('form.pwd.invalid'),
       trigger: 'change'
     },

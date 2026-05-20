@@ -163,10 +163,11 @@ test("v2.1.2 compose image smoke is wired into release validation", async () => 
   assert.match(workflow, /Run compose image smoke/);
 });
 
-test("v2.1.2 deployment runbook documents new runtime env groups", async () => {
+test("deployment runbook documents current public baseline and runtime env groups", async () => {
   const runbook = await readText("docs/deployment-runbook.md");
 
-  assert.match(runbook, /^# MMMail v2\.1\.2 Deployment Runbook/m);
+  assert.match(runbook, /^# MMMail v2 Deployment Runbook/m);
+  assert.match(runbook, /v2\.2\.0-public scoped release/);
   assertContainsEvery(runbook, deploymentEnvVars, "docs/deployment-runbook.md");
   assertContainsEvery(runbook, devSeedEnvVars, "docs/deployment-runbook.md");
 });

@@ -19,7 +19,8 @@ test('v2.2 commercial license API client uses real v2 endpoints', async () => {
   assert.match(billingApi, /\/api\/v2\/billing\/license\/status/);
   assert.match(billingApi, /\/api\/v2\/billing\/license/);
   assert.match(billingApi, /\/api\/v2\/billing\/license\/file/);
-  assert.match(billingApi, /multipart\/form-data/);
+  assert.doesNotMatch(billingApi, /Content-Type['"]?\s*:\s*['"]multipart\/form-data/);
+  assert.doesNotMatch(billingApi, /headers:\s*\{[\s\S]*multipart\/form-data/);
   assert.doesNotMatch(billingApi, /\(mock\)|mock.*success|fake.*success/i);
 
   assert.match(billingTypes, /interface CommercialLicenseStatus/);
@@ -34,6 +35,9 @@ test('settings page exposes license status and file upload workflow', async () =
   ]);
 
   assert.match(settingsPage, /LicensePanel/);
+  assert.match(settingsPage, /EntitlementGate/);
+  assert.match(settingsPage, /role="BILLING_ADMIN"/);
+  assert.match(settingsPage, /fallback="forbidden"/);
   assert.match(licensePanel, /readCommercialLicenseStatus/);
   assert.match(licensePanel, /uploadCommercialLicenseFile/);
   assert.match(licensePanel, /NUpload/);

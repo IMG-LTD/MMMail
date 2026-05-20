@@ -4,6 +4,7 @@ import type { Page, Route } from '@playwright/test';
 const ACCESS_TOKEN = 'e2e-access-token';
 const REFRESH_TOKEN = 'e2e-refresh-token';
 const API_SUCCESS_CODE = 0;
+const E2E_VALID_PASSWORD = 'ValidPass123';
 
 test.beforeEach(async ({ page }) => {
   await registerAuthRoutes(page);
@@ -16,7 +17,7 @@ test('fetchLogin authenticates from the redesigned login shell', async ({ page }
 
   await expect(page.getByText('MMMail').first()).toBeVisible();
   await page.getByPlaceholder(/邮箱|email/i).fill('user@mmmail.local');
-  await page.getByPlaceholder(/密码|password/i).fill('123456');
+  await page.getByPlaceholder(/密码|password/i).fill(E2E_VALID_PASSWORD);
   await page.getByRole('button', { name: /确认|confirm/i }).click();
 
   await expect(page).toHaveURL(/\/home$/);
@@ -30,8 +31,8 @@ test('fetchRegister creates an account from the redesigned register flow', async
 
   await page.getByPlaceholder(/用户名|user name/i).fill('E2EUser');
   await page.getByPlaceholder(/邮箱|email/i).fill('new-user@mmmail.local');
-  await page.getByPlaceholder(/^请输入密码$|enter password$/i).fill('123456');
-  await page.getByPlaceholder(/再次输入密码|password again/i).fill('123456');
+  await page.getByPlaceholder(/^请输入密码$|enter password$/i).fill(E2E_VALID_PASSWORD);
+  await page.getByPlaceholder(/再次输入密码|password again/i).fill(E2E_VALID_PASSWORD);
   await page.getByRole('button', { name: /创建账户|create account/i }).click();
 
   await expect(page).toHaveURL(/\/home$/);
@@ -49,7 +50,7 @@ async function registerAuthRoutes(page: Page) {
     expect(route.request().method()).toBe('POST');
     expect(await route.request().postDataJSON()).toMatchObject({
       email: 'user@mmmail.local',
-      password: '123456'
+      password: E2E_VALID_PASSWORD
     });
     await fulfillJson(route, authResponse('MMMail User'));
   });
@@ -59,7 +60,7 @@ async function registerAuthRoutes(page: Page) {
     expect(await route.request().postDataJSON()).toMatchObject({
       displayName: 'E2EUser',
       email: 'new-user@mmmail.local',
-      password: '123456'
+      password: E2E_VALID_PASSWORD
     });
     await fulfillJson(route, authResponse('E2EUser'));
   });

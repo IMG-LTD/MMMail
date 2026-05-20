@@ -1,10 +1,10 @@
 # MMMail v2 Mainline First-time Install Guide
 
-**Version**: `v2.1.2-shipping-clean`
-**Date**: `2026-05-16`
+**Version**: `v2.2.0-public`
+**Date**: `2026-05-21`
 
 ## Current boundaries and prerequisites
-- Public baseline: `main` / `v2.1.2-shipping-clean`; the repository mainline contains v2-only code and runtime paths.
+- Public baseline: the scoped `v2.2.0-public` release; `main` may contain later deployment hardening commits.
 - Default self-hosted runtime: `frontend-admin Web + single Spring Boot backend + MySQL / Redis`.
 - The historical `frontend-v2` directory has been retired; old references are archival evidence only and it is not the product runtime entry.
 - Standard mode may additionally enable `Nacos`, but this is not a promise of a production microservice mesh.
@@ -160,7 +160,7 @@ Local validation:
 After installing or starting, verify at least:
 - Frontend: `http://127.0.0.1:3001`
 - Backend health: `http://127.0.0.1:8080/actuator/health`
-- Boundary page: `http://127.0.0.1:3001/boundary`
+- System health: `http://127.0.0.1:3001/settings/system-health`
 - Migration info: `./scripts/db-upgrade.sh .env info`
 
 Optional checks:

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
 import { loginModuleRecord } from '@/constants/app';
-import { REG_EMAIL, REG_PWD } from '@/constants/reg';
+import { REG_EMAIL } from '@/constants/reg';
 import { fetchLogin } from '@/service/api/auth';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouterPush } from '@/hooks/common/router';
@@ -59,9 +59,6 @@ function validateModel() {
   }
   if (!model.password) {
     return $t('form.pwd.required');
-  }
-  if (!REG_PWD.test(model.password)) {
-    return $t('form.pwd.invalid');
   }
   return '';
 }

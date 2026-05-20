@@ -36,6 +36,7 @@ import {
   updateUserProfile,
   verifyAdminDomain
 } from '@/service/api';
+import EntitlementGate from '@/components/access/EntitlementGate.vue';
 import { useOrgStore } from '@/store/modules/org';
 import { $t } from '@/locales';
 import LicensePanel from './modules/LicensePanel.vue';
@@ -386,7 +387,9 @@ onMounted(loadSettings);
     </NGi>
 
     <NGi span="24">
-      <LicensePanel />
+      <EntitlementGate role="BILLING_ADMIN" fallback="forbidden">
+        <LicensePanel />
+      </EntitlementGate>
     </NGi>
 
     <NGi span="24">

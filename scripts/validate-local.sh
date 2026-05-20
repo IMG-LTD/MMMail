@@ -113,6 +113,7 @@ required=(
   docs/release/v2-support-boundaries.md
   docs/release/v2-feedback-intake.md
   docs/release/v2.1.2-shipping-clean-release-notes.md
+  docs/release/v2.2.0-public-release-notes.md
   docs/release/image-digest-evidence-template.md
   docs/v22-completion-audit.md
   docs/v22-external-evidence-checklist.md

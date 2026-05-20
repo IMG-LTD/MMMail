@@ -1,7 +1,7 @@
 # MMMail v2 Mainline 运维 Runbook
 
-**版本**: `v2.1.2-shipping-clean`
-**日期**: `2026-05-16`
+**版本**: `v2.2.0-public`
+**日期**: `2026-05-21`
 
 ## 1. 入口清单
 - 健康检查：`GET /actuator/health`
@@ -21,9 +21,9 @@
   - 访问 `http://127.0.0.1:3001`
 - 系统健康页：
   - 使用管理员账号登录后访问 `/settings/system-health`
-- Boundary：
-  - 打开 `/boundary`
-  - 确认 `GA / Beta / Preview` 说明与 `docs/release/v2-support-boundaries.md` 一致
+- Support boundaries：
+  - 打开 `docs/release/v2-support-boundaries.md`
+  - 确认 `GA / Beta / Preview` 说明与当前公开基线一致
 - Module maturity：
   - 对照 `docs/open-source/module-maturity-matrix.md`
 
@@ -110,5 +110,5 @@
 - 手动确认：
   - 管理员可打开 `/settings/system-health`
   - `/actuator/prometheus` 可导出核心指标
-  - `/boundary` 与 `docs/release/v2-support-boundaries.md` 一致
+  - `docs/release/v2-support-boundaries.md` 与当前公开基线一致
   - 公开基线与 `docs/open-source/module-maturity-matrix.md` 一致
