@@ -78,8 +78,12 @@ test('v2.1.3 docker backend tests use the MySQL driver with the MySQL test URL',
 
   assert.match(dockerRunner, /MMMAIL_TEST_MYSQL_HOST_PORT/);
   assert.match(dockerRunner, /MMMAIL_TEST_REDIS_HOST_PORT/);
+  assert.match(dockerRunner, /MMMAIL_MYSQL_HOST_PORT:-13306/);
+  assert.match(dockerRunner, /MMMAIL_REDIS_HOST_PORT:-16379/);
   assert.match(dockerRunner, /-Dspring\.datasource\.url="jdbc:mysql:\/\/127\.0\.0\.1:\$\{MYSQL_HOST_PORT\}\/mmmail/);
   assert.match(dockerRunner, /-Dspring\.datasource\.driver-class-name=com\.mysql\.cj\.jdbc\.Driver/);
+  assert.match(dockerRunner, /spring\.flyway\.placeholders\[mmmail\.baseline\.seed-data\.enabled\]=true/);
+  assert.match(dockerRunner, /MMMAIL_BASELINE_SEED_DATA_ENABLED="\$\{MMMAIL_BASELINE_SEED_DATA_ENABLED:-true\}"/);
   assert.match(dockerRunner, /-Dspring\.redis\.port="\$REDIS_HOST_PORT"/);
   assert.match(dockerRunner, /-Dspring\.flyway\.enabled=true/);
   assert.match(dockerRunner, /-Dspring\.sql\.init\.mode=never/);
@@ -96,7 +100,7 @@ test('v2.1.3 U-4 wires CI to docker e2e and the unified release gate', async () 
   const workflow = await read('.github/workflows/ci.yml');
 
   assert.match(workflow, /docker-test-baseline:[\s\S]+bash scripts\/run-tests-docker\.sh e2e/);
-  assert.match(workflow, /release-gate:[\s\S]+needs: \[frontend, backend, docker-test-baseline\]/);
+  assert.match(workflow, /release-gate:[\s\S]+needs: \[frontend, backend, validate, docker-test-baseline\]/);
   assert.match(workflow, /release-gate:[\s\S]+bash scripts\/release-gate\.sh/);
   assert.doesNotMatch(workflow, /bash scripts\/release-gate\.sh --skip/);
   assert.doesNotMatch(workflow, /legacy-frontend-migration/);

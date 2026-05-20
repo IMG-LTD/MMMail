@@ -21,6 +21,7 @@ public class StartupConfigValidator {
             "nacos",
             "root"
     ));
+    private static final List<String> FORBIDDEN_PREFIXES = List.of("replace-with-");
 
     private final Environment environment;
 
@@ -29,6 +30,15 @@ public class StartupConfigValidator {
 
     @Value("${mmmail.jwt-secret-file:}")
     private String jwtSecretFile;
+
+    @Value("${mmmail.billing.webhook.secret:}")
+    private String billingWebhookSecret;
+
+    @Value("${mmmail.license.public-key:}")
+    private String licensePublicKey;
+
+    @Value("${mmmail.oidc.client-secret:}")
+    private String oidcClientSecret;
 
     @Value("${mmmail.cors-allowed-origins}")
     private String corsAllowedOrigins;
@@ -146,6 +156,9 @@ public class StartupConfigValidator {
 
         validateNotForbidden("spring.datasource.password", datasourcePassword, errors);
         validateNotForbidden("mmmail.jwt-secret", resolvedJwtSecret, errors);
+        validateNotForbidden("mmmail.billing.webhook.secret", billingWebhookSecret, errors);
+        validateNotForbidden("mmmail.license.public-key", licensePublicKey, errors);
+        validateNotForbidden("mmmail.oidc.client-secret", oidcClientSecret, errors);
     }
 
     private static void validateNotBlank(String field, String value, List<String> errors) {
@@ -155,9 +168,14 @@ public class StartupConfigValidator {
     }
 
     private static void validateNotForbidden(String field, String value, List<String> errors) {
-        if (value != null && FORBIDDEN_VALUES.contains(value.trim().toLowerCase())) {
+        if (value != null && forbiddenPlaceholder(value)) {
             errors.add("`" + field + "` contains an insecure placeholder value");
         }
+    }
+
+    private static boolean forbiddenPlaceholder(String value) {
+        String normalized = value.trim().toLowerCase();
+        return FORBIDDEN_VALUES.contains(normalized) || FORBIDDEN_PREFIXES.stream().anyMatch(normalized::startsWith);
     }
 
     private static void validatePositive(String field, Integer value, List<String> errors) {

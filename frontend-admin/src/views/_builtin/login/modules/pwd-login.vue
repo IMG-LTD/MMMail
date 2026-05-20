@@ -24,7 +24,7 @@ interface FormModel {
 
 const model: FormModel = reactive({
   email: '',
-  password: 'Password@123'
+  password: ''
 });
 
 async function handleSubmit() {
@@ -70,33 +70,7 @@ function clearValidation() {
   validationMessage.value = '';
 }
 
-type AccountKey = 'admin' | 'user';
-
-interface Account {
-  key: AccountKey;
-  label: string;
-  userName: string;
-  password: string;
-}
-
-const accounts = computed<Account[]>(() => [
-  {
-    key: 'admin',
-    label: $t('page.login.pwdLogin.admin'),
-    userName: 'admin@mmmail.local',
-    password: 'Password@123'
-  },
-  {
-    key: 'user',
-    label: $t('page.login.pwdLogin.user'),
-    userName: 'demo@mmmail.local',
-    password: 'Password@123'
-  }
-]);
-
-async function handleAccountLogin(account: Account) {
-  await authStore.login(account.userName, account.password);
-}
+const showDemoAccounts = computed(() => import.meta.env.DEV);
 </script>
 
 <template>
@@ -163,13 +137,16 @@ async function handleAccountLogin(account: Account) {
       </button>
     </div>
 
-    <div class="auth-divider" role="separator">
+    <div v-if="showDemoAccounts" class="auth-divider" role="separator">
       <span>{{ $t('page.login.pwdLogin.otherAccountLogin') }}</span>
     </div>
 
-    <div class="auth-account-grid">
-      <button v-for="item in accounts" :key="item.key" type="button" @click="handleAccountLogin(item)">
-        {{ item.label }}
+    <div v-if="showDemoAccounts" class="auth-account-grid">
+      <button type="button" @click="model.email = 'admin@mmmail.local'">
+        {{ $t('page.login.pwdLogin.admin') }}
+      </button>
+      <button type="button" @click="model.email = 'demo@mmmail.local'">
+        {{ $t('page.login.pwdLogin.user') }}
       </button>
     </div>
   </form>

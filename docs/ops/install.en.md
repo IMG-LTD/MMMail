@@ -79,8 +79,8 @@ Minimal mode is recommended for the first self-hosted validation. It starts only
    - `docker compose -f docker-compose.minimal.yml logs -f frontend`
 5. Validate local login:
    - Open `http://127.0.0.1:3001`
-   - Local quick validation account: `admin@mmmail.local` / `Password@123`; regular user: `demo@mmmail.local` / `Password@123`
-   - These accounts come from the Flyway quickstart seed and are only for the first local validation; change passwords or remove them before exposing the deployment.
+   - Create the first account on the registration page; on a fresh database, the first registered account becomes the administrator.
+   - Fresh installs no longer create public known default accounts; demo data requires explicitly enabling the local dev seed.
 6. Stop:
    - `docker compose -f docker-compose.minimal.yml down`
 

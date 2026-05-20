@@ -40,7 +40,7 @@ class FlywayMigrationIntegrationTest {
     }
 
     @Test
-    void freshInstallShouldApplyBaselineSchemaAndSeedData() throws Exception {
+    void freshInstallShouldApplyBaselineSchemaWithoutKnownDefaultAccounts() throws Exception {
         int productionMigrationCount = MigrationTestVersions.productionMigrationCount();
         int latestProductionVersion = MigrationTestVersions.latestProductionVersion();
         Flyway flyway = defaultFlyway();
@@ -48,8 +48,10 @@ class FlywayMigrationIntegrationTest {
         MigrateResult result = flyway.migrate();
 
         assertThat(result.migrationsExecuted).isEqualTo(productionMigrationCount);
-        assertThat(queryForLong("select count(*) from user_account")).isEqualTo(2);
-        assertThat(queryForLong("select count(*) from user_preference")).isEqualTo(2);
+        assertThat(queryForLong("select count(*) from user_account")).isZero();
+        assertThat(queryForLong("select count(*) from user_preference")).isZero();
+        assertThat(queryForLong("select count(*) from org_workspace")).isZero();
+        assertThat(queryForLong("select count(*) from org_member")).isZero();
         assertThat(queryForLong("select count(*) from mail_attachment")).isEqualTo(0);
         assertMailAttachmentE2eeColumns();
         assertDriveItemE2eeColumns();

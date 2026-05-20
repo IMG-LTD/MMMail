@@ -66,11 +66,15 @@ public class JdbcEditionContextResolver implements EditionContextResolver {
     }
 
     private EditionContext resolveContext(long orgId) {
+        Optional<EditionContext> licenseContext = licenseContext(orgId);
+        if (licenseContext.isPresent()) {
+            return licenseContext.get();
+        }
         Optional<EditionContext> subscriptionContext = subscriptionContext(orgId);
         if (subscriptionContext.isPresent()) {
             return subscriptionContext.get();
         }
-        return licenseContext(orgId).orElseGet(() -> workspaceContext(orgId));
+        return workspaceContext(orgId);
     }
 
     private Optional<EditionContext> subscriptionContext(long orgId) {

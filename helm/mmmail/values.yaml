@@ -15,7 +15,7 @@ backend:
   service:
     type: ClusterIP
     port: 8080
-  springProfilesActive: local
+  springProfilesActive: prod
   forwardHeadersStrategy: framework
   driveStorageRoot: /var/lib/mmmail/drive
   resources: {}
@@ -104,3 +104,9 @@ ingress:
     enabled: true
     path: /api
     pathType: Prefix
+  webSocket:
+    enabled: true
+    pathType: Prefix
+    paths:
+      - /ws/notifications
+      - /ws/collab

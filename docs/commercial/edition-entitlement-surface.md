@@ -11,7 +11,7 @@ This document classifies the v2.2 commercial API surface. It is the source of tr
 - Upgrade paths must not require an already-paid entitlement, otherwise a Free self-hosted organization could not upload or inspect a license.
 - External webhooks authenticate by signature and provider state, not by a user edition.
 - No endpoint in the public repository may grant paid success through `none` billing provider behavior.
-- Runtime edition resolution is deterministic: subscription state first, active license second, and `org_workspace.edition` fallback last. Non-paid subscription states resolve to Free and must not be silently overwritten by an active license.
+- Runtime edition resolution is deterministic: verified active license first, subscription state second, and `org_workspace.edition` fallback last. When a license file is installed, it must verify before any subscription state can grant paid features; subscription state is used only when no offline license exists.
 
 ## Current Surface
 

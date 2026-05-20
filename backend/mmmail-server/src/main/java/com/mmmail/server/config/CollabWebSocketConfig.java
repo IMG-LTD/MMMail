@@ -3,6 +3,7 @@ package com.mmmail.server.config;
 import com.mmmail.server.controller.CollabWebSocketHandler;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 
@@ -18,14 +19,17 @@ public class CollabWebSocketConfig implements WebSocketConfigurer {
     private final CollabWebSocketHandler collabWebSocketHandler;
     private final CollabWebSocketHandshakeInterceptor collabWebSocketHandshakeInterceptor;
     private final List<String> allowedOrigins;
+    private final Environment environment;
 
     public CollabWebSocketConfig(
             CollabWebSocketHandler collabWebSocketHandler,
             CollabWebSocketHandshakeInterceptor collabWebSocketHandshakeInterceptor,
+            Environment environment,
             @Value("${mmmail.cors-allowed-origins}") String corsAllowedOrigins
     ) {
         this.collabWebSocketHandler = collabWebSocketHandler;
         this.collabWebSocketHandshakeInterceptor = collabWebSocketHandshakeInterceptor;
+        this.environment = environment;
         this.allowedOrigins = buildAllowedOrigins(corsAllowedOrigins);
     }
 
@@ -41,8 +45,14 @@ public class CollabWebSocketConfig implements WebSocketConfigurer {
                 .map(String::trim)
                 .filter(origin -> !origin.isBlank())
                 .toList());
-        origins.add("http://localhost:*");
-        origins.add("http://127.0.0.1:*");
+        if (!isProdProfile()) {
+            origins.add("http://localhost:*");
+            origins.add("http://127.0.0.1:*");
+        }
         return origins;
+    }
+
+    private boolean isProdProfile() {
+        return Arrays.asList(environment.getActiveProfiles()).contains("prod");
     }
 }

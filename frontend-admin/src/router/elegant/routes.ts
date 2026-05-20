@@ -62,9 +62,7 @@ export const generatedRoutes: GeneratedRoute[] = [
       i18nKey: 'route.business-overview',
       icon: 'icon-park-outline:building-three',
       order: 2,
-      orgRequired: true,
-      requires: ['BUSINESS'],
-      fallback: 'upgrade'
+      orgRequired: true
     }
   },
   {

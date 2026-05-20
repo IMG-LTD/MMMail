@@ -30,6 +30,16 @@ echo "[validate-local] mmmail admin v2.1.2 contract regression"
 env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy \
   pnpm --dir frontend-admin test:v212 >/tmp/mmmail-admin-v212.log 2>&1
 
+echo "[validate-local] mmmail admin typecheck/lint/format gates"
+env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy \
+  pnpm --dir frontend-admin typecheck >/tmp/mmmail-admin-typecheck.log 2>&1
+env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy \
+  pnpm --dir frontend-admin exec oxlint >/tmp/mmmail-admin-oxlint.log 2>&1
+env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy \
+  pnpm --dir frontend-admin exec eslint . >/tmp/mmmail-admin-eslint.log 2>&1
+env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy \
+  pnpm --dir frontend-admin exec oxfmt --check >/tmp/mmmail-admin-oxfmt.log 2>&1
+
 echo "[validate-local] mmmail admin v2.1.2 coverage gates"
 env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy \
   pnpm --dir frontend-admin test:coverage >/tmp/mmmail-admin-coverage.log 2>&1
@@ -146,6 +156,7 @@ required=(
   scripts/validate-dsr-inventory.mjs
   scripts/validate-v22-external-evidence.sh
   scripts/validate-helm-chart.sh
+  scripts/smoke-docker-compose.sh
   scripts/security-backend-dependency-scan.sh
   scripts/validate-security.sh
   scripts/validate-runtime-env.sh
@@ -280,6 +291,8 @@ echo "[validate-local] compose assets"
 if command -v docker >/dev/null 2>&1 && docker_client_available; then
   docker compose --env-file "$tmp_env_standard" -f docker-compose.yml config >/tmp/mmmail-docker-compose.log 2>&1
   docker compose --env-file "$tmp_env_minimal" -f docker-compose.minimal.yml config >/tmp/mmmail-docker-compose-minimal.log 2>&1
+  echo "[validate-local] compose image smoke"
+  bash scripts/smoke-docker-compose.sh >/tmp/mmmail-compose-smoke.log 2>&1
 else
   echo "[validate-local] skip docker compose config: docker daemon unavailable"
 fi

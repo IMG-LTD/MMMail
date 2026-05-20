@@ -79,8 +79,8 @@ Windows PowerShell：
    - `docker compose -f docker-compose.minimal.yml logs -f frontend`
 5. 本地登录验证：
    - 打开 `http://127.0.0.1:3001`
-   - 本地快速验证账号：`admin@mmmail.local` / `Password@123`，普通用户：`demo@mmmail.local` / `Password@123`
-   - 这些账号来自 Flyway quickstart seed，只用于本地首次验证；对外开放前必须改密或移除。
+   - 使用注册页创建首个账号；新库中的首个注册账号会成为管理员。
+   - Fresh install 不再创建公开已知的默认账号；如需演示数据，必须显式启用本地 dev seed。
 6. 停止：
    - `docker compose -f docker-compose.minimal.yml down`
 

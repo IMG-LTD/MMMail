@@ -45,12 +45,27 @@ export function createRouteGuard(router: Router) {
 
     // if the user is logged in but does not have authorization, then switch to the 403 page
     if (!hasAuth) {
-      return { name: noAuthorizationRoute };
+      return noAuthorizationLocation(to, noAuthorizationRoute);
     }
 
     // switch route normally
     return handleRouteSwitch(to, from);
   });
+}
+
+function noAuthorizationLocation(to: RouteLocationNormalized, noAuthorizationRoute: RouteKey): RouteLocationRaw {
+  if (isCommercialFallback(to.meta.fallback)) {
+    return {
+      name: 'business-overview',
+      query: { redirect: to.fullPath }
+    };
+  }
+
+  return { name: noAuthorizationRoute };
+}
+
+function isCommercialFallback(fallback: unknown) {
+  return fallback === 'upgrade' || fallback === 'contact-sales' || fallback === 'trial';
 }
 
 /**

@@ -28,6 +28,17 @@ spec:
                 port:
                   name: http
           {{- end }}
+          {{- if .Values.ingress.webSocket.enabled }}
+          {{- range .Values.ingress.webSocket.paths }}
+          - path: {{ . | quote }}
+            pathType: {{ $.Values.ingress.webSocket.pathType }}
+            backend:
+              service:
+                name: {{ include "mmmail.backendName" $ }}
+                port:
+                  name: http
+          {{- end }}
+          {{- end }}
           - path: {{ .Values.ingress.frontend.path | quote }}
             pathType: {{ .Values.ingress.frontend.pathType }}
             backend:

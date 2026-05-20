@@ -57,8 +57,17 @@ global:
   publicBaseUrl: https://mail.example.com
   corsAllowedOrigins: https://mail.example.com
 
+backend:
+  springProfilesActive: prod
+
 frontend:
   apiBaseUrl: https://api.example.com
+
+ingress:
+  enabled: true
+  host: mail.example.com
+  webSocket:
+    enabled: true
 
 commercial:
   billing:

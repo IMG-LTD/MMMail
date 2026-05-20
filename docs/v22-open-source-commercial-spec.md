@@ -70,8 +70,8 @@ iteration_history:
   - v1.40 同步外部证据 checklist：`docs/v22-external-evidence-checklist.md` 当时列出 verifier 必须报告的 incomplete markers，避免脚本文档和实际输出漂移
   - v1.41 同步前端拓扑现状叙述：§0.3 不再说 README / CI / release-gate 现在仍把两个前端当产品入口，而是记录历史风险与当前 frontend-admin-only 落地状态
   - v1.42 同步 release-gate skip 防线：root governance contract 现在动态验证 `CI=true` 时 `MMMAIL_SKIP_BACKEND` / `MMMAIL_SKIP_E2E` 会被 `scripts/release-gate.sh` 早期阻断
-  - v1.43 同步 edition source precedence：文档和 `BackendV22EditionCoreContractTest` 固定运行时 edition 按 subscription state、active license、workspace fallback 解析，非付费 subscription 不会被 active license 静默覆盖为 paid
-  - v1.44 同步完成审计命令表：`docs/v22-completion-audit.md` 现在记录 `BackendV22EditionCoreContractTest` 的 6-test build success 证据，避免 edition source precedence 只存在于实现和局部说明
+  - v1.43 同步 edition source precedence：文档和 `BackendV22EditionCoreContractTest` 固定运行时 edition 按 active license、subscription state、workspace fallback 解析，已安装 license 必须先验签，不能被 subscription state 绕过
+  - v1.44 同步完成审计命令表：`docs/v22-completion-audit.md` 现在记录 `BackendV22EditionCoreContractTest` 的 8-test build success 证据，避免 edition source precedence 只存在于实现和局部说明
   - v1.45 同步仓库规范复查：新增根级 `DCO.md`，把 DCO 签署含义、修复命令、README / CONTRIBUTING 导航和 root governance contract 固定下来
   - v1.46 同步仓库规范复查：明确 `docs/superpowers/`、旧 v2.0/v2.1 spec 和历史 release notes 中的 `frontend-v2` 命令只属于归档证据，不代表当前产品入口或发布门禁
   - v1.47 同步外部证据进展：GitHub private vulnerability reporting 已通过 GitHub API 启用并验证，GOV-02 从 partial done 收敛为 done；剩余外部证据缩小到 live Keycloak、真实 image digest 和独立计费仓
@@ -170,7 +170,7 @@ review_passes:
   - pass-42 外部证据 checklist 复查：checklist 固定当前 verifier 应报的 completion audit、checklist、BUS-01、DEP-02、OBS-01、GATE-01 和 private billing incomplete markers；GitHub private vulnerability reporting 后续只作为 completed evidence 校验
   - pass-43 前端拓扑叙述复查：README、CI 和 release-gate 已经收敛到 `frontend-admin`，spec 只保留双前端历史风险，不再把已修复问题写成当前缺陷
   - pass-44 release-gate skip 防线复查：`scripts/release-gate.sh` 不只在文档上禁止 CI skip，还在 `CI=true` 且设置 `MMMAIL_SKIP_BACKEND` / `MMMAIL_SKIP_E2E` 时直接失败
-  - pass-45 edition source precedence 复查：`docs/commercial/edition-entitlement-surface.md` 和后端 contract 明确 subscription state 优先于 active license，避免 paid / canceled 状态被静默误判
+  - pass-45 edition source precedence 复查：`docs/commercial/edition-entitlement-surface.md` 和后端 contract 明确 verified active license 优先于 subscription state，避免本地 subscription state 篡改绕过已安装 license 验签
   - pass-46 完成审计命令表复查：completion audit 的 verified commands 已补入 edition core 定向 Maven 测试，和商业 surface 测试共同覆盖商业 edition / entitlement 边界
   - pass-47 仓库规范复查：DCO 不再只停留在 workflow 和 PR checklist，根级 `DCO.md` 明确签署承诺、常用 Git 修复命令和无 CLA 路线，且治理测试拆分后每个测试文件低于 500 行
   - pass-48 仓库规范复查：AGENTS、前端拓扑审计和收敛决策已把历史 `frontend-v2` 文档归类为 archival evidence，避免旧计划和旧 release notes 被误用为当前门禁
@@ -181,7 +181,7 @@ review_passes:
   - pass-53 live OIDC 证据模板复查：`docs/commercial/oidc-live-evidence-template.md` 已定义 backend/frontend commit、IdP version、callback URL、login/callback/session/refresh/logout、success/error trace 和 gate run evidence；`validate-local` required files 与 root governance contract 固定该模板存在
   - pass-54 DEP-02 / billing 外部证据模板复查：`docs/release/image-digest-evidence-template.md` 定义 tag-triggered workflow run、GHCR backend/frontend digest 和 release notes 证据；`docs/billing/private-billing-evidence-template.md` 定义真实 provider adapter、webhook、customer portal、invoice/refund、license signing 和 idempotency 证据；external verifier 固定模板存在但仍按真实外部缺口失败
   - pass-55 远端 CI 状态复查：`gh run view 25959159527 --repo IMG-LTD/MMMail --json jobs` 显示旧 `e8903bf6` run 失败；`git show e8903bf6:.github/workflows/ci.yml` 证明失败 workflow 仍含 Soybean / `frontend-v2` 旧 job，当前本地 CI 收敛状态仍以工作树和 root governance tests 为准
-  - pass-56 后端 v2.2 contract 新鲜验证：`timeout 60s mvn -f backend/pom.xml -pl mmmail-server -am -Dtest=BackendV22EditionCoreContractTest,BackendV22LicenseVerifierContractTest,BackendV22BillingWebhookContractTest,BackendV22EntitlementEnforcementContractTest,BackendV22CommercialSurfaceCoverageContractTest,BackendV22LicenseManagementApiContractTest,BackendV22AuditExportContractTest,BackendV22DsrContractTest,BackendV22OpenTelemetryContractTest,BackendV22OidcSsoContractTest -Dsurefire.failIfNoSpecifiedTests=false test` 通过，41 tests / build success
+  - pass-56 后端 v2.2 contract 新鲜验证：`timeout 60s mvn -f backend/pom.xml -pl mmmail-server -am -Dtest=BackendV22EditionCoreContractTest,BackendV22LicenseVerifierContractTest,BackendV22BillingWebhookContractTest,BackendV22EntitlementEnforcementContractTest,BackendV22CommercialSurfaceCoverageContractTest,BackendV22LicenseManagementApiContractTest,BackendV22AuditExportContractTest,BackendV22DsrContractTest,BackendV22OpenTelemetryContractTest,BackendV22OidcSsoContractTest -Dsurefire.failIfNoSpecifiedTests=false test` 通过，43 tests / build success
   - pass-57 前端 commercial surface 新鲜验证：`pnpm --dir frontend-admin test:v212` 通过，124 tests 覆盖 v2.2 license API client、Settings License、Admin Billing 外部状态、OIDC entitlement entry、blocked state i18n 和 commercial browser a11y gate contract
   - pass-58 仓库规范冻结口径复查：README、安装文档、拓扑文档、CONTRIBUTING、PR template 和 CODEOWNERS 已明确 legacy `frontend-v2` 不允许新增或修改文件，只允许删除或迁出历史材料；root governance validation contract 固定该口径
   - pass-59 仓库规范 Spring 注入与 auth shell 性能复查：`BackendV22OidcSsoContractTest` 固定 `OidcStateService` 运行时构造器必须显式 `@Autowired`，`frontend-admin` 登录/注册初始模块不再使用 appear transition
@@ -763,7 +763,7 @@ mmmail-billing-gateway (private)
 1. 先确认 Flyway SQL / Java migration 最高编号和重复编号，禁止占用已存在的 `V33`、`V34`、`V35`。
 2. 定义 `FREE / PRO / BUSINESS` enum。
 3. 定义 feature code registry，禁止散落字符串。
-4. 定义 org-level edition source：Free default、license state、billing subscription。
+4. 定义 org-level edition source：Free default、verified license state、billing subscription。
 5. 建立 controller/service 层注解和拦截器。
 
 **验收**：

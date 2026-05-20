@@ -17,6 +17,7 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -54,16 +55,19 @@ public class SecurityConfig {
     private final RequestTracingFilter requestTracingFilter;
     private final ObjectMapper objectMapper;
     private final List<String> allowedOrigins;
+    private final Environment environment;
 
     public SecurityConfig(
             JwtAuthFilter jwtAuthFilter,
             RequestTracingFilter requestTracingFilter,
             ObjectMapper objectMapper,
+            Environment environment,
             @Value("${mmmail.cors-allowed-origins}") String corsAllowedOrigins
     ) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.requestTracingFilter = requestTracingFilter;
         this.objectMapper = objectMapper;
+        this.environment = environment;
         this.allowedOrigins = Arrays.stream(corsAllowedOrigins.split(","))
                 .map(String::trim)
                 .filter(origin -> !origin.isBlank())
@@ -256,9 +260,15 @@ public class SecurityConfig {
 
     private List<String> buildAllowedOriginPatterns() {
         List<String> patterns = new ArrayList<>(allowedOrigins);
-        patterns.add("http://localhost:*");
-        patterns.add("http://127.0.0.1:*");
+        if (!isProdProfile()) {
+            patterns.add("http://localhost:*");
+            patterns.add("http://127.0.0.1:*");
+        }
         return patterns;
+    }
+
+    private boolean isProdProfile() {
+        return Arrays.asList(environment.getActiveProfiles()).contains("prod");
     }
 
     @Bean

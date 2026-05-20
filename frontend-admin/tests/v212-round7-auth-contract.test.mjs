@@ -20,6 +20,10 @@ test('round7 auth forms submit through real login and register APIs', async () =
   assert.match(pwdLogin, /fetchLogin\(model\.email,\s*model\.password\)/);
   assert.match(register, /fetchRegister\(model\.displayName,\s*model\.email,\s*model\.password\)/);
   assert.match(pwdLogin, /@submit\.prevent="handleSubmit"/);
+  assert.match(pwdLogin, /password: ''/);
+  assert.match(pwdLogin, /showDemoAccounts.*import\.meta\.env\.DEV/s);
+  assert.doesNotMatch(pwdLogin, /authStore\.login\(account\.userName,\s*account\.password\)/);
+  assert.doesNotMatch(pwdLogin, /password: 'Password@123'/);
   assert.match(register, /@click="handleSubmit"/);
   assert.match(register, /page\.login\.register\.submit/);
 });

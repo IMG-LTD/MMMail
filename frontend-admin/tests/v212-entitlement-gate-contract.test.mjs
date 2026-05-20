@@ -38,6 +38,8 @@ test('v2.1.2 EntitlementGate provides localized fallback actions', async () => {
   assert.match(gate, /page\.accessGate\.\$\{fallbackType(?:\.value)?\}\.title/);
   assert.match(gate, /handlePrimaryAction/);
   assert.match(gate, /handleSecondaryAction/);
+  assert.doesNotMatch(gate, /\/pricing/);
+  assert.match(gate, /upgrade:\s*'\/business-overview'/);
   assert.doesNotMatch(gate, />upgrade</);
   assert.match(appTypes, /accessGate: \{[\s\S]*upgrade:/);
   assert.match(zhCN, /accessGate: \{[\s\S]*立即升级/);

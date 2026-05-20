@@ -54,7 +54,7 @@ const primaryActionDestinations: Record<Api.Auth.AccessFallback, string> = {
 };
 
 const secondaryActionDestinations: Record<Api.Auth.AccessFallback, string> = {
-  upgrade: '/pricing',
+  upgrade: '/business-overview',
   'contact-sales': '/home',
   trial: '/home',
   forbidden: '/home'

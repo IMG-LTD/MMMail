@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # scripts/release-gate.sh
 # v2.1.2 shipping-clean + v2.2 deployment release-gate 自动化校验。
-# 17 步顺序硬阻断；任意一步非零退出即终止。
+# 18 步顺序硬阻断；任意一步非零退出即终止。
 #
 # 用法:
-#   bash scripts/release-gate.sh             # 全 17 步
+#   bash scripts/release-gate.sh             # 全 18 步
 #   bash scripts/release-gate.sh --skip 5,8  # 跳过指定步骤号（仅本地排查用，CI 不允许）
 #   bash scripts/release-gate.sh --only 1,2  # 仅执行指定步骤号
 #
@@ -159,6 +159,10 @@ step_legacy_frontend_freeze() {
   bash "$ROOT_DIR/scripts/validate-legacy-frontend-v2-freeze.sh"
 }
 
+step_compose_smoke() {
+  bash "$ROOT_DIR/scripts/smoke-docker-compose.sh"
+}
+
 run_step  1 "docker-group"        docker-group        step_docker_group
 run_step  2 "typecheck"           typecheck           step_typecheck
 run_step  3 "lint"                lint                step_lint
@@ -176,6 +180,7 @@ run_step 14 "helm-lint"           helm-lint           step_helm_lint
 run_step 15 "image-workflow-contract" image-workflow-contract step_image_workflow_contract
 run_step 16 "dsr-inventory"       dsr-inventory       step_dsr_inventory
 run_step 17 "legacy-frontend-freeze" legacy-frontend-freeze step_legacy_frontend_freeze
+run_step 18 "compose-image-smoke"  compose-image-smoke step_compose_smoke
 
 clean_diff_log="$LOG_DIR/release-gate-final-clean-diff.log"
 echo "[release-gate] final clean diff check -> $clean_diff_log"

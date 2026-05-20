@@ -9,9 +9,11 @@ async function read(relativePath) {
 }
 
 test('v2.1.2 route meta patches mirror the EntitlementGate default table', async () => {
-  const [accessMeta, routes] = await Promise.all([
+  const [accessMeta, routes, generatedRoutes, routeGuard] = await Promise.all([
     read('src/router/routes/access-meta.ts'),
-    read('src/router/routes/custom-routes.ts')
+    read('src/router/routes/custom-routes.ts'),
+    read('src/router/elegant/routes.ts'),
+    read('src/router/guard/route.ts')
   ]);
 
   assert.match(accessMeta, /wallet:\s*\{[\s\S]*orgRequired:\s*true[\s\S]*premiumOnly:\s*true/);
@@ -34,6 +36,15 @@ test('v2.1.2 route meta patches mirror the EntitlementGate default table', async
     /integrations_simplelogin:\s*\{[\s\S]*orgRequired:\s*true[\s\S]*requires:\s*\['SIMPLE_LOGIN'\]/
   );
   assert.match(routes, /name:\s*'admin_billing'[\s\S]*roles:\s*\['BILLING_ADMIN'\][\s\S]*fallback:\s*'forbidden'/);
+  const businessOverviewRoute = generatedRoutes.slice(
+    generatedRoutes.indexOf("name: 'business-overview'"),
+    generatedRoutes.indexOf("name: 'calendar'")
+  );
+  assert.match(businessOverviewRoute, /orgRequired:\s*true/);
+  assert.doesNotMatch(businessOverviewRoute, /requires:\s*\['BUSINESS'\]/);
+  assert.match(routeGuard, /function noAuthorizationLocation/);
+  assert.match(routeGuard, /isCommercialFallback/);
+  assert.match(routeGuard, /name:\s*'business-overview'/);
 });
 
 test('v2.1.2 access checks re-evaluate when the active organization changes', async () => {

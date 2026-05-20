@@ -36,8 +36,8 @@ BACKEND_BASE_URL="http://127.0.0.1:${BACKEND_PORT}"
 BACKEND_HEALTH_URL="${MMMAIL_E2E_BACKEND_HEALTH_URL:-$BACKEND_BASE_URL/actuator/health}"
 BACKEND_WAIT_ATTEMPTS=90
 BACKEND_WAIT_INTERVAL_SECONDS=2
-MYSQL_HOST_PORT="${MMMAIL_TEST_MYSQL_HOST_PORT:-${MMMAIL_MYSQL_HOST_PORT:-3306}}"
-REDIS_HOST_PORT="${MMMAIL_TEST_REDIS_HOST_PORT:-${MMMAIL_REDIS_HOST_PORT:-6379}}"
+MYSQL_HOST_PORT="${MMMAIL_TEST_MYSQL_HOST_PORT:-${MMMAIL_MYSQL_HOST_PORT:-13306}}"
+REDIS_HOST_PORT="${MMMAIL_TEST_REDIS_HOST_PORT:-${MMMAIL_REDIS_HOST_PORT:-16379}}"
 
 export MMMAIL_MYSQL_HOST_PORT="$MYSQL_HOST_PORT"
 export MMMAIL_REDIS_HOST_PORT="$REDIS_HOST_PORT"
@@ -128,6 +128,7 @@ start_host_backend() {
 
   load_env_file
   export SERVER_PORT="$BACKEND_PORT"
+  export MMMAIL_BASELINE_SEED_DATA_ENABLED="${MMMAIL_BASELINE_SEED_DATA_ENABLED:-true}"
   mkdir -p "$(dirname "$BACKEND_PID_FILE")"
   rm -f "$BACKEND_PID_FILE" "$BACKEND_LOG_FILE"
   echo "[run-tests-docker] 构建 backend 依赖..."
@@ -188,6 +189,7 @@ run_backend() {
 	      -Dspring.datasource.username=mmmail_app \
 	      -Dspring.datasource.password=mmmail_test_password \
 	      -Dspring.flyway.enabled=true \
+	      '-Dspring.flyway.placeholders[mmmail.baseline.seed-data.enabled]=true' \
 	      -Dspring.sql.init.mode=never \
 	      -Dspring.redis.host=127.0.0.1 \
 	      -Dspring.redis.port="$REDIS_HOST_PORT" \

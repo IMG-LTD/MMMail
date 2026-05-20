@@ -73,7 +73,7 @@ class BackendV22EditionCoreContractTest {
     }
 
     @Test
-    void editionResolverShouldPreferSubscriptionStateThenVerifiedOfflineLicense() throws Exception {
+    void editionResolverShouldPreferVerifiedOfflineLicenseBeforeSubscriptionState() throws Exception {
         KeyPair keyPair = generateEd25519KeyPair();
         String licenseKey = signLicense(keyPair.getPrivate(), licenseClaims(42L, Edition.BUSINESS));
         LicenseStateRepository businessLicense = licenseRepository(Edition.BUSINESS, licenseKey);
@@ -83,19 +83,30 @@ class BackendV22EditionCoreContractTest {
                 businessLicense,
                 publicKey(keyPair)
         );
-        assertThat(canceledSubscription.resolve(42L).edition()).isEqualTo(Edition.FREE);
+        assertThat(canceledSubscription.resolve(42L).edition()).isEqualTo(Edition.BUSINESS);
 
         JdbcEditionContextResolver noSubscription = resolver(emptySubscriptionRepository(), businessLicense, publicKey(keyPair));
         assertThat(noSubscription.resolve(42L).edition()).isEqualTo(Edition.BUSINESS);
 
         JdbcEditionContextResolver wrongKey = resolver(
-                emptySubscriptionRepository(),
+                subscriptionRepository(SubscriptionPlan.BUSINESS, SubscriptionStatus.ACTIVE),
                 businessLicense,
                 publicKey(generateEd25519KeyPair())
         );
         assertThatThrownBy(() -> wrongKey.resolve(42L))
                 .isInstanceOf(BizException.class)
                 .hasMessageContaining("SIGNATURE_INVALID");
+    }
+
+    @Test
+    void editionResolverShouldUseSubscriptionStateWhenNoOfflineLicenseExists() {
+        JdbcEditionContextResolver resolver = resolver(
+                subscriptionRepository(SubscriptionPlan.PRO, SubscriptionStatus.ACTIVE),
+                emptyLicenseRepository(),
+                ""
+        );
+
+        assertThat(resolver.resolve(42L).edition()).isEqualTo(Edition.PRO);
     }
 
     @Test
@@ -212,6 +223,19 @@ class BackendV22EditionCoreContractTest {
             @Override
             public Optional<LicenseState> findByOrgId(long orgId) {
                 return Optional.of(state);
+            }
+        };
+    }
+
+    private LicenseStateRepository emptyLicenseRepository() {
+        return new LicenseStateRepository() {
+            @Override
+            public void save(LicenseState ignored) {
+            }
+
+            @Override
+            public Optional<LicenseState> findByOrgId(long orgId) {
+                return Optional.empty();
             }
         };
     }

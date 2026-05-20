@@ -92,7 +92,7 @@ public class AuthService {
         user.setEmail(request.email());
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setDisplayName(request.displayName());
-        user.setRole("USER");
+        user.setRole(registrationRole());
         user.setStatus(1);
         user.setTokenVersion(1);
         user.setCreatedAt(LocalDateTime.now());
@@ -102,6 +102,12 @@ public class AuthService {
 
         auditService.record(user.getId(), "REGISTER", "User registered", ipAddress);
         return buildAuthResponse(user);
+    }
+
+    private String registrationRole() {
+        Long activeUsers = userAccountMapper.selectCount(new LambdaQueryWrapper<UserAccount>()
+                .eq(UserAccount::getDeleted, 0));
+        return activeUsers == null || activeUsers == 0 ? "ADMIN" : "USER";
     }
 
     @Transactional

@@ -41,11 +41,35 @@ class StartupConfigValidatorTest {
         assertThatCode(validator::validate).doesNotThrowAnyException();
     }
 
+    @Test
+    void rejectsReplaceWithPlaceholdersInProdSecrets() {
+        StartupConfigValidator validator = newValidator(false, "", "", true);
+        setField(validator, "billingWebhookSecret", "replace-with-32-plus-char-random-secret");
+        setField(validator, "licensePublicKey", "replace-with-ed25519-x509-public-key");
+        setField(validator, "oidcClientSecret", "replace-with-oidc-client-secret");
+
+        assertThatThrownBy(validator::validate)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("mmmail.billing.webhook.secret")
+                .hasMessageContaining("mmmail.license.public-key")
+                .hasMessageContaining("mmmail.oidc.client-secret");
+    }
+
     private StartupConfigValidator newValidator(boolean nacosEnabled, String username, String password) {
+        return newValidator(nacosEnabled, username, password, false);
+    }
+
+    private StartupConfigValidator newValidator(boolean nacosEnabled, String username, String password, boolean prodProfile) {
         MockEnvironment environment = new MockEnvironment();
+        if (prodProfile) {
+            environment.setActiveProfiles("prod");
+        }
         StartupConfigValidator validator = new StartupConfigValidator(environment);
         setField(validator, "jwtSecret", "0123456789abcdef0123456789abcdef");
         setField(validator, "jwtSecretFile", "");
+        setField(validator, "billingWebhookSecret", "");
+        setField(validator, "licensePublicKey", "");
+        setField(validator, "oidcClientSecret", "");
         setField(validator, "corsAllowedOrigins", "http://127.0.0.1:3001");
         setField(validator, "datasourceUrl", "jdbc:mysql://127.0.0.1:3306/mmmail");
         setField(validator, "datasourceUsername", "mmmail_app");
