@@ -38,11 +38,11 @@ public class BillingWebhookService {
                 "provider", configuredProviderType.wireValue(),
                 "status", event.status().name()
         ), () -> {
+            verifier.verify(event, signatureHeader, webhookSecret);
             BillingProvider provider = registry.require(configuredProviderType);
             if (configuredProviderType != BillingProviderType.WEBHOOK || !provider.supportsPaidState()) {
                 throw new IllegalStateException("Configured billing provider cannot apply paid state");
             }
-            verifier.verify(event, signatureHeader, webhookSecret);
             return stateMachine.apply(event);
         });
     }
