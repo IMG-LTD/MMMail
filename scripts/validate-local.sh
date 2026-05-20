@@ -61,7 +61,15 @@ env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u al
   MMMAIL_LIGHTHOUSE_SKIP_BUILD=1 pnpm --dir frontend-admin test:lighthouse >/tmp/mmmail-admin-lighthouse.log 2>&1
 
 echo "[validate-local] security gates"
-bash scripts/validate-security.sh >/tmp/mmmail-security.log 2>&1
+if ! bash scripts/validate-security.sh >/tmp/mmmail-security.log 2>&1; then
+  echo "security gates failed; tail of /tmp/mmmail-security.log:" >&2
+  tail -n 120 /tmp/mmmail-security.log >&2 || true
+  if [[ -f /tmp/mmmail-dependency-scan.log ]]; then
+    echo "dependency scan failed; tail of /tmp/mmmail-dependency-scan.log:" >&2
+    tail -n 160 /tmp/mmmail-dependency-scan.log >&2 || true
+  fi
+  exit 1
+fi
 
 echo "[validate-local] supply chain SBOM/license report"
 node scripts/generate-sbom-license-report.mjs >/tmp/mmmail-supply-chain.log 2>&1
