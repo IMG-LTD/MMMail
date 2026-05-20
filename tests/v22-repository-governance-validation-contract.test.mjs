@@ -272,17 +272,22 @@ test("v2.2 release gate documents the expanded deployment step count", async () 
   ]);
   const releaseGateJob = ciWorkflow.slice(ciWorkflow.indexOf("  release-gate:"));
 
-  assert.match(releaseGate, /18 步顺序硬阻断/);
-  assert.match(releaseGate, /bash scripts\/release-gate\.sh\s+# 全 18 步/);
+  assert.match(releaseGate, /22 步顺序硬阻断/);
+  assert.match(releaseGate, /bash scripts\/release-gate\.sh\s+# 全 22 步/);
   assert.match(releaseGate, /CI must not set MMMAIL_SKIP_BACKEND or MMMAIL_SKIP_E2E/);
-  assert.match(releaseGate, /run_step 13 "sbom-license"/);
-  assert.match(releaseGate, /run_step 14 "helm-lint"/);
-  assert.match(releaseGate, /run_step 15 "image-workflow-contract"/);
-  assert.match(releaseGate, /run_step 16 "dsr-inventory"/);
+  assert.match(releaseGate, /run_step  2 "root-contracts"/);
+  assert.match(releaseGate, /run_step  3 "security-gates"/);
+  assert.match(releaseGate, /run_step  4 "commercial-boundaries"/);
+  assert.match(releaseGate, /run_step  5 "openapi-generated-types"/);
+  assert.match(releaseGate, /git diff --exit-code -- frontend-admin\/src\/service\/api\/__generated__\/openapi\.d\.ts/);
+  assert.match(releaseGate, /run_step 17 "sbom-license"/);
+  assert.match(releaseGate, /run_step 18 "helm-lint"/);
+  assert.match(releaseGate, /run_step 19 "image-workflow-contract"/);
+  assert.match(releaseGate, /run_step 20 "dsr-inventory"/);
   assert.match(releaseGate, /step_legacy_frontend_freeze/);
-  assert.match(releaseGate, /run_step 17 "legacy-frontend-freeze"/);
+  assert.match(releaseGate, /run_step 21 "legacy-frontend-freeze"/);
   assert.match(releaseGate, /step_compose_smoke/);
-  assert.match(releaseGate, /run_step 18 "compose-image-smoke"/);
+  assert.match(releaseGate, /run_step 22 "compose-image-smoke"/);
   assert.match(releaseGateJob, /fetch-depth: 0/);
   assert.match(releaseGateJob, /needs: \[frontend, backend, validate, docker-test-baseline\]/);
   assert.doesNotMatch(releaseGate, /全 12 步/);
@@ -291,6 +296,7 @@ test("v2.2 release gate documents the expanded deployment step count", async () 
   assert.doesNotMatch(releaseGate, /全 15 步/);
   assert.doesNotMatch(releaseGate, /全 16 步/);
   assert.doesNotMatch(releaseGate, /全 17 步/);
+  assert.doesNotMatch(releaseGate, /全 18 步/);
 
   await assert.rejects(
     execFileAsync("bash", ["scripts/release-gate.sh"], {

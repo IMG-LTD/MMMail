@@ -103,6 +103,7 @@
 - `MMMAIL_WEB_PUSH_VAPID_PUBLIC_KEY`：Web Push VAPID 公钥。
 - `MMMAIL_WEB_PUSH_VAPID_PRIVATE_KEY`：Web Push VAPID 私钥。
 - `MMMAIL_BILLING_WEBHOOK_SECRET`：外部计费网关 webhook HMAC 共享密钥，生产必须配置为 32 位以上随机值。
+- `MMMAIL_BILLING_PROVIDER`：计费状态来源，公开自托管默认 `none`；只有配置为 `webhook` 且签名验证通过时才允许外部计费事件更新付费状态。
 - `MMMAIL_LICENSE_PUBLIC_KEY`：用于验证自托管商业 license 的 Ed25519 X.509 公钥，允许 PEM 或 Base64 DER 格式。
 - `MMMAIL_FEATURE_FLAGS_WATCH_INTERVAL_MS`：feature_flag 表 watch 刷新间隔，默认 `5000`。
 

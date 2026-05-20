@@ -162,9 +162,8 @@ async function handleUpload(options: UploadCustomRequestOptions) {
   }
 
   const { error } = await createDriveUpload({
-    fileName: file.name,
-    parentId: activeFolderId.value,
-    sizeBytes: file.size
+    file,
+    parentId: activeFolderId.value
   });
 
   if (error) {

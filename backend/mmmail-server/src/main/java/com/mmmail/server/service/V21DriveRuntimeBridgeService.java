@@ -9,6 +9,7 @@ import com.mmmail.server.model.dto.CreateDriveFileRequest;
 import com.mmmail.server.model.dto.CreateDriveShareRequest;
 import com.mmmail.server.model.dto.MoveDriveItemRequest;
 import com.mmmail.server.model.dto.RenameDriveItemRequest;
+import com.mmmail.server.model.dto.UploadDriveFileRequest;
 import com.mmmail.server.model.dto.V21DriveFileUpdateRequest;
 import com.mmmail.server.model.dto.V21DriveUploadRequest;
 import com.mmmail.server.model.entity.DriveItem;
@@ -63,6 +64,10 @@ public class V21DriveRuntimeBridgeService {
 
     public DriveItemVo createUpload(Long userId, V21DriveUploadRequest request, String ipAddress) {
         return driveService.createFile(userId, toCreateFileRequest(request), ipAddress);
+    }
+
+    public DriveItemVo uploadFile(Long userId, UploadDriveFileRequest request, String ipAddress) {
+        return driveService.uploadFile(userId, request, ipAddress);
     }
 
     public DriveItemVo readUpload(Long userId, Long itemId) {

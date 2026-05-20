@@ -35,6 +35,7 @@
    - `SPRING_DATASOURCE_PASSWORD`
    - `SPRING_REDIS_PASSWORD`
    - `MYSQL_ROOT_PASSWORD`
+   - 保持 `MMMAIL_BILLING_PROVIDER=none`，除非你明确接入外部计费 webhook；离线 license 文件只需要配置 `MMMAIL_LICENSE_PUBLIC_KEY`
 3. 标准模式还需要替换：
    - `NACOS_USERNAME`
    - `NACOS_PASSWORD`
@@ -70,6 +71,7 @@ Windows PowerShell：
    - `MMMAIL_NACOS_ENABLED=false`
    - `VITE_SERVICE_BASE_URL=http://localhost:8080`
    - 必填密钥与密码已替换占位值
+   - `MMMAIL_BILLING_PROVIDER=none`
 2. 启动：
    - `docker compose --env-file .env -f docker-compose.minimal.yml up -d --build`
 3. 查看状态：
@@ -91,6 +93,7 @@ Windows PowerShell：
    - `MMMAIL_NACOS_ENABLED=true`
    - `NACOS_USERNAME`、`NACOS_PASSWORD`、`NACOS_AUTH_TOKEN`、`NACOS_AUTH_IDENTITY_KEY`、`NACOS_AUTH_IDENTITY_VALUE` 已替换占位值
    - 其他必填密钥与密码已替换占位值
+   - `MMMAIL_BILLING_PROVIDER=none`，除非外部计费 webhook 已完成接入
 2. 启动：
    - `docker compose --env-file .env up -d --build`
 3. 查看状态：

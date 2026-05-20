@@ -2,6 +2,7 @@ package com.mmmail.server.controller;
 
 import com.mmmail.common.model.Result;
 import com.mmmail.server.model.dto.CreateDriveShareRequest;
+import com.mmmail.server.model.dto.UploadDriveFileRequest;
 import com.mmmail.server.model.dto.V21DriveFileUpdateRequest;
 import com.mmmail.server.model.dto.V21DriveUploadRequest;
 import com.mmmail.server.model.vo.DriveItemVo;
@@ -12,9 +13,11 @@ import com.mmmail.server.util.ClientIpResolver;
 import com.mmmail.server.util.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -65,6 +68,18 @@ public class V21DriveController {
             HttpServletRequest httpRequest
     ) {
         return Result.success(driveRuntimeBridgeService.createUpload(
+                SecurityUtils.currentUserId(),
+                request,
+                clientIpResolver.resolve(httpRequest)
+        ));
+    }
+
+    @PostMapping(path = "/uploads", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<DriveItemVo> uploadFile(
+            @ModelAttribute UploadDriveFileRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        return Result.success(driveRuntimeBridgeService.uploadFile(
                 SecurityUtils.currentUserId(),
                 request,
                 clientIpResolver.resolve(httpRequest)

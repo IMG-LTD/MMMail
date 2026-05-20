@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # scripts/release-gate.sh
 # v2.1.2 shipping-clean + v2.2 deployment release-gate 自动化校验。
-# 18 步顺序硬阻断；任意一步非零退出即终止。
+# 22 步顺序硬阻断；任意一步非零退出即终止。
 #
 # 用法:
-#   bash scripts/release-gate.sh             # 全 18 步
+#   bash scripts/release-gate.sh             # 全 22 步
 #   bash scripts/release-gate.sh --skip 5,8  # 跳过指定步骤号（仅本地排查用，CI 不允许）
 #   bash scripts/release-gate.sh --only 1,2  # 仅执行指定步骤号
 #
@@ -76,6 +76,23 @@ run_step() {
 
 step_docker_group() {
   bash "$ROOT_DIR/scripts/check-docker-group.sh"
+}
+
+step_root_contracts() {
+  node --test "$ROOT_DIR"/tests/*.test.mjs
+}
+
+step_security_gates() {
+  bash "$ROOT_DIR/scripts/validate-security.sh"
+}
+
+step_commercial_boundaries() {
+  node --test "$ROOT_DIR/tests/v22-commercial-boundaries-contract.test.mjs"
+}
+
+step_openapi_generated_types() {
+  pnpm --dir frontend-admin gen:api
+  git diff --exit-code -- frontend-admin/src/service/api/__generated__/openapi.d.ts
 }
 
 step_typecheck() {
@@ -164,23 +181,27 @@ step_compose_smoke() {
 }
 
 run_step  1 "docker-group"        docker-group        step_docker_group
-run_step  2 "typecheck"           typecheck           step_typecheck
-run_step  3 "lint"                lint                step_lint
-run_step  4 "fmt-clean-diff"      fmt-clean           step_fmt_clean
-run_step  5 "backend-tests"       backend-tests       step_backend_tests
-run_step  6 "frontend-admin-v212" frontend-admin-v212 step_frontend_v212
-run_step  7 "frontend-coverage"   frontend-coverage   step_frontend_coverage
-run_step  8 "frontend-e2e"        frontend-e2e        step_frontend_e2e
-run_step  9 "style-discipline"    style-discipline    step_style_discipline
-run_step 10 "bundle-budget"       bundle-budget       step_bundle_budget
-run_step 11 "i18n-keys"           i18n-keys           step_i18n_keys
-run_step 12 "migration-naming"    migration-naming    step_migration_naming
-run_step 13 "sbom-license"        sbom-license        step_sbom_license
-run_step 14 "helm-lint"           helm-lint           step_helm_lint
-run_step 15 "image-workflow-contract" image-workflow-contract step_image_workflow_contract
-run_step 16 "dsr-inventory"       dsr-inventory       step_dsr_inventory
-run_step 17 "legacy-frontend-freeze" legacy-frontend-freeze step_legacy_frontend_freeze
-run_step 18 "compose-image-smoke"  compose-image-smoke step_compose_smoke
+run_step  2 "root-contracts"      root-contracts      step_root_contracts
+run_step  3 "security-gates"      security-gates      step_security_gates
+run_step  4 "commercial-boundaries" commercial-boundaries step_commercial_boundaries
+run_step  5 "openapi-generated-types" openapi-generated-types step_openapi_generated_types
+run_step  6 "typecheck"           typecheck           step_typecheck
+run_step  7 "lint"                lint                step_lint
+run_step  8 "fmt-clean-diff"      fmt-clean           step_fmt_clean
+run_step  9 "backend-tests"       backend-tests       step_backend_tests
+run_step 10 "frontend-admin-v212" frontend-admin-v212 step_frontend_v212
+run_step 11 "frontend-coverage"   frontend-coverage   step_frontend_coverage
+run_step 12 "frontend-e2e"        frontend-e2e        step_frontend_e2e
+run_step 13 "style-discipline"    style-discipline    step_style_discipline
+run_step 14 "bundle-budget"       bundle-budget       step_bundle_budget
+run_step 15 "i18n-keys"           i18n-keys           step_i18n_keys
+run_step 16 "migration-naming"    migration-naming    step_migration_naming
+run_step 17 "sbom-license"        sbom-license        step_sbom_license
+run_step 18 "helm-lint"           helm-lint           step_helm_lint
+run_step 19 "image-workflow-contract" image-workflow-contract step_image_workflow_contract
+run_step 20 "dsr-inventory"       dsr-inventory       step_dsr_inventory
+run_step 21 "legacy-frontend-freeze" legacy-frontend-freeze step_legacy_frontend_freeze
+run_step 22 "compose-image-smoke"  compose-image-smoke step_compose_smoke
 
 clean_diff_log="$LOG_DIR/release-gate-final-clean-diff.log"
 echo "[release-gate] final clean diff check -> $clean_diff_log"

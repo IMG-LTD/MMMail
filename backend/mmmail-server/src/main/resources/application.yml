@@ -104,6 +104,7 @@ mmmail:
     cookie-secure: ${MMMAIL_AUTH_COOKIE_SECURE:true}
     cookie-same-site: ${MMMAIL_AUTH_COOKIE_SAME_SITE:Lax}
   billing:
+    provider: ${MMMAIL_BILLING_PROVIDER:none}
     webhook:
       secret: ${MMMAIL_BILLING_WEBHOOK_SECRET:}
   license:

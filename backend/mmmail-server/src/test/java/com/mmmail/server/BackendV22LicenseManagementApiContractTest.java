@@ -3,6 +3,7 @@ package com.mmmail.server;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mmmail.common.exception.BizException;
 import com.mmmail.common.exception.ErrorCode;
+import com.mmmail.common.exception.GlobalExceptionHandler;
 import com.mmmail.common.model.Result;
 import com.mmmail.server.commercial.CommercialLicenseStatusMapper;
 import com.mmmail.server.commercial.CommercialLicenseStatusReader;
@@ -15,8 +16,11 @@ import com.mmmail.server.commercial.LicenseStateRepository;
 import com.mmmail.server.commercial.LicenseSyncService;
 import com.mmmail.server.controller.CommercialLicenseController;
 import com.mmmail.server.model.dto.CommercialLicenseUploadRequest;
+import com.mmmail.server.model.entity.OrgMember;
 import com.mmmail.server.model.vo.CommercialLicenseStatusVo;
 import com.mmmail.server.observability.RuntimeTraceService;
+import com.mmmail.server.security.JwtPrincipal;
+import com.mmmail.server.service.OrgAccessService;
 import com.mmmail.server.service.OrgProductAccessGuardService;
 import io.micrometer.observation.ObservationRegistry;
 import java.nio.charset.StandardCharsets;
@@ -32,21 +36,37 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class BackendV22LicenseManagementApiContractTest {
 
     private static final long ORG_ID = 99L;
+    private static final long USER_ID = 42L;
     private static final Instant NOW = Instant.parse("2026-05-16T00:00:00Z");
     private static final Clock FIXED_CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void statusEndpointReturnsMissingStateForOrgWithoutLicense() {
@@ -107,6 +127,26 @@ class BackendV22LicenseManagementApiContractTest {
     }
 
     @Test
+    void uploadFileEndpointMapsFrameworkRequestErrorsToInvalidArgument() throws Exception {
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(controller(new InMemoryLicenseStateRepository(), "unused"))
+                .setControllerAdvice(new GlobalExceptionHandler(report -> {
+                }))
+                .build();
+
+        mvc.perform(multipart("/api/v2/billing/license/file")
+                        .header(OrgProductAccessGuardService.ACTIVE_ORG_HEADER, ORG_ID))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.INVALID_ARGUMENT.getCode()));
+
+        mvc.perform(post("/api/v2/billing/license/file")
+                        .header(OrgProductAccessGuardService.ACTIVE_ORG_HEADER, ORG_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.INVALID_ARGUMENT.getCode()));
+    }
+
+    @Test
     void uploadEndpointRejectsInvalidLicensesWithoutSavingState() throws Exception {
         KeyPair trusted = generateEd25519KeyPair();
         KeyPair wrong = generateEd25519KeyPair();
@@ -159,7 +199,9 @@ class BackendV22LicenseManagementApiContractTest {
             String publicKey,
             Long activeOrgId
     ) {
+        authenticate();
         OrgProductAccessGuardService guardService = mock(OrgProductAccessGuardService.class);
+        OrgAccessService orgAccessService = mock(OrgAccessService.class);
         CommercialLicenseStatusMapper mapper = new CommercialLicenseStatusMapper(OBJECT_MAPPER, FIXED_CLOCK);
         LicensePublicKeyProvider keyProvider = new LicensePublicKeyProvider(publicKey);
         LicenseKeyVerifier verifier = new LicenseKeyVerifier(OBJECT_MAPPER, FIXED_CLOCK);
@@ -170,11 +212,31 @@ class BackendV22LicenseManagementApiContractTest {
                 new RuntimeTraceService(ObservationRegistry.create())
         );
         when(guardService.resolveActiveOrgId(org.mockito.ArgumentMatchers.any())).thenReturn(activeOrgId);
+        if (activeOrgId != null) {
+            when(orgAccessService.requireManageMember(USER_ID, activeOrgId)).thenReturn(orgOwner(activeOrgId));
+        }
         return new CommercialLicenseController(
+                orgAccessService,
                 guardService,
                 new CommercialLicenseStatusReader(repository, mapper, verifier, keyProvider),
                 new CommercialLicenseUploadService(syncService, keyProvider, mapper, OBJECT_MAPPER)
         );
+    }
+
+    private void authenticate() {
+        JwtPrincipal principal = new JwtPrincipal(USER_ID, "owner@mmmail.local", "USER", 1, 7L);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, null)
+        );
+    }
+
+    private OrgMember orgOwner(Long orgId) {
+        OrgMember member = new OrgMember();
+        member.setOrgId(orgId);
+        member.setUserId(USER_ID);
+        member.setRole("OWNER");
+        member.setStatus("ACTIVE");
+        return member;
     }
 
     private MockHttpServletRequest request(String path, Long orgId) {

@@ -9,10 +9,17 @@ export function listDriveFolders(params: Record<string, string | number | undefi
 }
 
 export function createDriveUpload(data: Api.Drive.UploadPayload) {
+  const formData = new FormData();
+  formData.append('file', data.file);
+
+  if (data.parentId) {
+    formData.append('parentId', data.parentId);
+  }
+
   return request<Api.Drive.Item>({
     url: '/api/v2/drive/uploads',
     method: 'post',
-    data
+    data: formData
   });
 }
 

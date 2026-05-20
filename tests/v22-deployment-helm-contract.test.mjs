@@ -25,6 +25,8 @@ test("v2.2 Helm chart exposes the required deployment files", () => {
     "helm/mmmail/templates/frontend-deployment.yaml",
     "helm/mmmail/templates/frontend-service.yaml",
     "helm/mmmail/templates/ingress.yaml",
+    "helm/mmmail/ci/values-existing-secret.yaml",
+    "helm/mmmail/ci/values-secret-create.yaml",
     "docs/ops/helm.md",
     "scripts/validate-helm-chart.sh",
   ]) {
@@ -97,6 +99,11 @@ test("v2.2 Helm validation is wired into local, release, CI, and spec gates", as
 
   assert.match(script, /helm lint/);
   assert.match(script, /helm template/);
+  assert.match(script, /values-existing-secret\.yaml/);
+  assert.match(script, /values-secret-create\.yaml/);
+  assert.match(script, /PersistentVolumeClaim/);
+  assert.match(script, /kind: Secret/);
+  assert.match(script, /kind: Ingress/);
   assert.match(script, /frontend-v2/);
   assert.match(validateLocal, /validate-helm-chart\.sh/);
   assert.match(releaseGate, /step_helm_lint/);

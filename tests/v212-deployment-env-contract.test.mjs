@@ -11,6 +11,7 @@ const deploymentEnvVars = [
   "MMMAIL_SECURITY_WEB_PUSH_TEST_RATE_LIMIT_MAX_EVENTS",
   "MMMAIL_SECURITY_COMMAND_RUN_RATE_LIMIT_WINDOW_SECONDS",
   "MMMAIL_SECURITY_COMMAND_RUN_RATE_LIMIT_MAX_EVENTS",
+  "MMMAIL_BILLING_PROVIDER",
   "MMMAIL_WEBSOCKET_AFFINITY_COOKIE_NAME",
   "MMMAIL_WEBSOCKET_AFFINITY_NODE_ID",
   "MMMAIL_WEBSOCKET_AFFINITY_COOKIE_SECURE",
@@ -158,6 +159,12 @@ test("v2.1.2 compose image smoke is wired into release validation", async () => 
   assert.match(script, /\/actuator\/health/);
   assert.match(script, /mmmail-runtime-config\.js/);
   assert.match(script, /\/api\/v2\/auth\/register/);
+  assert.match(script, /\/api\/v2\/billing\/license\/status/);
+  assert.match(script, /\/api\/v2\/billing\/license\/file/);
+  assert.match(script, /MMMAIL_LICENSE_PUBLIC_KEY/);
+  assert.match(script, /org id must be unsigned decimal digits/);
+  assert.match(script, /`"orgId":\$\{orgIdText\}`/);
+  assert.doesNotMatch(script, /Number\(orgIdText\)/);
   assert.match(validateLocal, /smoke-docker-compose\.sh/);
   assert.match(releaseGate, /compose-image-smoke/);
   assert.match(workflow, /Run compose image smoke/);

@@ -18,8 +18,9 @@ This document classifies the v2.2 commercial API surface. It is the source of tr
 | Endpoint | Boundary | Required server evidence |
 |---|---|---|
 | `GET /api/v2/billing/readiness` | Public read-only readiness | Returns capability flags only; does not grant paid state |
-| `GET /api/v2/billing/license/status` | Authenticated upgrade path | Requires active organization context; no paid entitlement required |
-| `POST /api/v2/billing/license` | Authenticated upgrade path | Requires active organization context and verifies license with `MMMAIL_LICENSE_PUBLIC_KEY`; signing private key is not in this repository |
+| `GET /api/v2/billing/license/status` | Authenticated upgrade path | Requires active organization OWNER/ADMIN context; no paid entitlement required |
+| `POST /api/v2/billing/license` | Authenticated upgrade path | Requires active organization OWNER/ADMIN context and verifies license with `MMMAIL_LICENSE_PUBLIC_KEY`; signing private key is not in this repository |
+| `POST /api/v2/billing/license/file` | Authenticated upgrade path | Requires active organization OWNER/ADMIN context; accepts a signed `.license`, JSON, or text license file and verifies it with `MMMAIL_LICENSE_PUBLIC_KEY`; signing private key is not in this repository |
 | `POST /api/v2/billing/webhook` | External billing gateway callback | Requires HMAC signature, timestamp window and `webhook` provider; `none` provider cannot apply paid state |
 | `GET /api/v2/orgs/{orgId}/oidc/config` | Business `oidc.sso` | Calls `CommercialAuthorizationGate.enforceFeature(..., FeatureCode.OIDC_SSO)` |
 | `PUT /api/v2/orgs/{orgId}/oidc/config` | Business `oidc.sso` | Calls `CommercialAuthorizationGate.enforceFeature(..., FeatureCode.OIDC_SSO)` |

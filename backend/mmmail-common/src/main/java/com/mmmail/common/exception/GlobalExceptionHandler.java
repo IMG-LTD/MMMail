@@ -13,9 +13,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.time.LocalDateTime;
 
@@ -63,6 +67,23 @@ public class GlobalExceptionHandler {
     ) {
         log.atWarn()
                 .addKeyValue("event", "validation_exception")
+                .addKeyValue("status", HttpStatus.BAD_REQUEST.value())
+                .addKeyValue("path", request.getRequestURI())
+                .log(ex.getClass().getSimpleName());
+        reportInvalidArgument(request, ex.getClass().getSimpleName());
+        return ResponseEntity.badRequest()
+                .body(Result.failure(ErrorCode.INVALID_ARGUMENT.getCode(), ErrorCode.INVALID_ARGUMENT.getMessage()));
+    }
+
+    @ExceptionHandler({
+            MissingServletRequestPartException.class,
+            MultipartException.class,
+            MaxUploadSizeExceededException.class,
+            HttpMediaTypeNotSupportedException.class
+    })
+    public ResponseEntity<Result<Void>> handleRequestFormatException(Exception ex, HttpServletRequest request) {
+        log.atWarn()
+                .addKeyValue("event", "request_format_exception")
                 .addKeyValue("status", HttpStatus.BAD_REQUEST.value())
                 .addKeyValue("path", request.getRequestURI())
                 .log(ex.getClass().getSimpleName());

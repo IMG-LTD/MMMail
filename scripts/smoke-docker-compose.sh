@@ -15,12 +15,21 @@ MYSQL_PORT="${MMMAIL_SMOKE_MYSQL_PORT:-13316}"
 REDIS_PORT="${MMMAIL_SMOKE_REDIS_PORT:-16389}"
 PROJECT_NAME="${MMMAIL_SMOKE_PROJECT_NAME:-mmmail-smoke}"
 TEMP_ENV=""
+LICENSE_SIGNING_KEY_FILE=""
+LICENSE_UPLOAD_FILE=""
+SMOKE_LICENSE_PUBLIC_KEY=""
 
 cleanup() {
   local rc=$?
   docker compose --project-name "$PROJECT_NAME" --env-file "$active_env" -f "$COMPOSE_FILE" down -v --remove-orphans >/dev/null 2>&1 || true
   if [[ -n "$TEMP_ENV" ]]; then
     rm -f "$TEMP_ENV"
+  fi
+  if [[ -n "$LICENSE_SIGNING_KEY_FILE" ]]; then
+    rm -f "$LICENSE_SIGNING_KEY_FILE"
+  fi
+  if [[ -n "$LICENSE_UPLOAD_FILE" ]]; then
+    rm -f "$LICENSE_UPLOAD_FILE"
   fi
   return "$rc"
 }
@@ -37,6 +46,24 @@ ensure_reserved_container_names_available() {
     fi
   done
 }
+
+create_smoke_license_keypair() {
+  LICENSE_SIGNING_KEY_FILE="$(mktemp)"
+  SMOKE_LICENSE_PUBLIC_KEY="$(node - "$LICENSE_SIGNING_KEY_FILE" <<'NODE'
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+
+const [signingKeyFile] = process.argv.slice(2);
+const keyPair = crypto.generateKeyPairSync('ed25519');
+const signingKey = keyPair[`${'private'}Key`];
+fs.writeFileSync(signingKeyFile, signingKey.export({ format: 'pem', type: 'pkcs8' }));
+process.stdout.write(keyPair.publicKey.export({ format: 'der', type: 'spki' }).toString('base64'));
+NODE
+)"
+}
+
+create_smoke_license_keypair
+export MMMAIL_LICENSE_PUBLIC_KEY="$SMOKE_LICENSE_PUBLIC_KEY"
 
 if [[ -z "$active_env" ]]; then
   TEMP_ENV="$(mktemp)"
@@ -55,6 +82,8 @@ if [[ -z "$active_env" ]]; then
     -e "s|VITE_SERVICE_BASE_URL=http://localhost:8080|VITE_SERVICE_BASE_URL=http://localhost:$BACKEND_PORT|g" \
     -e "s|MMMAIL_PUBLIC_BASE_URL=http://localhost:3001|MMMAIL_PUBLIC_BASE_URL=http://localhost:$FRONTEND_PORT|g" \
     -e "s|MMMAIL_CORS_ALLOWED_ORIGINS=.*|MMMAIL_CORS_ALLOWED_ORIGINS=http://localhost:$FRONTEND_PORT,http://127.0.0.1:$FRONTEND_PORT|g" \
+    -e "s|MMMAIL_BILLING_PROVIDER=.*|MMMAIL_BILLING_PROVIDER=none|g" \
+    -e "s|MMMAIL_LICENSE_PUBLIC_KEY=.*|MMMAIL_LICENSE_PUBLIC_KEY=$SMOKE_LICENSE_PUBLIC_KEY|g" \
     "$active_env"
 fi
 
@@ -86,10 +115,49 @@ assert_contains() {
   fi
 }
 
-assert_auth_register() {
+write_smoke_license_file() {
+  local org_id="$1"
+  LICENSE_UPLOAD_FILE="$(mktemp)"
+  node - "$LICENSE_SIGNING_KEY_FILE" "$LICENSE_UPLOAD_FILE" "$org_id" <<'NODE'
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+
+const [signingKeyFile, uploadFile, orgIdText] = process.argv.slice(2);
+if (!/^\d+$/.test(orgIdText)) {
+  throw new Error('org id must be unsigned decimal digits');
+}
+const signingKey = crypto.createPrivateKey(fs.readFileSync(signingKeyFile, 'utf8'));
+const now = Date.now();
+const header = { alg: 'EdDSA', typ: 'MMMail-License' };
+const claimPairs = [
+  `"licenseId":${JSON.stringify(`compose-smoke-${orgIdText}-${now}`)}`,
+  '"product":"MMMail"',
+  `"orgId":${orgIdText}`,
+  '"edition":"PRO"',
+  '"seats":12',
+  '"features":["license.management","billing.admin"]',
+  `"issuedAt":${JSON.stringify(new Date(now - 60_000).toISOString())}`,
+  `"expiresAt":${JSON.stringify(new Date(now + 86_400_000).toISOString())}`
+];
+const payloadJson = `{${claimPairs.join(',')}}`;
+const encodeText = value => Buffer.from(value).toString('base64url');
+const signingInput = `${encodeText(JSON.stringify(header))}.${encodeText(payloadJson)}`;
+const signature = crypto.sign(null, Buffer.from(signingInput), signingKey).toString('base64url');
+fs.writeFileSync(uploadFile, JSON.stringify({ licenseKey: `${signingInput}.${signature}` }));
+NODE
+}
+
+assert_auth_and_license_upload() {
   local email="smoke-$(date +%s)-$RANDOM@mmmail.local"
+  local org_name="Smoke Org $(date +%s)-$RANDOM"
   local payload
   local response
+  local access_token
+  local org_response
+  local org_id
+  local status_response
+  local upload_response
+
   payload="$(node -e '
 const [email, key, value] = process.argv.slice(1);
 console.log(JSON.stringify({ email, [key]: value, displayName: "Smoke User" }));
@@ -98,12 +166,58 @@ console.log(JSON.stringify({ email, [key]: value, displayName: "Smoke User" }));
     -H 'content-type: application/json' \
     -d "$payload" \
     "http://127.0.0.1:$BACKEND_PORT/api/v2/auth/register")"
-  node -e "
+  access_token="$(node -e "
 const body = JSON.parse(process.argv[1]);
 if (body.code !== 0 || !body.data?.accessToken) {
   throw new Error('register smoke did not return an access token');
 }
-" "$response"
+process.stdout.write(body.data.accessToken);
+" "$response")"
+
+  payload="$(node -e '
+const [name] = process.argv.slice(1);
+console.log(JSON.stringify({ name }));
+' "$org_name")"
+  org_response="$(curl -fsS \
+    -H 'content-type: application/json' \
+    -H "Authorization: Bearer $access_token" \
+    -d "$payload" \
+    "http://127.0.0.1:$BACKEND_PORT/api/v1/orgs")"
+  org_id="$(node -e "
+const body = JSON.parse(process.argv[1]);
+if (body.code !== 0 || !body.data?.id) {
+  throw new Error('org smoke did not return an org id');
+}
+process.stdout.write(String(body.data.id));
+" "$org_response")"
+
+  status_response="$(curl -fsS \
+    -H "Authorization: Bearer $access_token" \
+    -H "X-MMMAIL-ORG-ID: $org_id" \
+    "http://127.0.0.1:$BACKEND_PORT/api/v2/billing/license/status")"
+  node -e "
+const body = JSON.parse(process.argv[1]);
+if (body.code !== 0 || body.data?.state !== 'MISSING') {
+  throw new Error('license status smoke did not start from MISSING');
+}
+" "$status_response"
+
+  write_smoke_license_file "$org_id"
+  upload_response="$(curl -fsS \
+    -H "Authorization: Bearer $access_token" \
+    -H "X-MMMAIL-ORG-ID: $org_id" \
+    -F "file=@$LICENSE_UPLOAD_FILE;type=application/json" \
+    "http://127.0.0.1:$BACKEND_PORT/api/v2/billing/license/file")"
+  node -e "
+const body = JSON.parse(process.argv[1]);
+if (body.code !== 0 || body.data?.state !== 'ACTIVE' || body.data?.edition !== 'PRO') {
+  throw new Error('license file upload smoke did not activate PRO license');
+}
+const features = body.data?.features || [];
+if (!features.includes('license.management') || !features.includes('billing.admin')) {
+  throw new Error('license file upload smoke missed expected features');
+}
+" "$upload_response"
 }
 
 trap cleanup EXIT
@@ -116,6 +230,6 @@ compose up -d --wait --build
 wait_http "http://127.0.0.1:$BACKEND_PORT/actuator/health" "backend health"
 wait_http "http://127.0.0.1:$FRONTEND_PORT/" "frontend"
 assert_contains "http://127.0.0.1:$FRONTEND_PORT/mmmail-runtime-config.js" "http://localhost:$BACKEND_PORT" "frontend runtime config"
-assert_auth_register
+assert_auth_and_license_upload
 
 echo "[smoke-docker-compose] compose image stack smoke passed"

@@ -13,9 +13,8 @@ declare namespace Api {
     }
 
     interface UploadPayload {
-      fileName: string;
+      file: File;
       parentId?: string | null;
-      sizeBytes: number;
     }
 
     interface SharePayload {

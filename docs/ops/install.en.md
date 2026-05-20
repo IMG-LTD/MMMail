@@ -35,6 +35,7 @@ All self-hosted paths should start from the environment template:
    - `SPRING_DATASOURCE_PASSWORD`
    - `SPRING_REDIS_PASSWORD`
    - `MYSQL_ROOT_PASSWORD`
+   - Keep `MMMAIL_BILLING_PROVIDER=none` unless you explicitly integrate an external billing webhook; offline license files only need `MMMAIL_LICENSE_PUBLIC_KEY`
 3. Standard mode also requires replacing:
    - `NACOS_USERNAME`
    - `NACOS_PASSWORD`
@@ -70,6 +71,7 @@ Minimal mode is recommended for the first self-hosted validation. It starts only
    - `MMMAIL_NACOS_ENABLED=false`
    - `VITE_SERVICE_BASE_URL=http://localhost:8080`
    - Required secrets and passwords have replaced placeholder values
+   - `MMMAIL_BILLING_PROVIDER=none`
 2. Start:
    - `docker compose --env-file .env -f docker-compose.minimal.yml up -d --build`
 3. Check status:
@@ -91,6 +93,7 @@ Standard mode additionally includes Nacos in Compose. Use it when you need to va
    - `MMMAIL_NACOS_ENABLED=true`
    - `NACOS_USERNAME`, `NACOS_PASSWORD`, `NACOS_AUTH_TOKEN`, `NACOS_AUTH_IDENTITY_KEY`, and `NACOS_AUTH_IDENTITY_VALUE` have replaced placeholder values
    - Other required secrets and passwords have replaced placeholder values
+   - `MMMAIL_BILLING_PROVIDER=none`, unless an external billing webhook has been integrated
 2. Start:
    - `docker compose --env-file .env up -d --build`
 3. Check status:

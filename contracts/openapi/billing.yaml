@@ -9,3 +9,48 @@ paths:
       responses:
         '200':
           description: ok
+  /api/v2/billing/license/status:
+    get:
+      summary: Read commercial license status
+      responses:
+        '200':
+          description: ok
+  /api/v2/billing/license:
+    post:
+      summary: Upload commercial license key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [licenseKey]
+              properties:
+                licenseKey:
+                  type: string
+      responses:
+        '200':
+          description: ok
+        '400':
+          description: invalid or unverifiable license
+  /api/v2/billing/license/file:
+    post:
+      summary: Upload commercial license file
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: ok
+        '400':
+          description: missing, malformed, or unverifiable license file
+        '415':
+          description: unsupported media type

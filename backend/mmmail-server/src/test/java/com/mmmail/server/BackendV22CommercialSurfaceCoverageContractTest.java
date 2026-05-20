@@ -17,6 +17,7 @@ class BackendV22CommercialSurfaceCoverageContractTest {
         assertThat(surface).contains(
                 "GET /api/v2/billing/license/status",
                 "POST /api/v2/billing/license",
+                "POST /api/v2/billing/license/file",
                 "POST /api/v2/billing/webhook",
                 "GET /api/v2/orgs/{orgId}/oidc/config",
                 "PUT /api/v2/orgs/{orgId}/oidc/config",
@@ -51,7 +52,13 @@ class BackendV22CommercialSurfaceCoverageContractTest {
         String noopProvider = read("backend/mmmail-server/src/main/java/com/mmmail/server/commercial/NoopBillingProvider.java");
         String verifier = read("backend/mmmail-server/src/main/java/com/mmmail/server/commercial/BillingWebhookVerifier.java");
 
-        assertThat(licenseController).contains("activeOrgId(request)", "V2_ENTITLEMENT_REQUIRED");
+        assertThat(licenseController).contains(
+                "activeOrgId(request)",
+                "V2_ENTITLEMENT_REQUIRED",
+                "requireManageMember",
+                "uploadLicenseFile"
+        );
+        assertThat(licenseController).doesNotContain("@RequireRole(\"ADMIN\")");
         assertThat(licenseController).doesNotContain("FeatureCode.LICENSE_MANAGEMENT");
         assertThat(webhookService).contains("verifier.verify(event, signatureHeader, webhookSecret)");
         assertThat(webhookService).contains("Configured billing provider cannot apply paid state");

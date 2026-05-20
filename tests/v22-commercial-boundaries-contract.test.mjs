@@ -59,6 +59,20 @@ test('v2.2 edition entitlement surface separates paid gates from upgrade paths a
   assert.match(surface, /No endpoint in the public repository may grant paid success/);
 });
 
+test('v2.2 license OpenAPI describes JSON and multipart upload bodies', async () => {
+  const [catalog, billing] = await Promise.all([
+    read('contracts/openapi/v21-api-catalog.yaml'),
+    read('contracts/openapi/billing.yaml')
+  ]);
+
+  assert.match(catalog, /CommercialLicenseUploadRequest/);
+  assert.match(catalog, /CommercialLicenseFileUploadRequest/);
+  assert.match(catalog, /multipart\/form-data/);
+  assert.match(catalog, /format: binary/);
+  assert.match(billing, /\/api\/v2\/billing\/license\/file/);
+  assert.match(billing, /multipart\/form-data/);
+});
+
 test('v2.2 commercial support and trademark policies avoid false SLA or endorsement', async () => {
   const [supportPolicy, trademarkPolicy] = await Promise.all([
     read('docs/commercial/support-policy.md'),

@@ -114,6 +114,7 @@ iteration_history:
   - v1.84 同步后端依赖安全基线复查：远端 rc5 validate 的 OWASP dependency-check 暴露 Boot / Tomcat / Log4j / Netty / OTel / Kotlin 等运行时依赖需要补丁线升级，后端 POM 与 `DependencyVersionGuardTest` 固定新安全下限
   - v1.85 同步 Lighthouse 测量条件复查：远端 rc6 暴露登录页 Lighthouse 在默认移动测量条件下边界抖动到 80；修复为显式使用 desktop preset，阈值仍保持 `> 80`
   - v1.86 同步登录首屏性能规范复查：远端 rc7 证明仅固定 desktop preset 仍会在 CI 抖动到 80；密码登录首屏改为原生表单控件，去除 Naive 表单组件首屏依赖，契约测试阻止回归，Lighthouse fresh build 提升到 performance=86
+  - v1.87 同步上线门禁复查：`scripts/release-gate.sh` 扩展为 22 步，直接纳入 root contracts、security gates、commercial boundaries 和 OpenAPI generated type diff guard；Helm gate 增加 existing Secret 与 chart-managed Secret/PVC/Ingress fixtures；Compose smoke 覆盖离线 license file 上传
   - v1.87 同步 dependency-check 误报治理：远端 rc8 validate 暴露 `opentelemetry-semconv@1.41.1` 被 CPE 误配到 OpenTelemetry-Go CVE；新增精确 package URL + CVE suppression，不降低 CVSS 门槛、不关闭依赖扫描
   - v1.88 同步 security report path 复查：远端 rc9 validate 证明 dependency-check 已通过但报告写入 `backend/artifacts/security`；安全脚本将相对 `MMMAIL_SECURITY_REPORT_DIR` 统一解析到仓库根绝对路径
   - v1.89 同步 rc10 远端主仓发布证据复查：远端 CI 与 Images workflow 均在 `50165923` / `v2.2.0-rc.10` 成功，主仓门禁闭环；外部 verifier 仍因 live OIDC、image digest evidence 文件、GHCR package visibility 和 private billing repo 证据缺失而失败
@@ -222,6 +223,7 @@ review_passes:
   - pass-94 外部 verifier 当前口径复查：`timeout 120s bash scripts/validate-v22-external-evidence.sh` 当时实际输出为 7 个 status markers 加 6 个 read-only evidence gaps；已发布主分支和可见 tag-push Images workflow 不再作为当时缺口，只保留 live OIDC evidence file、image digest evidence file、private billing evidence file、backend/frontend-admin GHCR package visibility 和 private billing repo access
   - pass-95 DEP-02 release notes verifier 复查：DEP-02 不能只靠 image evidence 文件自述 release notes；`scripts/validate-v22-external-evidence.sh` 当前态显式报告 v2.2 image digest release notes 不可见，完成态会用 `gh release view <tag>` 校验同 tag release body 包含 `mmmail-backend`、`mmmail-frontend-admin` 和 evidence 中的两个 immutable digest
   - pass-96 DEP-02 status table 复查：§4.2 的 DEP-02 remaining column 同步 completed evidence 文件、同 tag GitHub Release notes、GHCR package visibility 和同 Public MMMail commit 绑定要求，避免旧的“tag push 后生成 digest”简写弱化验收条件
+  - pass-97 上线门禁复查：release-gate 单独运行时已覆盖 root contracts、security gates、commercial boundaries、OpenAPI generated type diff guard、Helm fixtures、image workflow、DSR inventory、legacy freeze 和 compose image smoke，避免只依赖 CI job dependency 补足发布门禁
 ---
 
 # v2.2 开源 + 商业化筹备 spec
@@ -412,7 +414,7 @@ v2.2 的落地结论是：**只保留一个产品前端：`frontend-admin`。`fr
 - 前端拓扑审计：`docs/frontend/v22-frontend-topology-audit.md`。
 - 产品前端收敛：README、安装文档、Compose、Dockerfile、release notes 均指向 `frontend-admin`。
 - 历史文档边界：`docs/superpowers/`、旧 `docs/v21*` / `docs/v212*` spec 和旧 `docs/release/v2.0.*` release notes 中的 `frontend-v2` 命令只记录当时状态，不是当前产品入口、CI 门禁或发布流程。
-- 发布门禁收敛：`scripts/release-gate.sh` 不再无条件运行 `frontend-v2`，CI 禁止 release-gate skip，且 17 步口径包含 `sbom-license`、`helm-lint`、`image-workflow-contract`、`dsr-inventory` 和 `legacy-frontend-freeze`。
+- 发布门禁收敛：`scripts/release-gate.sh` 不再无条件运行 `frontend-v2`，CI 禁止 release-gate skip，且 22 步口径包含 root contracts、security gates、commercial boundaries、OpenAPI generated type diff guard、`sbom-license`、`helm-lint`、`image-workflow-contract`、`dsr-inventory`、`legacy-frontend-freeze` 和 compose image smoke。
 - legacy 契约迁移：selected legacy auth/workspace/public-share/settings/command contracts 已迁入 `tests/v22-legacy-frontend-contract-migration.test.mjs`；mail/pass/drive public share surface 已迁入 `frontend-admin`；旧迁移信号脚本与 CI legacy migration job 已退休。
 - legacy 前端冻结：`docs/frontend/v22-frontend-convergence-decision.md` 明确 v2.2 保留 `frontend-v2` 仅作 legacy reference，`scripts/validate-legacy-frontend-v2-freeze.sh` 进入 `validate-local` 并阻断新增或修改 `frontend-v2` 文件。
 - 迁移编号门禁：`scripts/check-migration-naming.sh` 已同时扫描 SQL / Java Flyway migration，允许历史 `V14` 缺口但阻断 v2.2 新增版本重复或不连续。
@@ -445,7 +447,6 @@ v2.2 的落地结论是：**只保留一个产品前端：`frontend-admin`。`fr
 MMMail/
   backend/                         # Spring Boot + modular Maven
   frontend-admin/                  # v2.2 唯一产品前端
-  frontend-v2/                     # v2.2 迁移期 legacy reference；发布路径移除
   contracts/
     openapi/
     billing/
@@ -525,16 +526,16 @@ mmmail-billing-gateway (private)
 |---|---|---|---|
 | GOV-01 | done | `CODE_OF_CONDUCT.md`、`GOVERNANCE.md`、`ROADMAP.md`、`MAINTAINERS.md`、`SUPPORT.md`、`AGENTS.md`、`.github/pull_request_template.md`、`.editorconfig`、`.gitattributes` 和 README 导航已进入主仓；root governance contract 固定这些文件存在、互相可发现且 AGENTS 不再引用外部 skill 仓库口径 | 后续公开边界变化必须同步这些治理入口，不允许只改实现不改支持 / 治理文档 |
 | GOV-02 | done | `DCO.md`、`.github/workflows/dco.yml`、`NOTICE`、`SECURITY.md`、`SUPPORT.md` 和 `.github/ISSUE_TEMPLATE/security-contact-request.md` 已提供 DCO、署名、Apache 2.0 attribution、GitHub private vulnerability reporting 和 fallback 私密安全联络路径；`gh api --method GET repos/IMG-LTD/MMMail/private-vulnerability-reporting` 已返回 `{"enabled":true}`；root governance contract 固定无 CLA 路线、DCO sign-off 命令和公开 issue 不披露 live 漏洞 | 后续安全披露口径变化必须同步 SECURITY / SUPPORT / governance contract |
-| FE-01 | done | `docs/frontend/v22-frontend-topology-audit.md` 明确 `frontend-admin` 是唯一产品前端，`frontend-v2` 只作为 legacy reference；README、安装文档、部署拓扑和 threat model 均使用单前端运行时口径 | v2.3 继续执行删除或归档 legacy 目录，不影响 v2.2 发布入口 |
+| FE-01 | done | `docs/frontend/v22-frontend-topology-audit.md` 明确 `frontend-admin` 是唯一产品前端，历史 `frontend-v2` 目录已从主线删除；README、安装文档、部署拓扑和 threat model 均使用单前端运行时口径 | 后续只能把历史文档中的旧引用保留为 archival evidence，不得重新创建 `frontend-v2` |
 | FE-02 | done | `frontend-admin/package.json`、README、构建脚本和 NOTICE 已收敛 MMMail metadata 与 Soybean attribution；root governance contract 固定前端品牌边界 | 保留上游 attribution，不把 Soybean metadata 暴露为 MMMail 产品名 |
 | FE-03 | done | `tests/v22-legacy-frontend-contract-migration.test.mjs` 固定 auth/workspace/public-share/settings/command legacy contract 等价覆盖；`frontend-admin/src/service/api/public-share.ts`、`frontend-admin/src/typings/api/public-share.d.ts`、`frontend-admin/src/views/share/index.vue` 承接 mail/pass/drive public share surface；旧迁移信号脚本和 CI legacy migration job 已删除 | 未迁移的 stale legacy tests 不再作为 v2.2 产品 gate；v2.3 删除或归档前不得为通过检查静默删除仍有价值的 contract |
-| FE-04 | done | README、docs/ops、release docs、Compose、Helm、Docker image workflow、release-gate 和 CI 均只发布 / 验证 `frontend-admin` 产品前端；`frontend-v2` 不进入运行时拓扑 | `frontend-v2` 目录仍在仓库内作为历史参考，靠 freeze gate 防止重新产品化 |
-| FE-05 | done | `docs/frontend/v22-frontend-convergence-decision.md` 选择 v2.2 保留 `frontend-v2` legacy reference，`scripts/validate-legacy-frontend-v2-freeze.sh` 已进入 `validate-local`，root governance contract 用临时 git repo 验证新增 legacy 文件会失败 | v2.3 仍需实际删除或外部归档 `frontend-v2` |
+| FE-04 | done | README、docs/ops、release docs、Compose、Helm、Docker image workflow、release-gate 和 CI 均只发布 / 验证 `frontend-admin` 产品前端；`frontend-v2` 不进入运行时拓扑且目录已删除 | freeze gate 继续防止 `frontend-v2` 路径被重新引入 |
+| FE-05 | done | `docs/frontend/v22-frontend-convergence-decision.md` 记录 `frontend-v2` 已从 mainline 删除，`scripts/validate-legacy-frontend-v2-freeze.sh` 已进入 `validate-local`，root governance contract 用临时 git repo 验证新增 legacy 文件会失败 | 历史 `docs/superpowers/`、旧 v2.0/v2.1 规格和旧 release notes 中的 `frontend-v2` 只作为 archival evidence |
 | COMM-01 | done | `Edition` / `EditionContext` / `FeatureCode` / `FeatureGate` / `RequiresEdition` / `RequiresFeature`、`V36__edition_init.sql`、`BackendV22EditionCoreContractTest` | 新增 Pro/Business endpoint 必须复用 registry，不允许散落字符串 |
 | COMM-02 | done | `LicenseKeyVerifier` / `LicenseClaims` / `LicenseStateRepository` / `LicenseSyncService`、`contracts/license/license-claims.schema.json`、`V37__license_init.sql`、`BackendV22LicenseVerifierContractTest`；签名篡改负例使用解码后字节翻转，避免 Base64URL 尾字符 padding 位导致误判 | 主仓仍不做 license 私钥签发；独立计费仓负责签发和支付 provider |
 | COMM-03 | done | `BillingProvider` / `NoopBillingProvider` / `BillingProviderRegistry` / `BillingWebhookController` / `SubscriptionStateMachine`、`contracts/billing/webhook-event.schema.json`、`docs/billing/webhook-signature.md`、`V38__billing_webhook_init.sql`、`BackendV22BillingWebhookContractTest` | 独立计费仓 provider adapter、真实支付、客户门户和 license 签发仍在主仓外 |
 | COMM-04 | done | `EditionContextResolver` / `JdbcEditionContextResolver`、`CommercialAuthorizationGate`、`AuthorizationAnnotationInterceptor` 已执行 `@RequiresEdition` / `@RequiresFeature`，失败写 `COMMERCIAL_ENTITLEMENT_DENIED`；`docs/commercial/edition-entitlement-surface.md` 和 `BackendV22CommercialSurfaceCoverageContractTest` 固定当前 v2.2 OIDC / audit / DSR Business API gate、license upgrade path 和 billing webhook HMAC boundary | 现有 v2.1.2 GA API 不因商业化 retroactively 收费；新增 Pro/Business API 必须同步 surface doc 和 contract |
-| COMM-05 | done | `CommercialLicenseController` / `CommercialLicenseStatusReader` / `CommercialLicenseUploadService` / `LicensePublicKeyProvider` 已提供 `/api/v2/billing/license/status` 和 `/api/v2/billing/license`；`frontend-admin` 已新增 license API client、Settings License 面板、Admin Billing 外部计费状态、Admin OIDC setup entry、EntitlementGate 后端授权详情和三语 key；`BackendV22LicenseManagementApiContractTest`、`BackendV22CommercialSurfaceCoverageContractTest`、`frontend-admin/tests/v22-commercial-entitlement-surfaces-contract.test.mjs` 与 `frontend-admin/e2e/v22-commercial-a11y.spec.ts` 已覆盖 | 真实付款仍不在主仓；OIDC token/session 主仓基线已落地，live Keycloak e2e 证据仍跟随 BUS-01 验收 |
+| COMM-05 | done | `CommercialLicenseController` / `CommercialLicenseStatusReader` / `CommercialLicenseUploadService` / `LicensePublicKeyProvider` 已提供 `/api/v2/billing/license/status`、`/api/v2/billing/license` 和 `/api/v2/billing/license/file`；`frontend-admin` 已新增 license API client、Settings License 面板、Admin Billing 外部计费状态、Admin OIDC setup entry、EntitlementGate 后端授权详情和三语 key；`BackendV22LicenseManagementApiContractTest`、`BackendV22CommercialSurfaceCoverageContractTest`、`frontend-admin/tests/v22-commercial-entitlement-surfaces-contract.test.mjs` 与 `frontend-admin/e2e/v22-commercial-a11y.spec.ts` 已覆盖 | 真实付款仍不在主仓；OIDC token/session 主仓基线已落地，live Keycloak e2e 证据仍跟随 BUS-01 验收 |
 | BILL-01 | partial done | `contracts/billing/webhook-event.schema.json`、`contracts/license/license-claims.schema.json`、`docs/billing/webhook-signature.md`、`docs/billing/private-billing-evidence-template.md`、`docs/commercial/edition-entitlement-surface.md` 和 `BackendV22BillingWebhookContractTest` 已固定主仓 webhook schema、HMAC 签名、时间窗、幂等、订阅状态、license claims 边界和独立计费仓外部证据口径 | 独立 `mmmail-billing-gateway` 仍需实现 Adapay adapter、客户门户、真实订单 / 退款 / 发票和 license signing 私钥签发，主仓不能代替真实计费仓验收 |
 | BUS-01 | partial done | `OidcSsoController` 暴露 `/api/v2/orgs/{orgId}/oidc/config`、`/api/v2/auth/oidc/login`、`/api/v2/auth/oidc/callback`；`OidcStateService` 生成 single-use `state`、`nonce` 和 PKCE `S256` challenge；`OidcTokenExchangeClient` 通过真实 token endpoint 交换 code；`OidcIdTokenValidator` 校验 signature / issuer / audience / nonce / subject / email；`OidcSessionIssuer` 接入现有 `AuthService` JWT 与 refresh session 发行路径；`V39__oidc_sso_init.sql` 增加 `org_oidc_config` / `oidc_auth_state`；`docs/commercial/oidc-sso.md` 记录 Keycloak hard acceptance 和飞书/钉钉/企业微信 callback URL 口径；`docs/commercial/oidc-live-evidence-template.md` 固定 live evidence package；`docs/security/threat-model.md` 补 OIDC attack surface；`BackendV22OidcSsoContractTest` 进入 validate-local 与 CI | live Keycloak login / callback / session / logout / token refresh e2e 仍需接真实 IdP 后补齐；本仓不做自动用户 provision |
 | BUS-02 | done | `OrgAuditExportController` 提供 `/api/v2/orgs/{orgId}/audit/events/export`，`OrgAuditQueryService` 输出 `application/x-ndjson` JSONL，`CommercialAuthorizationGate.enforceFeature(..., AUDIT_EXPORT)` 强制 Business 权益，`BackendV22AuditExportContractTest` 覆盖 JSONL 字段、cursor 和 gate，`docs/compliance/audit-export.md` 记录 SIEM 映射 | 对象存储归档和大文件异步任务仍是未来扩展，不在 v2.2 已交付范围内宣传 |
@@ -545,7 +546,7 @@ mmmail-billing-gateway (private)
 | OBS-01 | partial done | `RuntimeTraceService` 统一包装 Micrometer Observation；`RequestTracingFilter` 输出 `mmmail.http.request`；commercial JDBC repository 输出 `mmmail.db.operation`；Drive Redis limiter 输出 `mmmail.redis.operation`；billing webhook 输出 `mmmail.billing.webhook`；license sync 输出 `mmmail.license.verify`；OIDC callback 输出 `mmmail.oidc.callback`；`.env.example`、`config/backend.env.example`、Helm config 和 `application.yml` 均默认关闭并暴露 OTLP 配置；`docs/observability/opentelemetry.md`、`BackendV22OpenTelemetryContractTest`、validate-local 和 CI 固定门禁 | live Keycloak e2e 中的真实 route/error trace evidence 仍需随 BUS-01 done 前补齐 |
 | OBS-02 | done | `docs/observability/sli-slo.md`、`tests/v22-observability-docs-contract.test.mjs`；文档声明 internal target、not a public SLA、not a contractual commitment | OIDC callback failure rate 已有主仓 route/error 基线；live Keycloak e2e 证据随 BUS-01 done 前补齐 |
 | GTM-01 | done | `docs/commercial/pricing-boundaries.md`、`docs/commercial/support-policy.md`、`docs/commercial/trademark-policy.md`、`tests/v22-commercial-boundaries-contract.test.mjs`；README / SUPPORT / validate-local 已暴露入口 | 不包含真实价格、SLA、托管服务合同或商标注册结论 |
-| GATE-01 | partial done | `scripts/validate-local.sh` 和 CI 已加入 v2.2 commercial backend contracts；`BackendV22CommercialSurfaceCoverageContractTest` 已作为 commercial surface coverage gate 固定当前 v2.2 paid API / upgrade path / webhook boundary；`BackendV22AuditExportContractTest` 已作为 audit-export-smoke 进入本地和 CI commercial regression；`BackendV22DsrContractTest`、`tests/v22-dsr-inventory-contract.test.mjs` 和 `scripts/validate-dsr-inventory.mjs` 已作为 DSR gate 进入本地、CI 和 release-gate step 16；`scripts/validate-legacy-frontend-v2-freeze.sh` 已作为 release-gate step 17，CI release-gate job 使用完整历史以验证 `origin/main` 对比；`BackendV22OpenTelemetryContractTest` 已作为 OpenTelemetry runtime trace gate 进入 validate-local 和 CI；`BackendV22OidcSsoContractTest` 已作为 OIDC config/state/PKCE/callback trace/token exchange/session issuance gate 进入 validate-local 和 CI；`security-secret-scan.sh` 已收敛扫描范围；commercial a11y 已随 `frontend-admin` Playwright e2e 进入 `test:e2e`；`scripts/generate-sbom-license-report.mjs` 已生成 CycloneDX / license / SPDX 报告并进入 release-gate + CI artifact；`helm-lint` 已通过 `scripts/validate-helm-chart.sh` 进入 validate-local / release-gate / CI；`image-workflow-contract` 已进入 validate-local / release-gate | live Keycloak e2e gate 未完成 |
+| GATE-01 | partial done | `scripts/validate-local.sh`、CI 和 `scripts/release-gate.sh` 已加入 v2.2 commercial backend contracts、root contracts、security gates、commercial boundaries、OpenAPI generated type diff guard、Helm fixture validation、image workflow、DSR inventory、legacy freeze 和 compose image smoke；`BackendV22CommercialSurfaceCoverageContractTest` 已作为 commercial surface coverage gate 固定当前 v2.2 paid API / upgrade path / webhook boundary；`BackendV22AuditExportContractTest` 已作为 audit-export-smoke 进入本地和 CI commercial regression；`BackendV22DsrContractTest`、`tests/v22-dsr-inventory-contract.test.mjs` 和 `scripts/validate-dsr-inventory.mjs` 已作为 DSR gate 进入本地、CI 和 release-gate step 20；`scripts/validate-legacy-frontend-v2-freeze.sh` 已作为 release-gate step 21，CI release-gate job 使用完整历史以验证 `origin/main` 对比；`BackendV22OpenTelemetryContractTest` 已作为 OpenTelemetry runtime trace gate 进入 validate-local 和 CI；`BackendV22OidcSsoContractTest` 已作为 OIDC config/state/PKCE/callback trace/token exchange/session issuance gate 进入 validate-local 和 CI；`security-secret-scan.sh` 已收敛扫描范围；commercial a11y 已随 `frontend-admin` Playwright e2e 进入 `test:e2e`；`scripts/generate-sbom-license-report.mjs` 已生成 CycloneDX / license / SPDX 报告并进入 release-gate + CI artifact；`helm-lint` 已通过 `scripts/validate-helm-chart.sh` 进入 validate-local / release-gate / CI；`image-workflow-contract` 已进入 validate-local / release-gate | live Keycloak e2e gate 未完成 |
 
 ---
 
@@ -846,7 +847,7 @@ mmmail-billing-gateway (private)
 **目标**：安全边界在后端，而不是前端按钮隐藏。
 
 **当前落地状态（2026-05-17 / pass-32）**：
-- 已新增 `EditionContextResolver` / `JdbcEditionContextResolver`，edition 来源按订阅状态、active license 和 `org_workspace.edition` fallback 解析；订阅状态优先，非付费状态解析为 Free，不会被 active license 静默覆盖为 paid。
+- 已新增 `EditionContextResolver` / `JdbcEditionContextResolver`，edition 来源按 verified active license、subscription state 和 `org_workspace.edition` fallback 解析；已安装 license 必须先验签，subscription state 只在没有离线 license 时使用，避免本地订阅状态篡改绕过签名校验。
 - 已把 `@RequiresEdition` / `@RequiresFeature` 接入 `AuthorizationAnnotationInterceptor`；拦截器只解析注解和 active org，实际商业化授权、失败错误和审计由 `CommercialAuthorizationGate` 执行。
 - 已显式标注商业化组件生产构造器注入入口，避免 Spring 在测试构造器和生产构造器之间出现歧义。
 - Free 调 Business feature 时返回 `V2_ENTITLEMENT_REQUIRED`，message 包含 `requiredEdition`、`currentEdition`、`upgradeAction`。
@@ -889,7 +890,7 @@ mmmail-billing-gateway (private)
 - 三语 key 无硬编码文案。
 
 **当前落地状态（2026-05-17 / pass-32）**：
-- 已新增 `/api/v2/billing/license/status` 和 `/api/v2/billing/license`，上传路径必须使用 `MMMAIL_LICENSE_PUBLIC_KEY` 配置的 Ed25519 X.509 公钥验签；缺 org 或缺公钥均显式失败，不返回伪成功。
+- 已新增 `/api/v2/billing/license/status`、`/api/v2/billing/license` 和 `/api/v2/billing/license/file`，均要求 active organization OWNER/ADMIN 上下文；上传路径必须使用 `MMMAIL_LICENSE_PUBLIC_KEY` 配置的 Ed25519 X.509 公钥验签；缺 org、缺组织管理权限或缺公钥均显式失败，不返回伪成功。
 - 已新增 `frontend-admin` license API client、Settings License 面板、Admin Billing 外部计费状态展示和 EntitlementGate 后端授权详情展示。
 - 已新增 zh-cn / en-us / zh-tw 的 license、billing external status、blocked state 文案 key，并由 `frontend-admin/tests/v22-commercial-entitlement-surfaces-contract.test.mjs` 固定无 mock 支付成功文案。
 - 已新增 Admin OIDC setup entry，通过 `EntitlementGate` 按 `oidc.sso` Business 权益拦截；后端 BUS-01 主仓 token/session baseline 已落地，live Keycloak e2e 前仍不宣称 done。
@@ -976,8 +977,8 @@ mmmail-billing-gateway (private)
 - 已新增 `DsrRequestService`：将 DSR export / erasure 转成 `JobRunType.DSR_EXPORT` / `JobRunType.DSR_ERASURE`，写入 `platform_job_run`，公开状态映射为 `queued`、`running`、`completed`、`failed`。
 - 已新增 `DsrExecutionService` 和 `DsrJobHandlerConfig`：生产 runner 能注册 typed handlers；export job 按 inventory 查询 subject rows；erasure job 按 inventory 执行 `SOFT_DELETE`、`DELETE_ROWS`、`ANONYMIZE` 或显式 `RETAIN`。
 - 已新增 `docs/compliance/dsr.md` 和 `docs/compliance/data-inventory.yaml`；当前 inventory 覆盖 schema / Flyway 声明的 113 个表，声明 owner、retention、subjectRef、export 和 delete 策略。
-- 已新增 `scripts/validate-dsr-inventory.mjs`，新 Flyway/schema 表没有 inventory 条目或缺字段时失败；该 gate 已进入 `scripts/validate-local.sh`、`scripts/release-gate.sh` step 16、CI root tests 和 `tests/v22-dsr-inventory-contract.test.mjs`。
-- `scripts/release-gate.sh` step 17 执行 `scripts/validate-legacy-frontend-v2-freeze.sh`，避免只跑 release-gate 时绕过 legacy frontend freeze。
+- 已新增 `scripts/validate-dsr-inventory.mjs`，新 Flyway/schema 表没有 inventory 条目或缺字段时失败；该 gate 已进入 `scripts/validate-local.sh`、`scripts/release-gate.sh` step 20、CI root tests 和 `tests/v22-dsr-inventory-contract.test.mjs`。
+- `scripts/release-gate.sh` step 21 执行 `scripts/validate-legacy-frontend-v2-freeze.sh`，避免只跑 release-gate 时绕过 legacy frontend freeze。
 - 保留型数据（security / audit / financial / governance）不会伪装成已物理删除；inventory 必须写明 retain 原因，并对可识别字段使用 anonymize 策略。
 
 ### 5.16 DEP-01 Helm chart
@@ -1107,11 +1108,11 @@ mmmail-billing-gateway (private)
 - `BackendV22CommercialSurfaceCoverageContractTest` 已作为 commercial surface coverage gate，证明当前 v2.2 OIDC / audit / DSR Business API 有服务端 feature gate，并证明 license upgrade path 与 billing webhook 是显式例外而非 silent paid fallback。
 - 已新增 `scripts/generate-sbom-license-report.mjs`，默认输出到系统临时目录 `mmmail-supply-chain`；可用 `MMMAIL_SUPPLY_CHAIN_REPORT_DIR` 显式指定目录，避免在仓库内留下 `artifacts/`。
 - `scripts/validate-local.sh` 已新增 supply-chain 报告生成检查，并把脚本列入 required files。
-- `scripts/release-gate.sh` 已新增 step 13 `sbom-license`。
-- `scripts/validate-helm-chart.sh` 已新增 `helm lint` / `helm template` 检查，并作为 step 14 `helm-lint` 接入 release-gate。
-- `tests/v22-image-publishing-contract.test.mjs` 已作为 step 15 `image-workflow-contract` 接入 release-gate。
-- `scripts/validate-dsr-inventory.mjs` 已作为 step 16 `dsr-inventory` 接入 release-gate，并通过 `tests/v22-dsr-inventory-contract.test.mjs` 固定本地 / CI / spec wiring。
-- `scripts/validate-legacy-frontend-v2-freeze.sh` 已作为 step 17 `legacy-frontend-freeze` 接入 release-gate；CI release-gate checkout 使用 `fetch-depth: 0`，确保 `origin/main` 基准可验证。
+- `scripts/release-gate.sh` 已新增 step 2 `root-contracts`、step 3 `security-gates`、step 4 `commercial-boundaries`、step 5 `openapi-generated-types` 和 step 17 `sbom-license`。
+- `scripts/validate-helm-chart.sh` 已通过 fixture 覆盖 existing Secret、chart-managed Secret/PVC/Ingress，并作为 step 18 `helm-lint` 接入 release-gate。
+- `tests/v22-image-publishing-contract.test.mjs` 已作为 step 19 `image-workflow-contract` 接入 release-gate。
+- `scripts/validate-dsr-inventory.mjs` 已作为 step 20 `dsr-inventory` 接入 release-gate，并通过 `tests/v22-dsr-inventory-contract.test.mjs` 固定本地 / CI / spec wiring。
+- `scripts/validate-legacy-frontend-v2-freeze.sh` 已作为 step 21 `legacy-frontend-freeze` 接入 release-gate；CI release-gate checkout 使用 `fetch-depth: 0`，确保 `origin/main` 基准可验证。
 - `scripts/validate-v22-external-evidence.sh` 仍是手动外部证据 verifier，不进入默认 `validate-local`、CI 或 release-gate 绿色路径，也不通过 root governance tests 间接执行。
 - 外部 verifier 完成态会校验 OIDC backend/frontend commit、image evidence commit、private billing evidence 的 Public MMMail commit、origin release tag commit 和 `origin/main` / `origin/release/*` branch containment，防止不同代码版本的 evidence package 混用。
 - `tests/v22-repository-governance-validation-contract.test.mjs` 已新增活跃源码 500 行 allowlist 扫描；生成类型和历史超限债务显式例外，新超限活跃源码会失败；`.gitignore` 同步忽略本地 agent / validation 产物。
@@ -1284,7 +1285,7 @@ v2.2 不允许只靠“文档存在”验收。release gate 至少新增：
 | 定价页是否写具体价格 | 已选择不承诺具体价格 | `docs/commercial/pricing-boundaries.md` 只保留 pilot / contact 边界，不写公开价格、不承诺 SLA | 财税、退款、发票和真实支付闭环留给独立计费仓 |
 | GitHub private vulnerability reporting 启用时间 | 已完成 | `gh api --method GET repos/IMG-LTD/MMMail/private-vulnerability-reporting` 返回 `{"enabled":true}`；`SECURITY.md` 和 support routing 已把私密报告设为首选路径，公共 security-contact issue 只做无细节 fallback | 后续如关闭该设置，必须同步 SECURITY、完成审计和外部证据 verifier |
 | 独立计费仓库是否立即立项 | 仍在主仓外 | 主仓可以发布 OSS launch + commercial-ready adapter，不声称 payment-ready | `mmmail-billing-gateway`、Adapay、客户门户、发票/退款和 license signing 需要私有仓真实证据 |
-| FE-05 推荐方案 | 已确认 v2.2 保留 `frontend-v2` legacy reference，退出产品 gate | `frontend-admin` 是唯一产品前端；legacy freeze gate 阻断 `frontend-v2` 新增或修改文件，只允许删除或迁出历史材料 | v2.3 再执行实际删除或外部归档决策 |
+| FE-05 推荐方案 | 已确认 `frontend-v2` 从 mainline 删除，退出产品 gate | `frontend-admin` 是唯一产品前端；legacy freeze gate 阻断 `frontend-v2` 新增或修改文件 | 历史文档引用只作为 archival evidence |
 
 ---
 

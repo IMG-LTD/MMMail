@@ -69,7 +69,20 @@ paths:
   /api/v2/drive/files:
     get: {summary: List drive files, x-permission: ["drive:read"], x-entitlement: community, x-design-source: docs/MMMail/UI/云盘, x-response-model: "DriveItem[]", responses: {"200": {description: "Successful DriveItem[] response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {type: array, items: {$ref: "#/components/schemas/DriveItem"}}}}]}}}}}}
   /api/v2/drive/uploads:
-    post: {summary: Create drive upload, x-permission: ["drive:write"], x-entitlement: community, x-design-source: docs/MMMail/UI/云盘, x-response-model: "DriveItem", responses: {"200": {description: "Successful DriveItem response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/DriveItem"}}}]}}}}}}
+    post:
+      summary: Upload drive file
+      x-permission: ["drive:write"]
+      x-entitlement: community
+      x-design-source: docs/MMMail/UI/云盘
+      x-response-model: "DriveItem"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: "#/components/schemas/DriveUploadRequest"}
+      responses:
+        "200": {description: "Successful DriveItem response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/DriveItem"}}}]}}}}
+        "400": {description: "Missing, empty, or invalid drive upload", content: {application/json: {schema: {$ref: "#/components/schemas/ResultEnvelope"}}}}
   /api/v2/drive/uploads/{id}:
     get: {summary: Read drive upload, x-permission: ["drive:read"], x-entitlement: community, x-design-source: docs/MMMail/UI/云盘, x-response-model: "DriveItem", responses: {"200": {description: "Successful DriveItem response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/DriveItem"}}}]}}}}}}
   /api/v2/drive/files/{id}:
@@ -223,9 +236,36 @@ paths:
   /api/v2/billing/license/status:
     get: {summary: Read commercial license status, x-permission: ["billing:license:read"], x-entitlement: community, x-design-source: docs/MMMail/UI/Admin, x-response-model: "CommercialLicenseStatus", responses: {"200": {description: "Successful CommercialLicenseStatus response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/CommercialLicenseStatus"}}}]}}}}}}
   /api/v2/billing/license:
-    post: {summary: Upload commercial license key, x-permission: ["billing:license:write"], x-entitlement: community, x-design-source: docs/MMMail/UI/Admin, x-response-model: "CommercialLicenseStatus", responses: {"200": {description: "Successful CommercialLicenseStatus response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/CommercialLicenseStatus"}}}]}}}}}}
+    post:
+      summary: Upload commercial license key
+      x-permission: ["billing:license:write"]
+      x-entitlement: community
+      x-design-source: docs/MMMail/UI/Admin
+      x-response-model: "CommercialLicenseStatus"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CommercialLicenseUploadRequest"}
+      responses:
+        "200": {description: "Successful CommercialLicenseStatus response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/CommercialLicenseStatus"}}}]}}}}
+        "400": {description: "Invalid or unverifiable license", content: {application/json: {schema: {$ref: "#/components/schemas/ResultEnvelope"}}}}
   /api/v2/billing/license/file:
-    post: {summary: Upload commercial license file, x-permission: ["billing:license:write"], x-entitlement: community, x-design-source: docs/MMMail/UI/Admin, x-response-model: "CommercialLicenseStatus", responses: {"200": {description: "Successful CommercialLicenseStatus response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/CommercialLicenseStatus"}}}]}}}}}}
+    post:
+      summary: Upload commercial license file
+      x-permission: ["billing:license:write"]
+      x-entitlement: community
+      x-design-source: docs/MMMail/UI/Admin
+      x-response-model: "CommercialLicenseStatus"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: "#/components/schemas/CommercialLicenseFileUploadRequest"}
+      responses:
+        "200": {description: "Successful CommercialLicenseStatus response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/CommercialLicenseStatus"}}}]}}}}
+        "400": {description: "Missing, oversized, malformed, or unverifiable license file", content: {application/json: {schema: {$ref: "#/components/schemas/ResultEnvelope"}}}}
+        "415": {description: "Unsupported media type", content: {application/json: {schema: {$ref: "#/components/schemas/ResultEnvelope"}}}}
   /api/v2/billing/webhook:
     post: {summary: Receive billing provider webhook, x-permission: ["billing:webhook"], x-entitlement: community, x-design-source: docs/MMMail/UI/Admin, x-response-model: "BillingWebhookReceipt", responses: {"200": {description: "Successful BillingWebhookReceipt response", content: {application/json: {schema: {allOf: [{$ref: "#/components/schemas/ResultEnvelope"}, {type: object, properties: {data: {$ref: "#/components/schemas/BillingWebhookReceipt"}}}]}}}}}}
   /api/v2/billing/summary:
@@ -331,6 +371,8 @@ components:
     CommandCenterCommand: {type: object, additionalProperties: true}
     CommandCenterRun: {type: object, additionalProperties: true}
     CommandCenterWorkflow: {type: object, additionalProperties: true}
+    CommercialLicenseUploadRequest: {type: object, properties: {licenseKey: {type: string}}, required: [licenseKey]}
+    CommercialLicenseFileUploadRequest: {type: object, properties: {file: {type: string, format: binary}}, required: [file]}
     CommercialLicenseStatus: {type: object, additionalProperties: true}
     DeviceSession: {type: object, additionalProperties: true}
     DocsComment: {type: object, additionalProperties: true}
@@ -339,6 +381,7 @@ components:
     DocsVersion: {type: object, additionalProperties: true}
     DriveFileVersion: {type: object, additionalProperties: true}
     DriveItem: {type: object, additionalProperties: true}
+    DriveUploadRequest: {type: object, properties: {file: {type: string, format: binary}, parentId: {type: string, nullable: true}}, required: [file]}
     DriveShareLink: {type: object, additionalProperties: true}
     DriveUsage: {type: object, additionalProperties: true}
     EntitlementMatrix: {type: object, additionalProperties: true}

@@ -8,8 +8,9 @@ import com.mmmail.server.commercial.CommercialLicenseUploadService;
 import com.mmmail.server.commercial.Edition;
 import com.mmmail.server.model.dto.CommercialLicenseUploadRequest;
 import com.mmmail.server.model.vo.CommercialLicenseStatusVo;
-import com.mmmail.server.security.RequireRole;
+import com.mmmail.server.service.OrgAccessService;
 import com.mmmail.server.service.OrgProductAccessGuardService;
+import com.mmmail.server.util.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
@@ -22,19 +23,21 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequireRole("ADMIN")
 @RequestMapping("/api/v2/billing/license")
 public class CommercialLicenseController {
 
+    private final OrgAccessService orgAccessService;
     private final OrgProductAccessGuardService orgProductAccessGuardService;
     private final CommercialLicenseStatusReader statusReader;
     private final CommercialLicenseUploadService uploadService;
 
     public CommercialLicenseController(
+            OrgAccessService orgAccessService,
             OrgProductAccessGuardService orgProductAccessGuardService,
             CommercialLicenseStatusReader statusReader,
             CommercialLicenseUploadService uploadService
     ) {
+        this.orgAccessService = orgAccessService;
         this.orgProductAccessGuardService = orgProductAccessGuardService;
         this.statusReader = statusReader;
         this.uploadService = uploadService;
@@ -66,6 +69,7 @@ public class CommercialLicenseController {
         if (orgId == null) {
             throw missingOrgError();
         }
+        orgAccessService.requireManageMember(SecurityUtils.currentUserId(), orgId);
         return orgId;
     }
 

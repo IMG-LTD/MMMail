@@ -1261,7 +1261,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Create drive upload */
+    /** Upload drive file */
     post: {
       parameters: {
         query?: never;
@@ -1269,7 +1269,11 @@ export interface paths {
         path?: never;
         cookie?: never;
       };
-      requestBody?: never;
+      requestBody: {
+        content: {
+          'multipart/form-data': components['schemas']['DriveUploadRequest'];
+        };
+      };
       responses: {
         /** @description Successful DriveItem response */
         200: {
@@ -1280,6 +1284,15 @@ export interface paths {
             'application/json': components['schemas']['ResultEnvelope'] & {
               data?: components['schemas']['DriveItem'];
             };
+          };
+        };
+        /** @description Missing, empty, or invalid drive upload */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ResultEnvelope'];
           };
         };
       };
@@ -4237,7 +4250,11 @@ export interface paths {
         path?: never;
         cookie?: never;
       };
-      requestBody?: never;
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CommercialLicenseUploadRequest'];
+        };
+      };
       responses: {
         /** @description Successful CommercialLicenseStatus response */
         200: {
@@ -4248,6 +4265,15 @@ export interface paths {
             'application/json': components['schemas']['ResultEnvelope'] & {
               data?: components['schemas']['CommercialLicenseStatus'];
             };
+          };
+        };
+        /** @description Invalid or unverifiable license */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ResultEnvelope'];
           };
         };
       };
@@ -4275,7 +4301,11 @@ export interface paths {
         path?: never;
         cookie?: never;
       };
-      requestBody?: never;
+      requestBody: {
+        content: {
+          'multipart/form-data': components['schemas']['CommercialLicenseFileUploadRequest'];
+        };
+      };
       responses: {
         /** @description Successful CommercialLicenseStatus response */
         200: {
@@ -4286,6 +4316,24 @@ export interface paths {
             'application/json': components['schemas']['ResultEnvelope'] & {
               data?: components['schemas']['CommercialLicenseStatus'];
             };
+          };
+        };
+        /** @description Missing, oversized, malformed, or unverifiable license file */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ResultEnvelope'];
+          };
+        };
+        /** @description Unsupported media type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ResultEnvelope'];
           };
         };
       };
@@ -5690,6 +5738,13 @@ export interface components {
     CommandCenterWorkflow: {
       [key: string]: unknown;
     };
+    CommercialLicenseUploadRequest: {
+      licenseKey: string;
+    };
+    CommercialLicenseFileUploadRequest: {
+      /** Format: binary */
+      file: string;
+    };
     CommercialLicenseStatus: {
       [key: string]: unknown;
     };
@@ -5713,6 +5768,11 @@ export interface components {
     };
     DriveItem: {
       [key: string]: unknown;
+    };
+    DriveUploadRequest: {
+      /** Format: binary */
+      file: string;
+      parentId?: string | null;
     };
     DriveShareLink: {
       [key: string]: unknown;

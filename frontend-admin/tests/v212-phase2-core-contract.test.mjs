@@ -90,7 +90,11 @@ test('v2.1.2 phase 2 calendar page supports event listing, create drawer, availa
 });
 
 test('v2.1.2 phase 2 drive page supports file list, upload, folders, storage, share, and delete', async () => {
-  const drivePage = await read('src/views/drive/index.vue');
+  const [drivePage, driveApi, driveTypes] = await Promise.all([
+    read('src/views/drive/index.vue'),
+    read('src/service/api/drive.ts'),
+    read('src/typings/api/drive.d.ts')
+  ]);
 
   for (const marker of [
     'listDriveItems',
@@ -108,6 +112,10 @@ test('v2.1.2 phase 2 drive page supports file list, upload, folders, storage, sh
   assert.match(drivePage, /NTree/);
   assert.match(drivePage, /NProgress/);
   assert.match(drivePage, /onMounted/);
+  assert.match(driveApi, /FormData/);
+  assert.match(driveApi, /formData\.append\('file', data\.file\)/);
+  assert.match(driveTypes, /file: File/);
+  assert.doesNotMatch(drivePage, /fileName: file\.name[\s\S]*sizeBytes: file\.size/);
   assert.doesNotMatch(drivePage, /NEmpty/);
 });
 
