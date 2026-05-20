@@ -11,4 +11,40 @@
         <cve>CVE-2026-39882</cve>
         <cve>CVE-2026-39883</cve>
     </suppress>
+    <suppress>
+        <notes><![CDATA[
+        False positive for Java artifact io.micrometer:micrometer-registry-prometheus@1.15.11.
+        CVE-2026-42154 targets the Prometheus server remote read endpoint /api/v1/read,
+        patched in Prometheus server 3.5.3 and 3.11.3. The MMMail backend does not ship
+        the Prometheus server; this Maven artifact only provides application metrics export.
+        Keep the suppression narrow to the exact Maven package URL and CVE so unrelated
+        Prometheus Java client findings still fail CI.
+        ]]></notes>
+        <packageUrl>pkg:maven/io.micrometer/micrometer-registry-prometheus@1.15.11</packageUrl>
+        <cve>CVE-2026-42154</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+        False positive for Java artifact io.prometheus:prometheus-metrics-core@1.3.10.
+        CVE-2026-42154 targets the Prometheus server remote read endpoint /api/v1/read,
+        patched in Prometheus server 3.5.3 and 3.11.3. The MMMail backend does not ship
+        the Prometheus server; this Maven artifact only provides application metrics export.
+        Keep the suppression narrow to the exact Maven package URL and CVE so unrelated
+        Prometheus Java client findings still fail CI.
+        ]]></notes>
+        <packageUrl>pkg:maven/io.prometheus/prometheus-metrics-core@1.3.10</packageUrl>
+        <cve>CVE-2026-42154</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+        False positive for Java artifact io.netty:netty-transport@4.1.133.Final.
+        CVE-2026-42582 targets the Netty HTTP/3 codec package io.netty:netty-codec-http3
+        QPACK decoder and is patched in 4.2.13.Final. MMMail does not include
+        io.netty:netty-codec-http3; the scanner matched the broader Netty CPE to
+        netty-transport. Keep the suppression narrow to the exact Maven package URL
+        and CVE so unrelated Netty findings still fail CI.
+        ]]></notes>
+        <packageUrl>pkg:maven/io.netty/netty-transport@4.1.133.Final</packageUrl>
+        <cve>CVE-2026-42582</cve>
+    </suppress>
 </suppressions>

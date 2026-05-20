@@ -131,6 +131,18 @@ test('backend dependency scan keeps OpenTelemetry false-positive suppression exp
   assert.match(suppressions, /go\.opentelemetry\.io\/otel\/sdk/);
 });
 
+test('backend dependency scan keeps Prometheus and Netty false-positive suppressions explicit', async () => {
+  const suppressions = await read('config/dependency-check-suppressions.xml');
+
+  assert.match(suppressions, /pkg:maven\/io\.micrometer\/micrometer-registry-prometheus@1\.15\.11/);
+  assert.match(suppressions, /pkg:maven\/io\.prometheus\/prometheus-metrics-core@1\.3\.10/);
+  assert.match(suppressions, /CVE-2026-42154/);
+  assert.match(suppressions, /Prometheus server remote read endpoint/);
+  assert.match(suppressions, /pkg:maven\/io\.netty\/netty-transport@4\.1\.133\.Final/);
+  assert.match(suppressions, /CVE-2026-42582/);
+  assert.match(suppressions, /io\.netty:netty-codec-http3/);
+});
+
 test('frontend API type generation formats generated output before CI diff guard', async () => {
   const [packageJson, script] = await Promise.all([
     read('frontend-admin/package.json').then(JSON.parse),
