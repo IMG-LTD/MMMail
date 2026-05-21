@@ -54,6 +54,7 @@ public class AuthService {
     private final OrgAccessService orgAccessService;
     private final OrgProductAccessService orgProductAccessService;
     private final OrgService orgService;
+    private final AdminBootstrapService adminBootstrapService;
     private final long refreshExpireHours;
 
     public AuthService(
@@ -70,6 +71,7 @@ public class AuthService {
             OrgAccessService orgAccessService,
             OrgProductAccessService orgProductAccessService,
             OrgService orgService,
+            AdminBootstrapService adminBootstrapService,
             @Value("${mmmail.refresh-token-expire-hours:168}") long refreshExpireHours
     ) {
         this.userAccountMapper = userAccountMapper;
@@ -85,11 +87,12 @@ public class AuthService {
         this.orgAccessService = orgAccessService;
         this.orgProductAccessService = orgProductAccessService;
         this.orgService = orgService;
+        this.adminBootstrapService = adminBootstrapService;
         this.refreshExpireHours = refreshExpireHours;
     }
 
     @Transactional
-    public AuthResponse register(RegisterRequest request, String ipAddress) {
+    public AuthResponse register(RegisterRequest request, String ipAddress, String bootstrapToken) {
         UserAccount exists = userAccountMapper.selectOne(
                 new LambdaQueryWrapper<UserAccount>().eq(UserAccount::getEmail, request.email())
         );
@@ -101,7 +104,7 @@ public class AuthService {
         user.setEmail(request.email());
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setDisplayName(request.displayName());
-        user.setRole(registrationRole());
+        user.setRole(registrationRole(bootstrapToken));
         user.setStatus(1);
         user.setTokenVersion(1);
         user.setCreatedAt(LocalDateTime.now());
@@ -114,10 +117,8 @@ public class AuthService {
         return buildAuthResponse(user);
     }
 
-    private String registrationRole() {
-        Long activeUsers = userAccountMapper.selectCount(new LambdaQueryWrapper<UserAccount>()
-                .eq(UserAccount::getDeleted, 0));
-        return activeUsers == null || activeUsers == 0 ? ROLE_ADMIN : ROLE_USER;
+    private String registrationRole(String bootstrapToken) {
+        return adminBootstrapService.shouldCreateFirstAdmin(bootstrapToken) ? ROLE_ADMIN : ROLE_USER;
     }
 
     @Transactional

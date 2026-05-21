@@ -293,7 +293,8 @@ test('v2.2 completion audit maps the objective to concrete evidence and external
   assert.match(audit, /GitHub private vulnerability reporting/);
   assert.match(audit, /live Keycloak login, callback, MMMail session, logout, and token refresh e2e evidence/);
   assert.match(audit, /GATE-01 requires the live Keycloak e2e gate evidence/);
-  assert.match(audit, /successful tag-baseline Images workflows through `v2\.2\.0-rc\.13`[\s\S]*completed image digest evidence/);
+  assert.match(audit, /successful tag-baseline Images workflows through `v2\.2\.0-rc\.13`[\s\S]*scoped `v2\.2\.0-public` image digest evidence/);
+  assert.match(audit, /current acceptance HEAD still requires same-commit image digest evidence/);
   assert.match(audit, /independent billing repository/);
   assert.match(audit, /Generated type and diff hygiene/);
   assert.match(audit, /`gen:api` runs `openapi-typescript` and then `oxfmt`/);
@@ -424,6 +425,8 @@ test('v2.2 completion audit maps the objective to concrete evidence and external
     /release tag named by the image digest evidence must be visible on `origin`/,
     /origin\/main` or `origin\/release\/\*`/,
     /live OIDC evidence file is not provided/,
+    /current HEAD matching image digest evidence is not provided/,
+    /`docs\/release\/image-digest-evidence\.md` and `v2\.2\.0-public` release notes are visible/,
     /visible rc10 through rc13 `MMMail Images` successes and the `v2\.2\.0-public` release are scoped public baseline evidence only/,
     /final full-GA image digest acceptance must come from a tag, GitHub Release notes, and workflow tied to the same Public MMMail commit/,
     /backend GHCR package versions are not visible/,
@@ -483,7 +486,7 @@ test('v2.2 external evidence verifier remains manual-only in default governance 
     /external evidence checklist is still pending/, /BUS-01 live Keycloak SSO remains partial/,
     /DEP-02 image digest evidence remains partial/, /OBS-01 live OIDC trace evidence remains partial/,
     /GATE-01 live Keycloak e2e gate remains partial/, /private billing repository and real payment evidence remain external/,
-    /live OIDC evidence file is not provided/, /image digest evidence file is not provided/,
+    /live OIDC evidence file is not provided/, /current HEAD matching image digest evidence is not provided/,
     /private billing evidence file is not provided/, /current v2\.2 implementation is not published to a remote commit\/tag/,
     /successful tag-triggered MMMail Images workflow run is not visible/, /backend GHCR package versions are not visible/,
     /frontend-admin GHCR package versions are not visible/, /private billing repository is not accessible/

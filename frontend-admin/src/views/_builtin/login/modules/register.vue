@@ -18,13 +18,15 @@ interface FormModel {
   email: string;
   password: string;
   confirmPassword: string;
+  bootstrapToken: string;
 }
 
 const model: FormModel = reactive({
   displayName: '',
   email: '',
   password: '',
-  confirmPassword: ''
+  confirmPassword: '',
+  bootstrapToken: ''
 });
 
 const rules = computed<Record<keyof FormModel, App.Global.FormRule[]>>(() => {
@@ -34,13 +36,14 @@ const rules = computed<Record<keyof FormModel, App.Global.FormRule[]>>(() => {
     displayName: formRules.userName,
     email: formRules.email,
     password: formRules.pwd,
-    confirmPassword: createConfirmPwdRule(model.password)
+    confirmPassword: createConfirmPwdRule(model.password),
+    bootstrapToken: []
   };
 });
 
 async function handleSubmit() {
   await validate();
-  const { data, error } = await fetchRegister(model.displayName, model.email, model.password);
+  const { data, error } = await fetchRegister(model.displayName, model.email, model.password, model.bootstrapToken);
 
   if (!error) {
     await authStore.applyAuthPayload(data);
@@ -81,6 +84,15 @@ async function handleSubmit() {
         type="password"
         show-password-on="click"
         :placeholder="$t('page.login.common.confirmPasswordPlaceholder')"
+      />
+    </NFormItem>
+    <NFormItem path="bootstrapToken">
+      <NInput
+        v-model:value="model.bootstrapToken"
+        :aria-label="$t('page.login.common.bootstrapTokenPlaceholder')"
+        type="password"
+        show-password-on="click"
+        :placeholder="$t('page.login.common.bootstrapTokenPlaceholder')"
       />
     </NFormItem>
     <NSpace vertical :size="18" class="w-full">

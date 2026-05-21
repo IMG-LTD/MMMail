@@ -88,10 +88,10 @@ The verifier must currently report these incomplete markers:
 It also reports current read-only evidence gaps that can be evaluated before the status markers are removed:
 
 - `live OIDC evidence file is not provided`
-- `image digest evidence file is not provided`
+- `current HEAD matching image digest evidence is not provided`
 - `private billing evidence file is not provided`
 - `backend GHCR package versions are not visible`
 - `frontend-admin GHCR package versions are not visible`
 - `private billing repository is not accessible`
 
-`v2.2.0-public` release notes are now visible, but the verifier still retains publication precondition, release-note, and workflow visibility checks for regressions. If the GHCR rows fail with HTTP 403 or GitHub's `read:packages` message, the missing item remains visible until package metadata can be read with an appropriately scoped token. The visible rc10 through rc13 `MMMail Images` successes and the `v2.2.0-public` release are scoped public baseline evidence only; final full-GA image digest acceptance must come from a tag, GitHub Release notes, and workflow tied to the same Public MMMail commit as the other completed evidence packages.
+`docs/release/image-digest-evidence.md` and `v2.2.0-public` release notes are visible, but they bind the scoped public baseline commit `f3446b755da53739159af75df4db551b8115939a`, not the current acceptance HEAD. The verifier still retains publication precondition, release-note, and workflow visibility checks for regressions. If the GHCR rows fail with HTTP 403 or GitHub's `read:packages` message, the missing item remains visible until package metadata can be read with an appropriately scoped token. The visible rc10 through rc13 `MMMail Images` successes and the `v2.2.0-public` release are scoped public baseline evidence only; final full-GA image digest acceptance must come from a tag, GitHub Release notes, and workflow tied to the same Public MMMail commit as the other completed evidence packages.

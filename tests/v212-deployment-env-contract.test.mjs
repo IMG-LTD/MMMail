@@ -33,6 +33,7 @@ const deploymentEnvVars = [
   "MMMAIL_WEB_PUSH_VAPID_PRIVATE_KEY",
   "MMMAIL_BILLING_WEBHOOK_SECRET",
   "MMMAIL_LICENSE_PUBLIC_KEY",
+  "MMMAIL_BOOTSTRAP_ADMIN_TOKEN",
   "MMMAIL_FEATURE_FLAGS_WATCH_INTERVAL_MS",
 ];
 
@@ -109,7 +110,7 @@ test("v2.1.2 compose files pass production runtime knobs through to backend", as
 });
 
 test("v2.1.2 fresh deploys do not create known default credentials", async () => {
-  const [migration, quickstartOrgSeed, authService, installZh, installEn] = await Promise.all([
+  const [migration, quickstartOrgSeed, authService, installZh, installEn, applicationConfig, testSchema] = await Promise.all([
     readText("backend/mmmail-server/src/main/java/db/migration/V2__baseline_seed_data.java"),
     readText(
       "backend/mmmail-server/src/main/resources/db/migration/V41__quickstart_org_access_seed.sql",
@@ -117,6 +118,8 @@ test("v2.1.2 fresh deploys do not create known default credentials", async () =>
     readText("backend/mmmail-server/src/main/java/com/mmmail/server/service/AuthService.java"),
     readText("docs/ops/install.md"),
     readText("docs/ops/install.en.md"),
+    readText("backend/mmmail-server/src/main/resources/application.yml"),
+    readText("backend/mmmail-server/src/main/resources/schema.sql"),
   ]);
 
   assert.match(migration, /MMMAIL_BASELINE_SEED_DATA_ENABLED/);
@@ -128,8 +131,23 @@ test("v2.1.2 fresh deploys do not create known default credentials", async () =>
   );
   assert.match(quickstartOrgSeed, /where exists \(/);
   assert.match(quickstartOrgSeed, /email = 'admin@mmmail\.local'/);
+  assert.match(authService, /adminBootstrapService\.shouldCreateFirstAdmin\(bootstrapToken\)/);
   assert.match(authService, /registrationRole/);
-  assert.match(authService, /activeUsers == null \|\| activeUsers == 0 \? "ADMIN" : "USER"/);
+  assert.match(authService, /\? ROLE_ADMIN : ROLE_USER/);
+  assert.match(
+    await readText("backend/mmmail-server/src/main/java/com/mmmail/server/service/AdminBootstrapService.java"),
+    /select lock_name from app_bootstrap_lock where lock_name = \? for update/,
+  );
+  assert.match(
+    await readText("backend/mmmail-server/src/main/resources/db/migration/V42__admin_bootstrap_lock.sql"),
+    /create table if not exists app_bootstrap_lock/,
+  );
+  assert.match(applicationConfig, /admin-token: \$\{MMMAIL_BOOTSTRAP_ADMIN_TOKEN:/);
+  assert.match(testSchema, /create table if not exists app_bootstrap_lock/);
+  assert.match(
+    await readText("backend/mmmail-server/src/main/java/com/mmmail/server/controller/AuthControllerSupport.java"),
+    /X-MMMail-Bootstrap-Token/,
+  );
   assert.doesNotMatch(installZh, /admin@mmmail\.local/);
   assert.doesNotMatch(installEn, /admin@mmmail\.local/);
 });
@@ -151,6 +169,7 @@ test("v2.1.2 prod runtime rejects placeholder secrets and does not append localh
   assert.match(startup, /FORBIDDEN_PREFIXES = List\.of\("replace-with-"\)/);
   assert.match(startup, /mmmail\.billing\.webhook\.secret/);
   assert.match(startup, /mmmail\.license\.public-key/);
+  assert.match(startup, /mmmail\.bootstrap\.admin-token/);
   for (const source of [security, notifications, collab]) {
     assert.match(source, /Environment/);
     assert.match(source, /if \(!isProdProfile\(\)\)/);
@@ -181,12 +200,15 @@ test("v2.1.2 compose image smoke is wired into release validation", async () => 
   assert.match(script, /\/api\/v2\/billing\/license\/status/);
   assert.match(script, /\/api\/v2\/billing\/license\/file/);
   assert.match(script, /MMMAIL_LICENSE_PUBLIC_KEY/);
+  assert.match(script, /X-MMMail-Bootstrap-Token/);
+  assert.match(script, /MMMAIL_BOOTSTRAP_ADMIN_TOKEN/);
   assert.match(script, /org id must be unsigned decimal digits/);
   assert.match(script, /`"orgId":\$\{orgIdText\}`/);
   assert.doesNotMatch(script, /Number\(orgIdText\)/);
   assert.match(validateLocal, /smoke-docker-compose\.sh/);
   assert.match(releaseGate, /compose-image-smoke/);
-  assert.match(workflow, /Run compose image smoke/);
+  assert.match(workflow, /Run minimal compose image smoke/);
+  assert.match(workflow, /Run standard compose image smoke/);
 });
 
 test("deployment runbook documents current public baseline and runtime env groups", async () => {

@@ -196,6 +196,7 @@ function Check-EnvForMode {
   Require-EnvValue $EnvMap 'SPRING_DATASOURCE_PASSWORD'
   Require-EnvValue $EnvMap 'SPRING_REDIS_PASSWORD'
   Require-EnvValue $EnvMap 'MYSQL_ROOT_PASSWORD'
+  Require-EnvValue $EnvMap 'MMMAIL_BOOTSTRAP_ADMIN_TOKEN'
 
   if ($EnvMap.ContainsKey('SPRING_SQL_INIT_MODE') -and $EnvMap['SPRING_SQL_INIT_MODE'] -ne 'never') {
     throw 'SPRING_SQL_INIT_MODE must be never because Flyway owns schema migrations'

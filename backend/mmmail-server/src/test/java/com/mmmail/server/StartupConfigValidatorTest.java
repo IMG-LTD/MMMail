@@ -46,12 +46,14 @@ class StartupConfigValidatorTest {
         StartupConfigValidator validator = newValidator(false, "", "", true);
         setField(validator, "billingWebhookSecret", "replace-with-32-plus-char-random-secret");
         setField(validator, "licensePublicKey", "replace-with-ed25519-x509-public-key");
+        setField(validator, "bootstrapAdminToken", "replace-with-32-plus-char-random-secret");
         setField(validator, "oidcClientSecret", "replace-with-oidc-client-secret");
 
         assertThatThrownBy(validator::validate)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("mmmail.billing.webhook.secret")
                 .hasMessageContaining("mmmail.license.public-key")
+                .hasMessageContaining("mmmail.bootstrap.admin-token")
                 .hasMessageContaining("mmmail.oidc.client-secret");
     }
 
@@ -69,6 +71,7 @@ class StartupConfigValidatorTest {
         setField(validator, "jwtSecretFile", "");
         setField(validator, "billingWebhookSecret", "");
         setField(validator, "licensePublicKey", "");
+        setField(validator, "bootstrapAdminToken", "");
         setField(validator, "oidcClientSecret", "");
         setField(validator, "corsAllowedOrigins", "http://127.0.0.1:3001");
         setField(validator, "datasourceUrl", "jdbc:mysql://127.0.0.1:3306/mmmail");

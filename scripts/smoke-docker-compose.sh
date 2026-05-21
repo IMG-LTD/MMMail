@@ -24,6 +24,7 @@ TEMP_ENV=""
 LICENSE_SIGNING_KEY_FILE=""
 LICENSE_UPLOAD_FILE=""
 SMOKE_LICENSE_PUBLIC_KEY=""
+SMOKE_BOOTSTRAP_ADMIN_TOKEN="${MMMAIL_SMOKE_BOOTSTRAP_ADMIN_TOKEN:-smoke-bootstrap-token-32-bytes-aa}"
 
 export MMMAIL_MYSQL_CONTAINER_NAME="$MYSQL_CONTAINER_NAME"
 export MMMAIL_REDIS_CONTAINER_NAME="$REDIS_CONTAINER_NAME"
@@ -84,6 +85,7 @@ NODE
 
 create_smoke_license_keypair
 export MMMAIL_LICENSE_PUBLIC_KEY="$SMOKE_LICENSE_PUBLIC_KEY"
+export MMMAIL_BOOTSTRAP_ADMIN_TOKEN="$SMOKE_BOOTSTRAP_ADMIN_TOKEN"
 
 if [[ -z "$active_env" ]]; then
   TEMP_ENV="$(mktemp)"
@@ -105,6 +107,7 @@ if [[ -z "$active_env" ]]; then
     -e "s|MMMAIL_CORS_ALLOWED_ORIGINS=.*|MMMAIL_CORS_ALLOWED_ORIGINS=http://localhost:$FRONTEND_PORT,http://127.0.0.1:$FRONTEND_PORT|g" \
     -e "s|MMMAIL_BILLING_PROVIDER=.*|MMMAIL_BILLING_PROVIDER=none|g" \
     -e "s|MMMAIL_LICENSE_PUBLIC_KEY=.*|MMMAIL_LICENSE_PUBLIC_KEY=$SMOKE_LICENSE_PUBLIC_KEY|g" \
+    -e "s|MMMAIL_BOOTSTRAP_ADMIN_TOKEN=.*|MMMAIL_BOOTSTRAP_ADMIN_TOKEN=$SMOKE_BOOTSTRAP_ADMIN_TOKEN|g" \
     "$active_env"
 fi
 
@@ -179,6 +182,7 @@ console.log(JSON.stringify({ email, [key]: value, displayName: "Smoke User" }));
 ' "$email" "password" "Password_123")"
   response="$(curl -fsS \
     -H 'content-type: application/json' \
+    -H "X-MMMail-Bootstrap-Token: $SMOKE_BOOTSTRAP_ADMIN_TOKEN" \
     -d "$payload" \
     "http://127.0.0.1:$BACKEND_PORT/api/v2/auth/register")"
   node -e "

@@ -7,7 +7,7 @@
 ### GA
 - `Auth / Session / MFA`
 - `Mail / Calendar / Drive / Suite Shell`
-- `Business / Organizations`
+- `Organizations / Business shell`
 - `Settings / Security / System Health`
 - 默认自托管部署、升级、备份恢复与数据库迁移链路
 - `Mail / Drive / Pass` 已发布的 public-share 访问路径
@@ -37,7 +37,7 @@
 ## Free 与 Hosted / Commercial 边界
 ### Free
 - 当前仓库中的自托管运行、升级、备份恢复、验证脚本与文档
-- `Mail → Calendar → Drive → Pass` 主线协作链路
+- `Mail → Calendar → Drive` 主线协作链路；`Pass` 默认可见但仍按 Beta 维护
 - 组织、治理、安全、设置与公开边界页面
 
 ### Hosted / Commercial

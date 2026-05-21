@@ -20,6 +20,8 @@ import java.util.List;
 
 class AuthControllerSupport {
 
+    private static final String BOOTSTRAP_TOKEN_HEADER = "X-MMMail-Bootstrap-Token";
+
     private final AuthService authService;
     private final AuthCookieService authCookieService;
     private final String cookiePath;
@@ -35,7 +37,11 @@ class AuthControllerSupport {
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse
     ) {
-        AuthResponse response = authService.register(request, httpRequest.getRemoteAddr());
+        AuthResponse response = authService.register(
+                request,
+                httpRequest.getRemoteAddr(),
+                httpRequest.getHeader(BOOTSTRAP_TOKEN_HEADER)
+        );
         authCookieService.attachAuthCookies(httpResponse, response.refreshToken(), cookiePath);
         return Result.success(response);
     }

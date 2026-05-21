@@ -25,7 +25,8 @@ kubectl create secret generic mmmail-runtime \
   --from-literal=SPRING_REDIS_PASSWORD='replace-with-redis-password' \
   --from-literal=MMMAIL_JWT_SECRET='replace-with-32-plus-char-random-secret' \
   --from-literal=MMMAIL_BILLING_WEBHOOK_SECRET='replace-with-32-plus-char-random-secret' \
-  --from-literal=MMMAIL_LICENSE_PUBLIC_KEY='replace-with-ed25519-x509-public-key'
+  --from-literal=MMMAIL_LICENSE_PUBLIC_KEY='replace-with-ed25519-x509-public-key' \
+  --from-literal=MMMAIL_BOOTSTRAP_ADMIN_TOKEN='replace-with-32-plus-char-random-secret'
 ```
 
 OIDC client secrets use the same Secret when Business SSO is enabled:
@@ -102,6 +103,7 @@ helm upgrade --install mmmail helm/mmmail \
 The chart exposes values for:
 
 - license public key injection through `MMMAIL_LICENSE_PUBLIC_KEY`
+- first-admin bootstrap through `MMMAIL_BOOTSTRAP_ADMIN_TOKEN`
 - billing provider and webhook secret injection
 - OIDC issuer, client id, and client secret injection
 - audit export enablement and retention days

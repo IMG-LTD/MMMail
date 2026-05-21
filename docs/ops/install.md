@@ -36,6 +36,7 @@
    - `SPRING_DATASOURCE_PASSWORD`
    - `SPRING_REDIS_PASSWORD`
    - `MYSQL_ROOT_PASSWORD`
+   - `MMMAIL_BOOTSTRAP_ADMIN_TOKEN`，用于新库首个管理员注册；使用 32 位以上随机值
    - 保持 `MMMAIL_BILLING_PROVIDER=none`，除非你明确接入外部计费 webhook；上传离线 license 文件前配置 `MMMAIL_LICENSE_PUBLIC_KEY`
 3. 标准模式还需要替换：
    - `NACOS_USERNAME`
@@ -51,7 +52,8 @@ Helm 路径见 `docs/ops/helm.md`。该路径不部署 MySQL / Redis，不发布
 - `MMMAIL_LICENSE_PUBLIC_KEY` 不是 Free 基础启动必填项；未配置时系统可以以 Free 形态运行。
 - 只有上传离线 license 或解析已安装 license 时才需要 `MMMAIL_LICENSE_PUBLIC_KEY`。
 - license 签发私钥不属于自托管运行配置，不应写入 `.env`、Compose、Helm values 或镜像。
-- 授权文件上传入口见设置页 License 面板，也可由管理员调用 `POST /api/v2/billing/license/file`。
+- 新库首个管理员注册时必须提供 `MMMAIL_BOOTSTRAP_ADMIN_TOKEN`；注册成功后系统会自动创建首个 owner 组织。
+- 授权文件上传入口见设置页 License 面板，也可由管理员调用 `POST /api/v2/billing/license/file`；首个 owner 组织会作为上传授权文件的组织上下文。
 
 ## 2. 一键安装
 一键安装脚本会检查环境文件、验证必填变量，并调用对应的 Docker Compose 文件。
@@ -88,7 +90,7 @@ Windows PowerShell：
    - `docker compose -f docker-compose.minimal.yml logs -f frontend`
 5. 本地登录验证：
    - 打开 `http://127.0.0.1:3001`
-   - 使用注册页创建首个账号；新库中的首个注册账号会成为管理员。
+   - 使用注册页创建首个账号，并输入 `.env` 中的 `MMMAIL_BOOTSTRAP_ADMIN_TOKEN`；新库中的首个注册账号会成为管理员并自动拥有首个组织。
    - Fresh install 不再创建公开已知的默认账号；如需演示数据，必须显式启用本地 dev seed。
 6. 停止：
    - `docker compose -f docker-compose.minimal.yml down`

@@ -57,6 +57,12 @@ spec:
                   name: {{ include "mmmail.secretName" . }}
                   key: {{ .Values.secrets.secretKeys.licensePublicKey }}
                   optional: true
+            - name: MMMAIL_BOOTSTRAP_ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "mmmail.secretName" . }}
+                  key: {{ .Values.secrets.secretKeys.bootstrapAdminToken }}
+                  optional: true
             - name: MMMAIL_OIDC_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:

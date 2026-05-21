@@ -56,6 +56,7 @@ test("v2.2 Helm values cover commercial and enterprise self-hosting knobs", asyn
   assert.doesNotMatch(values, /replace-with-/);
   assert.doesNotMatch(values, /MMMAIL_BILLING_WEBHOOK_SECRET:\s*['"][^'"]+/);
   assert.doesNotMatch(values, /MMMAIL_LICENSE_PUBLIC_KEY:\s*['"][^'"]+/);
+  assert.doesNotMatch(values, /MMMAIL_BOOTSTRAP_ADMIN_TOKEN:\s*['"][^'"]+/);
   assert.match(values, /springProfilesActive:\s*prod/);
   assert.match(values, /webSocket:/);
   assert.match(values, /\/ws\/notifications/);
@@ -76,6 +77,7 @@ test("v2.2 Helm templates publish backend and frontend-admin only", async () => 
 
   assert.match(templates, /MMMAIL_BILLING_PROVIDER/);
   assert.match(templates, /MMMAIL_LICENSE_PUBLIC_KEY/);
+  assert.match(templates, /MMMAIL_BOOTSTRAP_ADMIN_TOKEN/);
   assert.match(templates, /MMMAIL_OIDC_ENABLED/);
   assert.match(templates, /MMMAIL_AUDIT_EXPORT_ENABLED/);
   assert.match(templates, /OTEL_EXPORTER_OTLP_ENDPOINT/);

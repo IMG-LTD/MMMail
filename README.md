@@ -12,7 +12,7 @@ MMMail Free is a privacy-first, self-host-friendly collaboration suite built aro
 - `frontend-admin` 是当前唯一产品前端；历史 `frontend-v2` 目录已退场，旧文档中的引用仅作归档证据
 
 ## 当前已交付 | What ships today
-- `Mail → Calendar → Drive → Pass` 主线协作链路
+- `Mail → Calendar → Drive` 主线协作链路；`Pass` 为默认可见 `Beta`
 - `Suite / Business / Organizations / Security / Settings` 治理入口
 - `Mail / Drive / Pass` public-share 访问路径
 - Flyway 驱动的数据库升级、备份恢复与回滚脚本

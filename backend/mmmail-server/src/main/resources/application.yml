@@ -95,6 +95,8 @@ mmmail:
     watch-interval-ms: ${MMMAIL_FEATURE_FLAGS_WATCH_INTERVAL_MS:5000}
   jwt-secret: ${MMMAIL_JWT_SECRET:}
   jwt-secret-file: ${MMMAIL_JWT_SECRET_FILE:}
+  bootstrap:
+    admin-token: ${MMMAIL_BOOTSTRAP_ADMIN_TOKEN:}
   cors-allowed-origins: ${MMMAIL_CORS_ALLOWED_ORIGINS}
   jwt-expire-minutes: ${MMMAIL_JWT_EXPIRE_MINUTES:15}
   refresh-token-expire-hours: ${MMMAIL_REFRESH_TOKEN_EXPIRE_HOURS:168}

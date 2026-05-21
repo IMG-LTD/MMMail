@@ -252,7 +252,7 @@ review_passes:
 | 支付通道 | Adapay（汇付天下）沙箱/生产 | 独立仓库承载；主仓零接触商户证书/私钥/进件 |
 | 主仓许可 | Apache 2.0 主线保持 | 支付私钥、商户证书、签发私钥不进入主仓和公开镜像 |
 | OSS 信任线 | v2.1.2 GA 能力永远保留在 Free | Pro/Business 只承载 v2.2 后新增的商业和企业准入能力 |
-| 前端拓扑 | `frontend-admin` 成为唯一产品前端 | `frontend-v2` 只作为短期迁移参考和历史契约来源，v2.2 内退出发布入口 |
+| 前端拓扑 | `frontend-admin` 成为唯一产品前端 | `frontend-v2` 已从主线删除，只保留冻结门禁防止重新引入 |
 
 ### 0.2 P0 投入概览
 
@@ -1208,7 +1208,7 @@ mmmail-billing-gateway (private)
 
 ### 7.2 v2.3
 
-- 删除或外部归档 `frontend-v2`，如果 v2.2 选择保留 legacy 目录。
+- 持续维护 `frontend-v2` 冻结门禁，防止 legacy 路径被重新创建。
 - SCIM 2.0。
 - SAML 2.0。
 - 自定义 RBAC。

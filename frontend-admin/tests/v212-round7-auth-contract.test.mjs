@@ -17,8 +17,12 @@ test('round7 auth forms submit through real login and register APIs', async () =
 
   assert.match(authApi, /\/api\/v2\/auth\/login/);
   assert.match(authApi, /\/api\/v2\/auth\/register/);
+  assert.match(authApi, /X-MMMail-Bootstrap-Token/);
   assert.match(pwdLogin, /fetchLogin\(model\.email,\s*model\.password\)/);
-  assert.match(register, /fetchRegister\(model\.displayName,\s*model\.email,\s*model\.password\)/);
+  assert.match(
+    register,
+    /fetchRegister\(model\.displayName,\s*model\.email,\s*model\.password,\s*model\.bootstrapToken\)/
+  );
   assert.match(pwdLogin, /@submit\.prevent="handleSubmit"/);
   assert.match(pwdLogin, /password: ''/);
   assert.match(pwdLogin, /showDemoAccounts.*import\.meta\.env\.DEV/s);
@@ -38,7 +42,13 @@ test('round7 auth inputs expose accessible names', async () => {
     assert.match(pwdLogin, new RegExp(`:?aria-label="\\$t\\('page\\.login\\.common\\.${key}'\\)"`));
   }
 
-  for (const key of ['userNamePlaceholder', 'emailPlaceholder', 'passwordPlaceholder', 'confirmPasswordPlaceholder']) {
+  for (const key of [
+    'userNamePlaceholder',
+    'emailPlaceholder',
+    'passwordPlaceholder',
+    'confirmPasswordPlaceholder',
+    'bootstrapTokenPlaceholder'
+  ]) {
     assert.match(register, new RegExp(`:?aria-label="\\$t\\('page\\.login\\.common\\.${key}'\\)"`));
   }
 });

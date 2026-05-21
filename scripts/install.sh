@@ -155,6 +155,7 @@ check_env_for_mode() {
   require_env_value SPRING_DATASOURCE_PASSWORD
   require_env_value SPRING_REDIS_PASSWORD
   require_env_value MYSQL_ROOT_PASSWORD
+  require_env_value MMMAIL_BOOTSTRAP_ADMIN_TOKEN
 
   if [[ "$mode" == "minimal" ]]; then
     # Requires MMMAIL_NACOS_ENABLED=false

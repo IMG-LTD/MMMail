@@ -33,9 +33,20 @@ import java.util.Set;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class BackendV22BillingWebhookContractTest {
 
@@ -63,6 +74,7 @@ class BackendV22BillingWebhookContractTest {
         verifier.verify(event, signature, "webhook-secret");
 
         assertWebhookFailure(verifier, event, "v1=bad", "webhook-secret", BillingWebhookVerificationFailureReason.SIGNATURE_INVALID);
+        assertWebhookFailure(verifier, event, null, "webhook-secret", BillingWebhookVerificationFailureReason.SIGNATURE_MISSING);
         assertWebhookFailure(verifier, event, signature, "", BillingWebhookVerificationFailureReason.SECRET_MISSING);
         assertWebhookFailure(
                 verifier,
@@ -125,6 +137,37 @@ class BackendV22BillingWebhookContractTest {
     }
 
     @Test
+    void controllerShouldExposeMissingSignatureAsVerificationFailure() throws Exception {
+        BillingWebhookService service = mock(BillingWebhookService.class);
+        when(service.process(any(BillingWebhookEvent.class), isNull()))
+                .thenThrow(new BillingWebhookVerificationException(
+                        BillingWebhookVerificationFailureReason.SIGNATURE_MISSING
+                ));
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new BillingWebhookController(service))
+                .setControllerAdvice(new BillingWebhookExceptionHandler())
+                .build();
+
+        mvc.perform(post("/api/v2/billing/webhook")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "eventId": "evt-missing-signature",
+                                  "orgId": 42,
+                                  "plan": "PRO",
+                                  "status": "ACTIVE",
+                                  "occurredAt": "2026-05-16T00:00:00Z",
+                                  "signatureVersion": "v1"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "billing webhook verification failed: reason=SIGNATURE_MISSING"
+                ));
+
+        verify(service).process(any(BillingWebhookEvent.class), isNull());
+    }
+
+    @Test
     void comm03ControllerSchemaDocsAndMigrationContractsExist() throws Exception {
         assertThat(BillingWebhookController.class).isNotNull();
         assertThat(BillingWebhookExceptionHandler.class).isNotNull();
@@ -153,6 +196,9 @@ class BackendV22BillingWebhookContractTest {
                 "backend/mmmail-server/src/main/java/com/mmmail/server/controller/BillingWebhookExceptionHandler.java"
         ));
         assertThat(security).contains("\"/api/v2/billing/webhook\"");
+        assertThat(Files.readString(repoPath(
+                "backend/mmmail-server/src/main/java/com/mmmail/server/controller/BillingWebhookController.java"
+        ))).contains("@RequestHeader(value = SIGNATURE_HEADER, required = false)");
         assertThat(exceptionHandler)
                 .contains("BillingWebhookVerificationException", "HttpStatus.BAD_REQUEST")
                 .contains("reason=\" + ex.reason()");

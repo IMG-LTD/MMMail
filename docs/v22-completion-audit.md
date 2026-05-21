@@ -1,6 +1,6 @@
 ---
 name: v2.2 completion audit
-date: 2026-05-17
+date: 2026-05-21
 source_spec: docs/v22-open-source-commercial-spec.md
 external_evidence: docs/v22-external-evidence-checklist.md
 audit_status: not-complete-external-evidence-required
@@ -66,6 +66,15 @@ The latest targeted verification for this audit:
 
 | Command | Result |
 |---|---|
+| `node --test tests/v212-deployment-env-contract.test.mjs frontend-admin/tests/v212-round7-auth-contract.test.mjs tests/v22-deployment-helm-contract.test.mjs tests/v22-repository-governance-contract.test.mjs tests/v22-repository-governance-validation-contract.test.mjs` | 36 passed after first-admin bootstrap hardening, OIDC callback error handling, billing webhook missing-signature handling, Helm env sync, and current-HEAD evidence wording updates |
+| `timeout 60s mvn -f backend/pom.xml -pl mmmail-server -am -Dtest=BackendV22SelfHostedOnboardingContractTest,BackendV22OidcSsoSecurityContractTest,BackendV22BillingWebhookContractTest,StartupConfigValidatorTest,SecurityRateLimitV212ContractTest -Dsurefire.failIfNoSpecifiedTests=false test` | 24 passed, build success; confirms bootstrap token denial/acceptance, automatic owner org creation, OIDC callback 400 errors, OIDC callback rate-limit wiring, billing webhook `SIGNATURE_MISSING`, and production placeholder rejection |
+| `pnpm --dir frontend-admin typecheck` | Passed after adding the first-admin bootstrap token field and auth API header |
+| `bash scripts/security-secret-scan.sh` | Passed; tracked-file scan reported no suspicious hardcoded secrets |
+| `bash -n scripts/validate-runtime-env.sh scripts/install.sh scripts/smoke-docker-compose.sh scripts/validate-local.sh scripts/validate-v22-external-evidence.sh && bash scripts/check-migration-naming.sh && git diff --check` | Passed; migration naming reported 41 SQL/Java versions globally unique and continuous |
+| `bash scripts/validate-helm-chart.sh` | Not executable in this local shell because `helm` is not installed; Helm structure and wiring remain covered by `tests/v22-deployment-helm-contract.test.mjs` until a Helm 3 binary is available |
+| `timeout 900s bash scripts/smoke-docker-compose.sh` | Passed for `docker-compose.minimal.yml`; backend and frontend images built, MySQL/Redis/backend/frontend became healthy, and the smoke registration path passed with `X-MMMail-Bootstrap-Token` |
+| `timeout 900s env MMMAIL_SMOKE_COMPOSE_FILE=docker-compose.yml MMMAIL_SMOKE_PROJECT_NAME=mmmail-smoke-standard MMMAIL_SMOKE_FRONTEND_PORT=13002 MMMAIL_SMOKE_BACKEND_PORT=18082 MMMAIL_SMOKE_MYSQL_PORT=13317 MMMAIL_SMOKE_REDIS_PORT=16390 MMMAIL_SMOKE_NACOS_PORT=18849 bash scripts/smoke-docker-compose.sh` | Passed for standard `docker-compose.yml`; backend, frontend, MySQL, Redis and Nacos became healthy and the same compose smoke completed |
+| `timeout 120s bash scripts/validate-v22-external-evidence.sh` | Expected failure with status 1: current live OIDC, current HEAD image digest, private billing evidence, GHCR package visibility and private billing repository evidence remain unavailable, so no formal release should be published from this commit |
 | `node --test tests/v22-image-publishing-contract.test.mjs tests/v22-repository-governance-contract.test.mjs tests/v22-repository-governance-validation-contract.test.mjs tests/v22-supply-chain-security-contract.test.mjs` | 28 passed after the `oss-comm-v1.97` DEP-02 status-table sync; image publishing contracts now require the external verifier to validate same-tag GitHub Release notes and current wording requires 7 status markers plus 7 read-only evidence gaps |
 | `node --test tests/v22-repository-governance-contract.test.mjs tests/v22-repository-governance-validation-contract.test.mjs tests/v22-supply-chain-security-contract.test.mjs` | 25 passed after the `oss-comm-v1.95` external verifier current-gap sync; governance tests required the then-current 7 status marker + 6 read-only evidence gap wording |
 | `git diff --check` | Passed after the `oss-comm-v1.95` governance wording update |
@@ -90,7 +99,7 @@ The latest targeted verification for this audit:
 | `git commit -s -m "feat(v22): implement open source commercial readiness"` and `git push origin main && git push origin v2.2.0-rc.1` | Published DCO-signed commit `f29a151054be4fbceaf1d72b938fb1fba8449487` to `origin/main`; annotated tag `v2.2.0-rc.1` was pushed and points to that commit |
 | `git diff --check` | Passed after generated type hygiene fix and pass-77 governance edits |
 | `bash -n scripts/validate-local.sh scripts/validate-v22-external-evidence.sh` | Passed |
-| `bash scripts/validate-v22-external-evidence.sh` | Failed as required while external evidence is incomplete; the current published branch no longer reports an unpublished-commit gap, but still reports incomplete BUS-01, DEP-02, OBS-01, GATE-01 and private billing status markers plus missing OIDC, image digest, private billing, release-note, GHCR package visibility and billing repository evidence |
+| `bash scripts/validate-v22-external-evidence.sh` | Failed as required while external evidence is incomplete; the published scoped public release evidence is tied to `f3446b755da53739159af75df4db551b8115939a`, while the current acceptance branch still needs same-commit OIDC, image digest, private billing, release-note, GHCR package visibility and billing repository evidence |
 | `rg -n "[ \t]+$" frontend-admin/src/typings/elegant-router.d.ts AGENTS.md README.md CONTRIBUTING.md DCO.md .github/pull_request_template.md docs/frontend/v22-frontend-topology-audit.md docs/frontend/v22-frontend-convergence-decision.md docs/v22-open-source-commercial-spec.md docs/v22-completion-audit.md docs/v22-external-evidence-checklist.md scripts/validate-local.sh scripts/validate-v22-external-evidence.sh tests/v22-dsr-inventory-contract.test.mjs tests/v22-repository-governance-contract.test.mjs tests/v22-repository-governance-validation-contract.test.mjs` | No trailing whitespace matches |
 | Final newline check for the same touched governance files | Passed |
 | `wc -l scripts/validate-v22-external-evidence.sh tests/v22-repository-governance-contract.test.mjs tests/v22-repository-governance-validation-contract.test.mjs tests/v22-ci-toolchain-contract.test.mjs tests/v22-supply-chain-security-contract.test.mjs DCO.md` | External verifier is 472 lines; governance test files are 500, 454, 175 and 54 lines; `DCO.md` is 36 lines |
@@ -115,12 +124,12 @@ The latest targeted verification for this audit:
 | `timeout 60s mvn -f backend/pom.xml -pl mmmail-server -am -Dtest=BackendV22EditionCoreContractTest -Dsurefire.failIfNoSpecifiedTests=false test` | 8 passed, build success |
 | `timeout 60s mvn -f backend/pom.xml -pl mmmail-server -am -Dtest=BackendV22CommercialSurfaceCoverageContractTest -Dsurefire.failIfNoSpecifiedTests=false test` | 4 passed, build success |
 | `timeout 60s mvn -f backend/pom.xml -pl mmmail-server -am -Dtest=BackendV22EditionCoreContractTest,BackendV22LicenseVerifierContractTest,BackendV22BillingWebhookContractTest,BackendV22EntitlementEnforcementContractTest,BackendV22CommercialSurfaceCoverageContractTest,BackendV22LicenseManagementApiContractTest,BackendV22AuditExportContractTest,BackendV22DsrContractTest,BackendV22OpenTelemetryContractTest,BackendV22OidcSsoContractTest,BackendV22OidcSsoSecurityContractTest -Dsurefire.failIfNoSpecifiedTests=false test` | 58 passed, build success |
-| `bash scripts/validate-v22-external-evidence.sh` | Expected failure while external evidence remains incomplete; after the visible rc10 through rc13 tag baselines, the image workflow has succeeded but completed image digest evidence files, visible GHCR package metadata and private billing evidence are still unavailable |
+| `bash scripts/validate-v22-external-evidence.sh` | Expected failure while external evidence remains incomplete; after the visible rc10 through rc13 tag baselines and `v2.2.0-public` scoped release, image workflow evidence exists for older public baselines but current acceptance HEAD still lacks matching image digest evidence, visible GHCR package metadata and private billing evidence |
 | `gh run view 25977701508 --repo IMG-LTD/MMMail --json status,conclusion,jobs,url,headSha,headBranch,event,displayTitle` | Remote `MMMail CI` for commit `50165923` / tag `v2.2.0-rc.10` completed with success across backend, frontend, Docker baseline, validate and release-gate jobs |
 | `gh run view 25977702756 --repo IMG-LTD/MMMail --json status,conclusion,jobs,url,headSha,headBranch,event,displayTitle` | Remote `MMMail Images` for commit `50165923` / tag `v2.2.0-rc.10` completed with success for backend and frontend-admin image jobs |
 | `gh run list --repo IMG-LTD/MMMail --workflow "MMMail Images" --limit 5 --json databaseId,status,conclusion,headSha,event,headBranch,displayTitle,url,createdAt` | Latest visible `MMMail Images` push baseline is run `25979632379` for `v2.2.0-rc.13` at commit `de1529218714ef35926ba3f8116c0323b4f95487`; it is still historical baseline evidence, not completed digest evidence for the current acceptance commit |
 | `gh release view v2.2.0-public --repo IMG-LTD/MMMail --json tagName,targetCommitish,isDraft,isPrerelease,publishedAt,url` | GitHub Release `v2.2.0-public` is visible, not draft/prerelease, and records the scoped public release closure for commit `f3446b755da53739159af75df4db551b8115939a` |
-| `timeout 120s bash scripts/validate-v22-external-evidence.sh` | Expected failure with status 1 after the release-note verifier update: status markers remain incomplete and read-only evidence gaps remain visible; live OIDC, image digest and private billing evidence files are missing; backend and frontend-admin GHCR package versions require `gh auth` with `read:packages`; private billing repository is not accessible |
+| `timeout 120s bash scripts/validate-v22-external-evidence.sh` | Expected failure with status 1 after the release-note verifier update: status markers remain incomplete and read-only evidence gaps remain visible; live OIDC and private billing evidence files are missing, and current HEAD matching image digest evidence is not provided; backend and frontend-admin GHCR package versions require `gh auth` with `read:packages`; private billing repository is not accessible |
 | `gh run view 25983153688 --repo IMG-LTD/MMMail --json status,conclusion,headSha,url` | Remote `MMMail CI` for release-note verifier hardening commit `f04ca341088865d7e4e8b7c797cd2542ba472aab` completed with success; this proves the branch governance gates are green but does not replace external OIDC, image digest, release-note, GHCR or private billing evidence |
 
 ## Remaining Evidence Gaps
@@ -129,7 +138,7 @@ These items cannot be completed by repository edits alone without live infrastru
 
 1. BUS-01 requires live Keycloak login, callback, MMMail session, logout, and token refresh e2e evidence before it can move from partial done to done.
 2. OBS-01 requires the live Keycloak route/error trace evidence tied to BUS-01 before it can move from partial done to done.
-3. DEP-02 has visible successful tag-baseline Images workflows through `v2.2.0-rc.13`, but still requires completed image digest evidence, visible GHCR package / digest evidence, and v2.2 release note recording before the image-publishing item can move from partial done to done.
+3. DEP-02 has visible successful tag-baseline Images workflows through `v2.2.0-rc.13` and scoped `v2.2.0-public` image digest evidence for commit `f3446b755da53739159af75df4db551b8115939a`, but current acceptance HEAD still requires same-commit image digest evidence, visible GHCR package / digest evidence, and release note recording before the image-publishing item can move from partial done to done.
 4. GATE-01 requires the live Keycloak e2e gate evidence before the release gate expansion can move from partial done to done.
 5. Real payment processing, customer portal, invoices/refunds, and license signing private keys remain outside the public repository in the independent billing repository.
 
@@ -169,7 +178,7 @@ The later supply-chain hardening commit `a340c62e1045e55b9bb316b048b818044f6dc80
 
 The rc10 through rc13 image workflow evidence is now historical baseline evidence only. Final DEP-02 image digest acceptance must be produced from a tag and image workflow tied to the same Public MMMail commit as the completed OIDC, image, and private billing evidence packages.
 
-Those main-repo remote gates still do not complete v2.2 external acceptance. The manual external verifier continues to fail because live OIDC evidence, image digest evidence files, private billing evidence, v2.2 image digest GitHub Release notes, GHCR package visibility and the private billing repository are still unavailable in the current environment.
+Those main-repo remote gates still do not complete v2.2 external acceptance. The manual external verifier continues to fail because live OIDC evidence, current HEAD matching image digest and GitHub Release-note evidence, private billing evidence, GHCR package visibility and the private billing repository are still unavailable in the current environment.
 
 ## Completion Decision
 

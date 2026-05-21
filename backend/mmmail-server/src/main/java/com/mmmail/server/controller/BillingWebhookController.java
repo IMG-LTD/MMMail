@@ -25,7 +25,7 @@ public class BillingWebhookController {
 
     @PostMapping("/webhook")
     public Result<Map<String, Object>> receiveWebhook(
-            @RequestHeader(SIGNATURE_HEADER) String signature,
+            @RequestHeader(value = SIGNATURE_HEADER, required = false) String signature,
             @RequestBody BillingWebhookEvent event
     ) {
         BillingWebhookApplyResult result = service.process(event, signature);

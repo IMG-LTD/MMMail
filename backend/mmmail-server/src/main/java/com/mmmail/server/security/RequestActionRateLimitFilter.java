@@ -21,11 +21,13 @@ import java.util.regex.Pattern;
 public class RequestActionRateLimitFilter extends OncePerRequestFilter {
 
     private static final String POST = "POST";
+    private static final String GET = "GET";
     private static final String V1_MAIL_SEND_PATH = "/api/v1/mails/send";
     private static final String V2_MAIL_SEND_PATH = "/api/v2/mail/send";
     private static final String WEB_PUSH_TEST_PATH = "/api/v1/web-push/test";
     private static final String COMMAND_RUN_PATH = "/api/v2/command-center/runs";
     private static final String OIDC_LOGIN_START_PATH = "/api/v2/auth/oidc/login";
+    private static final String OIDC_CALLBACK_PATH = "/api/v2/auth/oidc/callback";
     private static final Pattern COMMAND_RUN_MUTATION_PATH =
             Pattern.compile("^/api/v2/command-center/runs/[^/]+/(cancel|retry)$");
 
@@ -56,22 +58,24 @@ public class RequestActionRateLimitFilter extends OncePerRequestFilter {
     }
 
     private RateLimitedAction resolveAction(HttpServletRequest request) {
-        if (!POST.equalsIgnoreCase(request.getMethod())) {
-            return null;
-        }
-
+        String method = request.getMethod();
         String path = request.getRequestURI();
-        if (V1_MAIL_SEND_PATH.equals(path) || V2_MAIL_SEND_PATH.equals(path)) {
+        if (POST.equalsIgnoreCase(method) && (V1_MAIL_SEND_PATH.equals(path) || V2_MAIL_SEND_PATH.equals(path))) {
             return RateLimitedAction.MAIL_SEND;
         }
-        if (WEB_PUSH_TEST_PATH.equals(path)) {
+        if (POST.equalsIgnoreCase(method) && WEB_PUSH_TEST_PATH.equals(path)) {
             return RateLimitedAction.WEB_PUSH_TEST;
         }
-        if (COMMAND_RUN_PATH.equals(path) || COMMAND_RUN_MUTATION_PATH.matcher(path).matches()) {
+        if (POST.equalsIgnoreCase(method) && (
+                COMMAND_RUN_PATH.equals(path) || COMMAND_RUN_MUTATION_PATH.matcher(path).matches()
+        )) {
             return RateLimitedAction.COMMAND_RUN;
         }
-        if (OIDC_LOGIN_START_PATH.equals(path)) {
+        if (POST.equalsIgnoreCase(method) && OIDC_LOGIN_START_PATH.equals(path)) {
             return RateLimitedAction.OIDC_LOGIN_START;
+        }
+        if (GET.equalsIgnoreCase(method) && OIDC_CALLBACK_PATH.equals(path)) {
+            return RateLimitedAction.OIDC_CALLBACK;
         }
         return null;
     }
@@ -113,6 +117,17 @@ public class RequestActionRateLimitFilter extends OncePerRequestFilter {
             @Override
             void record(SecurityRateLimitService service, Long userId, String ipAddress) {
                 service.recordOidcLoginStartAttempt(ipAddress);
+            }
+
+            @Override
+            boolean requiresUser() {
+                return false;
+            }
+        },
+        OIDC_CALLBACK {
+            @Override
+            void record(SecurityRateLimitService service, Long userId, String ipAddress) {
+                service.recordOidcCallbackAttempt(ipAddress);
             }
 
             @Override

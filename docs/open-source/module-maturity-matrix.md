@@ -10,7 +10,7 @@
 | Calendar | `/calendar` | `GA` | 是 | 维持稳定日程、邀请与可用性工作流。 |
 | Drive | `/drive` | `GA` | 是 | 维持共享、下载、公开分享与恢复路径。 |
 | Suite Shell | `/suite` | `GA` | 是 | 统一工作区壳层与产品入口。 |
-| Business / Organizations | `/business` `/organizations` | `GA` | 是 | 组织、租户、治理与管理员入口。 |
+| Organizations / Business shell | `/business` `/organizations` | `GA` | 是 | 组织、租户、治理与管理员入口；Business OIDC live IdP 证据仍按外部验收补齐。 |
 | Settings / Security / System Health | `/settings` `/security` | `GA` | 是 | 包含 system health、安全姿态与设置面板。 |
 | Docs | `/docs` | `BETA` | 是 | 保留轻协作工作区，不作为正式发布阻塞。 |
 | Sheets | `/sheets` | `BETA` | 是 | 保留轻协作表格工作区，不作为正式发布阻塞。 |

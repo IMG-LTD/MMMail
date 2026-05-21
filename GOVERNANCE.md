@@ -32,6 +32,7 @@ Implementation-only changes can be documented in the PR body when they do not al
 - GA regressions are release blockers.
 - Beta and Preview work must not break GA gates.
 - Release gate skips are allowed only for local diagnosis. CI and release candidates must use the full gate.
+- The v2.1.2 GA self-hosted capability baseline remains Free; commercial gates may only cover v2.2 and later additions.
 - A release may not claim commercial, payment, hosted, SLA, or enterprise readiness unless the corresponding docs, tests, and gates exist.
 
 ## Dispute Resolution

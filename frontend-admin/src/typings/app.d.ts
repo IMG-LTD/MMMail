@@ -552,6 +552,7 @@ declare namespace App {
             codePlaceholder: string;
             passwordPlaceholder: string;
             confirmPasswordPlaceholder: string;
+            bootstrapTokenPlaceholder: string;
             codeLogin: string;
             confirm: string;
             back: string;

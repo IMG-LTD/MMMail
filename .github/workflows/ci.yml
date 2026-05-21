@@ -2,7 +2,7 @@ name: MMMail CI
 
 on:
   push:
-    branches: ["dev/v*", "main", "release/v*", "release/2.0.0"]
+    branches: ["dev/v*", "main", "release/v*", "release/2.0.0", "acceptance/**"]
   pull_request:
 
 permissions:

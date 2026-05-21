@@ -2,6 +2,8 @@
 
 Evidence status: completed-external-evidence
 
+Scope: scoped public baseline evidence for `v2.2.0-public`; this package is not current acceptance HEAD evidence.
+
 ## Evidence Package
 
 - Release tag: v2.2.0-public

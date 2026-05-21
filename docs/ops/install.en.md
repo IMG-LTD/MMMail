@@ -35,6 +35,7 @@ All self-hosted paths should start from the environment template:
    - `SPRING_DATASOURCE_PASSWORD`
    - `SPRING_REDIS_PASSWORD`
    - `MYSQL_ROOT_PASSWORD`
+   - `MMMAIL_BOOTSTRAP_ADMIN_TOKEN`, used for the first admin registration on a fresh database; use a 32+ character random value
    - Keep `MMMAIL_BILLING_PROVIDER=none` unless you explicitly integrate an external billing webhook; offline license files only need `MMMAIL_LICENSE_PUBLIC_KEY`
 3. Standard mode also requires replacing:
    - `NACOS_USERNAME`
@@ -45,6 +46,12 @@ All self-hosted paths should start from the environment template:
 
 The Helm path is documented in `docs/ops/helm.md`. It does not deploy MySQL / Redis, does not publish `frontend-v2`, and requires sensitive values to come from a Kubernetes Secret.
 4. Keep `SPRING_SQL_INIT_MODE=never`; Flyway owns schema migrations.
+
+Offline license notes:
+- `MMMAIL_LICENSE_PUBLIC_KEY` is not required for Free-only first boot.
+- It is required only when uploading an offline license file or resolving an installed license.
+- The license signing private key stays outside `.env`, Compose, Helm values, images and CI.
+- The first admin registration must provide `MMMAIL_BOOTSTRAP_ADMIN_TOKEN`; after registration, MMMail creates the first owner organization for license upload context.
 
 ## 2. One-click install
 The one-click scripts check the environment file, validate required variables, and call the matching Docker Compose file.
@@ -81,7 +88,7 @@ Minimal mode is recommended for the first self-hosted validation. It starts only
    - `docker compose -f docker-compose.minimal.yml logs -f frontend`
 5. Validate local login:
    - Open `http://127.0.0.1:3001`
-   - Create the first account on the registration page; on a fresh database, the first registered account becomes the administrator.
+   - Create the first account on the registration page and enter the `MMMAIL_BOOTSTRAP_ADMIN_TOKEN` from `.env`; on a fresh database, that account becomes the administrator and owns the first organization.
    - Fresh installs no longer create public known default accounts; demo data requires explicitly enabling the local dev seed.
 6. Stop:
    - `docker compose -f docker-compose.minimal.yml down`

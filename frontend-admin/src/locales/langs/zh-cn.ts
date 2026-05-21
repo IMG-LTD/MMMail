@@ -322,6 +322,7 @@ const local: App.I18n.Schema = {
         codePlaceholder: '请输入验证码',
         passwordPlaceholder: '请输入密码',
         confirmPasswordPlaceholder: '请再次输入密码',
+        bootstrapTokenPlaceholder: '请输入首次管理员令牌',
         codeLogin: '验证码登录',
         confirm: '确定',
         back: '返回',

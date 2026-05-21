@@ -1,6 +1,8 @@
 package com.mmmail.server;
 
 import com.mmmail.common.exception.BizException;
+import com.mmmail.common.exception.ErrorCode;
+import com.mmmail.common.observability.ErrorReporter;
 import com.mmmail.server.commercial.Edition;
 import com.mmmail.server.commercial.EditionContext;
 import com.mmmail.server.commercial.FeatureGate;
@@ -18,14 +20,20 @@ import com.mmmail.server.commercial.oidc.OidcStateRepository;
 import com.mmmail.server.commercial.oidc.OidcStateService;
 import com.mmmail.server.commercial.oidc.OidcTokenResponse;
 import com.mmmail.server.commercial.oidc.OidcUserIdentity;
+import com.mmmail.server.controller.OidcSsoController;
 import com.mmmail.server.model.vo.AuthResponse;
 import com.mmmail.server.model.vo.UserProfileVo;
 import com.mmmail.server.observability.RuntimeTraceService;
+import com.mmmail.server.security.AuthCookieService;
+import com.mmmail.server.security.CommercialAuthorizationGate;
+import com.mmmail.server.service.OrgAccessService;
 import io.micrometer.observation.ObservationRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -39,6 +47,11 @@ import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class BackendV22OidcSsoSecurityContractTest {
 
@@ -164,6 +177,27 @@ class BackendV22OidcSsoSecurityContractTest {
     }
 
     @Test
+    void controllerShouldExposeOidcCallbackProviderErrorsAsBadRequests() throws Exception {
+        OidcSsoService oidcSsoService = mock(OidcSsoService.class);
+        MockMvc mvc = oidcCallbackMvc(oidcSsoService);
+
+        mvc.perform(get("/api/v2/auth/oidc/callback")
+                        .param("state", "state-token")
+                        .param("error", "access_denied")
+                        .param("error_description", "User denied consent"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.INVALID_ARGUMENT.getCode()))
+                .andExpect(jsonPath("$.message").value("OIDC callback failed: reason=access_denied"));
+        mvc.perform(get("/api/v2/auth/oidc/callback")
+                        .param("state", "state-token"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(ErrorCode.INVALID_ARGUMENT.getCode()))
+                .andExpect(jsonPath("$.message").value("OIDC callback requires state and code"));
+
+        verifyNoInteractions(oidcSsoService);
+    }
+
+    @Test
     void shouldWireOidcSecurityDocsAndGates() throws Exception {
         String service = readServerJava("commercial/oidc/OidcSsoService.java");
         String stateRepository = readServerJava("commercial/oidc/JdbcOidcStateRepository.java");
@@ -192,8 +226,32 @@ class BackendV22OidcSsoSecurityContractTest {
         assertThat(spec).contains("BackendV22OidcSsoSecurityContractTest");
         assertThat(readServerJava("commercial/oidc/RestClientOidcTokenExchangeClient.java"))
                 .contains("RestClientException", "OIDC token exchange failed");
+        assertThat(readServerJava("controller/OidcSsoController.java"))
+                .contains("@RequestParam(required = false) String state")
+                .contains("@RequestParam(required = false) String code")
+                .contains("@RequestParam(name = \"error\", required = false) String error")
+                .contains("OIDC callback failed: reason=");
+        assertThat(read("backend/mmmail-common/src/main/java/com/mmmail/common/exception/GlobalExceptionHandler.java"))
+                .contains("MissingServletRequestParameterException");
         assertThat(readServerJava("security/RequestActionRateLimitFilter.java"))
-                .contains("/api/v2/auth/oidc/login", "recordOidcLoginStartAttempt");
+                .contains(
+                        "/api/v2/auth/oidc/login",
+                        "/api/v2/auth/oidc/callback",
+                        "recordOidcLoginStartAttempt",
+                        "recordOidcCallbackAttempt"
+                );
+    }
+
+    private MockMvc oidcCallbackMvc(OidcSsoService oidcSsoService) {
+        OidcSsoController controller = new OidcSsoController(
+                mock(CommercialAuthorizationGate.class),
+                mock(OrgAccessService.class),
+                oidcSsoService,
+                mock(AuthCookieService.class)
+        );
+        return MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new com.mmmail.common.exception.GlobalExceptionHandler(mock(ErrorReporter.class)))
+                .build();
     }
 
     private OidcSsoService oidcService(OidcRuntimeSettings runtimeSettings) {

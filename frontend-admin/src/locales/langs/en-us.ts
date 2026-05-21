@@ -326,6 +326,7 @@ const local: App.I18n.Schema = {
         codePlaceholder: 'Please enter verification code',
         passwordPlaceholder: 'Please enter password',
         confirmPasswordPlaceholder: 'Please enter password again',
+        bootstrapTokenPlaceholder: 'Enter first admin token',
         codeLogin: 'Verification code login',
         confirm: 'Confirm',
         back: 'Back',

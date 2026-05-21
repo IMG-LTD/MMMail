@@ -71,6 +71,7 @@ secrets:
     jwtSecret: MMMAIL_JWT_SECRET
     billingWebhookSecret: MMMAIL_BILLING_WEBHOOK_SECRET
     licensePublicKey: MMMAIL_LICENSE_PUBLIC_KEY
+    bootstrapAdminToken: MMMAIL_BOOTSTRAP_ADMIN_TOKEN
     oidcClientSecret: MMMAIL_OIDC_CLIENT_SECRET
 
 commercial:

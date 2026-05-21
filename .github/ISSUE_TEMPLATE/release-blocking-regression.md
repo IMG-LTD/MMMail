@@ -25,7 +25,7 @@ assignees: ""
 - [ ] 数据错误或数据丢失风险
 - [ ] 安装 / 升级 / 恢复阻断
 - [ ] 已公开披露或已修复后的安全 / 越权回归
-- [ ] 最新 `main`、活跃 `dev/v*` 或 `release/v*` workflow 失绿
+- [ ] 最新 `main`、活跃 `dev/v*`、`release/v*` 或 `acceptance/*` workflow 失绿
 
 ## Last known good baseline
 - Tag / commit:

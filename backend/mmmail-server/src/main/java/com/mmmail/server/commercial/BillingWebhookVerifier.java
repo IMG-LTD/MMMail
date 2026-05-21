@@ -54,8 +54,11 @@ public class BillingWebhookVerifier {
     }
 
     private static void requireSignature(BillingWebhookEvent event, String header, String secret) {
+        if (header == null || header.isBlank()) {
+            throw new BillingWebhookVerificationException(BillingWebhookVerificationFailureReason.SIGNATURE_MISSING);
+        }
         String expected = SIGNATURE_VERSION + "=" + hmacHex(secret, event.canonicalPayload());
-        if (header == null || !MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), header.getBytes(StandardCharsets.UTF_8))) {
+        if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), header.getBytes(StandardCharsets.UTF_8))) {
             throw new BillingWebhookVerificationException(BillingWebhookVerificationFailureReason.SIGNATURE_INVALID);
         }
     }

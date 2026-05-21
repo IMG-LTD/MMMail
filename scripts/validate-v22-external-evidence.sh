@@ -438,7 +438,7 @@ record_if_env_file_missing \
 
 record_if_env_file_missing \
   "MMMAIL_IMAGE_DIGEST_EVIDENCE_FILE" \
-  "image digest evidence file is not provided"
+  "current HEAD matching image digest evidence is not provided"
 
 record_if_env_file_missing \
   "MMMAIL_PRIVATE_BILLING_EVIDENCE_FILE" \

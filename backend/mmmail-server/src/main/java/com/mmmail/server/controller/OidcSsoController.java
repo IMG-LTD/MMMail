@@ -1,5 +1,7 @@
 package com.mmmail.server.controller;
 
+import com.mmmail.common.exception.BizException;
+import com.mmmail.common.exception.ErrorCode;
 import com.mmmail.common.model.Result;
 import com.mmmail.server.commercial.FeatureCode;
 import com.mmmail.server.commercial.oidc.OidcAuthorizationStartRequest;
@@ -14,6 +16,7 @@ import com.mmmail.server.service.OrgAccessService;
 import com.mmmail.server.util.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -65,11 +68,15 @@ public class OidcSsoController {
 
     @GetMapping("/api/v2/auth/oidc/callback")
     public Result<OidcCallbackResult> callback(
-            @RequestParam String state,
-            @RequestParam String code,
+            @RequestParam(required = false) String state,
+            @RequestParam(required = false) String code,
+            @RequestParam(name = "error", required = false) String error,
+            @RequestParam(name = "error_description", required = false) String errorDescription,
             HttpServletRequest request,
             HttpServletResponse response
     ) {
+        rejectCallbackFailure(error, errorDescription);
+        requireCallbackParams(state, code);
         OidcCallbackResult result = oidcSsoService.callback(
                 state,
                 code,
@@ -87,5 +94,18 @@ public class OidcSsoController {
     private void enforceConfigAccess(HttpServletRequest request, Long orgId) {
         orgAccessService.requireManageMember(SecurityUtils.currentUserId(), orgId);
         commercialAuthorizationGate.enforceFeature(request, orgId, FeatureCode.OIDC_SSO);
+    }
+
+    private void rejectCallbackFailure(String error, String errorDescription) {
+        if (!StringUtils.hasText(error)) {
+            return;
+        }
+        throw new BizException(ErrorCode.INVALID_ARGUMENT, "OIDC callback failed: reason=" + error.trim());
+    }
+
+    private void requireCallbackParams(String state, String code) {
+        if (!StringUtils.hasText(state) || !StringUtils.hasText(code)) {
+            throw new BizException(ErrorCode.INVALID_ARGUMENT, "OIDC callback requires state and code");
+        }
     }
 }

@@ -37,6 +37,9 @@ public class StartupConfigValidator {
     @Value("${mmmail.license.public-key:}")
     private String licensePublicKey;
 
+    @Value("${mmmail.bootstrap.admin-token:}")
+    private String bootstrapAdminToken;
+
     @Value("${mmmail.oidc.client-secret:}")
     private String oidcClientSecret;
 
@@ -158,6 +161,7 @@ public class StartupConfigValidator {
         validateNotForbidden("mmmail.jwt-secret", resolvedJwtSecret, errors);
         validateNotForbidden("mmmail.billing.webhook.secret", billingWebhookSecret, errors);
         validateNotForbidden("mmmail.license.public-key", licensePublicKey, errors);
+        validateNotForbidden("mmmail.bootstrap.admin-token", bootstrapAdminToken, errors);
         validateNotForbidden("mmmail.oidc.client-secret", oidcClientSecret, errors);
     }
 

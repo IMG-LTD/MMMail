@@ -23,11 +23,15 @@ export function fetchLogin(email: string, password: string) {
  * @param displayName Display name
  * @param email Email
  * @param password Password
+ * @param bootstrapToken First admin bootstrap token
  */
-export function fetchRegister(displayName: string, email: string, password: string) {
+export function fetchRegister(displayName: string, email: string, password: string, bootstrapToken = '') {
+  const token = bootstrapToken.trim();
+
   return request<Api.Auth.AuthPayload>({
     url: '/api/v2/auth/register',
     method: 'post',
+    headers: token ? { 'X-MMMail-Bootstrap-Token': token } : undefined,
     data: {
       displayName,
       email,

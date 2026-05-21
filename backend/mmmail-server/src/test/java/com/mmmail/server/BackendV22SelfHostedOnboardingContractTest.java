@@ -29,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 class BackendV22SelfHostedOnboardingContractTest {
 
+    private static final String BOOTSTRAP_TOKEN = "owner-bootstrap-token-32-bytes-aa";
     private static final String DB_URL = """
             jdbc:h2:mem:mmmail_onboarding_%s;MODE=MySQL;DATABASE_TO_LOWER=TRUE;\
             CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE\
@@ -42,6 +43,27 @@ class BackendV22SelfHostedOnboardingContractTest {
     @DynamicPropertySource
     static void datasource(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", () -> DB_URL);
+        registry.add("mmmail.bootstrap.admin-token", () -> BOOTSTRAP_TOKEN);
+    }
+
+    @Test
+    @Sql(statements = {
+            "update org_member set status = 'DECLINED', deleted = 1 where user_id in (1, 2)",
+            "update user_account set deleted = 1 where id in (1, 2)"
+    })
+    void firstSelfHostedRegistrationShouldRequireBootstrapToken() throws Exception {
+        mockMvc.perform(post("/api/v2/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "v22-onboarding-missing-token@mmmail.local",
+                                  "password": "Password@123",
+                                  "displayName": "Missing Token Owner"
+                                }
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(10003))
+                .andExpect(jsonPath("$.message").value("Bootstrap admin token is required"));
     }
 
     @Test
@@ -52,6 +74,7 @@ class BackendV22SelfHostedOnboardingContractTest {
     void firstSelfHostedRegistrationShouldCreateOwnerOrgForLicenseUpload() throws Exception {
         MvcResult registerResult = mockMvc.perform(post("/api/v2/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-MMMail-Bootstrap-Token", BOOTSTRAP_TOKEN)
                         .content("""
                                 {
                                   "email": "v22-onboarding-owner@mmmail.local",
