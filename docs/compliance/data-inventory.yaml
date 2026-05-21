@@ -5,6 +5,7 @@ rules:
   - subjectRef uses "<column>:<identity>" or "none"; identity values are user_id, email, org_id, operational, or aggregate.
   - delete is the approved DSR erasure behavior; retain requires a legal/security retention reason.
 tables:
+  app_bootstrap_lock: {owner: identity, retention: operational_config, subjectRef: none, export: exclude_operational, delete: retain_operational}
   audit_event: {owner: admin-governance, retention: security_audit_400d, subjectRef: actor_id:user_id, export: include_rows, delete: anonymize(actor_email)}
   auth_login_attempt: {owner: identity, retention: security_180d, subjectRef: email:email, export: include_rows, delete: retain_security}
   auth_login_lock: {owner: identity, retention: security_lock_active, subjectRef: email:email, export: include_rows, delete: delete_rows}

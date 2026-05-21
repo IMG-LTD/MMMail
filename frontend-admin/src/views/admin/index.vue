@@ -430,6 +430,7 @@ onMounted(loadAdmin);
                 </NGi>
               </NGrid>
 
+              <!-- info-only, see v213-closure-spec-v1.1 §2.1 -->
               <NAlert v-if="quotePreview" type="info" :title="$t('page.billing.quote')">
                 {{ quotePreview.offerName }} · {{ quotePreview.currencyCode }}
                 {{ formatCents(quotePreview.invoiceSummary.totalCents) }}
@@ -481,6 +482,7 @@ onMounted(loadAdmin);
     <NDrawer v-model:show="subscriptionActionDrawerOpen" :width="420">
       <NDrawerContent :title="$t('page.billing.subscriptions')">
         <NSpace vertical>
+          <!-- info-only, see v213-closure-spec-v1.1 §2.1 -->
           <NAlert type="warning" :title="selectedBillingAction?.actionCode || $t('common.noData')" />
           <NButton type="primary" block @click="confirmSubscriptionAction">
             {{ $t('page.billing.runAction') }}
