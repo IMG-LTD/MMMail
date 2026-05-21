@@ -38,6 +38,8 @@ backend/**/target/
 # Validation artifacts
 artifacts/
 .tools/dependency-check-data/
+.tools/apache-maven-*/
+.tools/maven
 .tmp/
 .superpowers/
 .codex-tasks/
