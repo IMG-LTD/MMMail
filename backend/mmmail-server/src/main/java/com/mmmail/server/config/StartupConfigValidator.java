@@ -1,5 +1,6 @@
 package com.mmmail.server.config;
 
+import com.mmmail.server.commercial.LicensePublicKeyProvider;
 import com.mmmail.server.security.JwtSecretProvider;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
@@ -33,6 +34,12 @@ public class StartupConfigValidator {
 
     @Value("${mmmail.billing.webhook.secret:}")
     private String billingWebhookSecret;
+
+    @Value("${mmmail.billing.provider:none}")
+    private String billingProvider;
+
+    @Value("${mmmail.license.allow-local-public-key-override:false}")
+    private boolean licenseAllowLocalPublicKeyOverride;
 
     @Value("${mmmail.license.public-key:}")
     private String licensePublicKey;
@@ -103,6 +110,8 @@ public class StartupConfigValidator {
 
         validateCoreConfig(errors);
         validateNacosConfig(prodProfile, errors);
+        validateBillingWebhookConfig(errors);
+        validateLicenseOverrideConfig(errors);
         validateProdSecurity(prodProfile, resolvedJwtSecret, errors);
 
         if (prodProfile && corsAllowedOrigins != null) {
@@ -140,6 +149,36 @@ public class StartupConfigValidator {
         if (prodProfile) {
             validateNotForbidden("spring.cloud.nacos.username", nacosUsername, errors);
             validateNotForbidden("spring.cloud.nacos.password", nacosPassword, errors);
+        }
+    }
+
+    private void validateBillingWebhookConfig(List<String> errors) {
+        if (!"webhook".equalsIgnoreCase(String.valueOf(billingProvider).trim())) {
+            return;
+        }
+        if (billingWebhookSecret == null || billingWebhookSecret.isBlank()) {
+            errors.add("`mmmail.billing.webhook.secret` is required when MMMAIL_BILLING_PROVIDER=webhook");
+            return;
+        }
+        validateNotForbidden("mmmail.billing.webhook.secret", billingWebhookSecret, errors);
+        if (billingWebhookSecret != null && !billingWebhookSecret.isBlank() && billingWebhookSecret.length() < 32) {
+            errors.add("`mmmail.billing.webhook.secret` must be at least 32 characters when MMMAIL_BILLING_PROVIDER=webhook");
+        }
+    }
+
+    private void validateLicenseOverrideConfig(List<String> errors) {
+        if (!licenseAllowLocalPublicKeyOverride) {
+            return;
+        }
+        validateNotBlank("mmmail.license.public-key", licensePublicKey, errors);
+        validateNotForbidden("mmmail.license.public-key", licensePublicKey, errors);
+        if (licensePublicKey == null || licensePublicKey.isBlank() || forbiddenPlaceholder(licensePublicKey)) {
+            return;
+        }
+        try {
+            new LicensePublicKeyProvider(licensePublicKey, true).requirePublicKey();
+        } catch (RuntimeException ex) {
+            errors.add("`mmmail.license.public-key` must be an Ed25519 X.509 public key");
         }
     }
 

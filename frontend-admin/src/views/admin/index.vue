@@ -37,14 +37,12 @@ import { useOrgStore } from '@/store/modules/org';
 import { $t } from '@/locales';
 import { formatApiFailure } from '@/utils/api-error';
 import { useBillingCycleOptions, usePaymentMethodTypeOptions } from './billing-options';
+import AdminLicenseBridge from './modules/AdminLicenseBridge.vue';
 import OidcSetupEntry from './modules/OidcSetupEntry.vue';
-
 defineOptions({ name: 'Admin' });
-
 const DEFAULT_BILLING_SEAT_COUNT = 1;
 const CURRENCY_MINOR_UNIT = 100;
 const ACCESSIBLE_STATISTIC_THEME = { labelTextColor: 'var(--n-text-color-2)' } as const;
-
 const orgStore = useOrgStore();
 const summary = ref<Api.Admin.Summary | null>(null);
 const domains = ref<Api.Admin.Domain[]>([]);
@@ -61,7 +59,6 @@ const quotePreview = ref<Api.Billing.Quote | null>(null);
 const checkoutDraft = ref<Api.Billing.CheckoutDraft | null>(null);
 const selectedBillingAction = ref<Api.Billing.SubscriptionAction | null>(null);
 const subscriptionActionDrawerOpen = ref(false);
-
 const quoteModel = reactive<Api.Billing.QuotePayload>({
   offerCode: '',
   billingCycle: 'MONTHLY',
@@ -76,10 +73,8 @@ const paymentMethodModel = reactive<Api.Billing.PaymentMethodPayload>({
   expiresAt: '',
   makeDefault: true
 });
-
 const billingCycleOptions = useBillingCycleOptions();
 const paymentMethodTypeOptions = usePaymentMethodTypeOptions();
-
 const domainColumns = computed(() => [
   { title: $t('page.admin.domains'), key: 'domain' },
   { title: $t('page.notifications.status'), key: 'status' },
@@ -273,8 +268,13 @@ async function setDefaultPaymentMethod() {
 }
 
 function openSubscriptionActionDrawer() {
-  selectedBillingAction.value = billingCenter.value?.availableActions.find(item => item.enabled) || null;
-  subscriptionActionDrawerOpen.value = Boolean(selectedBillingAction.value);
+  const action = billingCenter.value?.availableActions.find(item => item.enabled) || null;
+  if (!action) {
+    billingActionError.value = $t('page.billing.noAvailableAction');
+    return;
+  }
+  selectedBillingAction.value = action;
+  subscriptionActionDrawerOpen.value = true;
 }
 
 async function confirmSubscriptionAction() {
@@ -362,6 +362,7 @@ onMounted(loadAdmin);
               <NAlert v-if="billingActionError" type="error" :title="$t('page.billing.actionFailed')">
                 <div class="api-error-detail">{{ billingActionError }}</div>
               </NAlert>
+              <AdminLicenseBridge :status="commercialLicenseStatus" />
               <NGrid
                 data-testid="billing-status-a11y-scope"
                 :x-gap="16"
@@ -435,7 +436,6 @@ onMounted(loadAdmin);
                 {{ quotePreview.offerName }} · {{ quotePreview.currencyCode }}
                 {{ formatCents(quotePreview.invoiceSummary.totalCents) }}
               </NAlert>
-
               <NGrid :x-gap="16" :y-gap="16" responsive="screen" item-responsive>
                 <NGi span="24 l:12">
                   <NCard :bordered="false" :title="$t('page.billing.invoices')">

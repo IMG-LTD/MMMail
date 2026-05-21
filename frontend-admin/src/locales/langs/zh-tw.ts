@@ -79,7 +79,9 @@ const local: App.I18n.Schema = {
       uploadFailed: '授權上傳失敗',
       loadFailed: '授權狀態載入失敗',
       uploadAccepted: '後端已驗證並儲存授權',
-      refresh: '重新整理狀態'
+      refreshEntitlementsFailed: '授權已儲存，但目前工作階段權益重新整理失敗，請重新登入後再繼續。',
+      refresh: '重新整理狀態與權益',
+      openSettings: '開啟授權上傳'
     },
     oidc: {
       ...zhCN.page.oidc,
@@ -110,7 +112,15 @@ const local: App.I18n.Schema = {
     billing: {
       ...zhCN.page.billing,
       loadFailed: '計費狀態載入失敗',
-      externalBillingStatus: '外部計費狀態'
+      externalBillingStatus: '外部計費狀態',
+      licenseBridgeTitle: '離線授權入口',
+      licenseBridgeDescription: '上傳廠商簽發的授權檔案後，後端會離線驗簽並重新整理目前組織權益。',
+      licenseBridgeStatusMessage: '授權狀態訊息',
+      licenseBridgeRequiredAction: '所需授權操作',
+      publicRepoBoundary: '公開倉計費邊界',
+      publicRepoBoundaryDescription:
+        '此頁面只記錄報價、外部狀態和訂閱操作邊界；真實支付、商戶憑證和 license 簽發私鑰不在 MMMail 公開倉內。',
+      noAvailableAction: '目前沒有可執行的訂閱操作。'
     }
   }
 };

@@ -133,6 +133,16 @@ MMMail 是一个开源可自托管的邮件、日历、云盘、密码库与协�
 
 `scripts/validate-local.sh` 是本地总门禁，CI 中由 `scripts/validate-ci.sh` 接入。不要把只在本机“能跑”的临时条件写进 CI 或 release gate。
 
+## 分支、版本与发布规范
+
+- 本仓库的分支命名、版本命名、发布流程和每版本变更预算以 `docs/release/version-branch-governance.md` 为准。
+- 未经用户明确要求，Codex 不得创建新分支，不得创建 tag 或版本号，不得改写远端历史。
+- 每个版本只能有一个 primary objective；相关测试、文档、迁移和发布 metadata 必须服务于同一目标，不得混入无关重构或功能。
+- Patch 版本不得新增用户可见功能；Minor 版本最多承载一个主要能力或一个发布准备主题；Major 版本必须先有显式 spec、升级路径和迁移说明。
+- 发布前必须同步 release notes、版本 metadata、support boundary 和证据文档，且这些文档必须绑定同一个待发布 commit。
+- Full GA 必须通过外部证据 verifier；外部证据未齐时，只能按 scoped public release 表述，不得宣传完整 GA。
+- 远程分支清理只允许删除已合并进 `origin/main`、非保护、非自动化的旧工作分支；不得删除 `main`、`master`、`release/*`、`archive/*`，也不得删除 GitHub/Dependabot 自动分支，除非用户点名具体分支。
+
 ## Git 提交规范
 
 ### 提交前检查

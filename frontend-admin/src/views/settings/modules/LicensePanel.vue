@@ -96,6 +96,16 @@ async function submitLicenseFile(options: UploadCustomRequestOptions) {
   }
 }
 
+async function refreshLicenseStatusAndEntitlements() {
+  await loadLicenseStatus();
+  if (panelError.value) {
+    return;
+  }
+  if (!(await authStore.refreshUserInfo())) {
+    panelError.value = $t('page.license.refreshEntitlementsFailed');
+  }
+}
+
 onMounted(loadLicenseStatus);
 </script>
 
@@ -150,7 +160,7 @@ onMounted(loadLicenseStatus);
       </NUpload>
 
       <NSpace>
-        <NButton :loading="loading" @click="loadLicenseStatus">
+        <NButton :loading="loading" @click="refreshLicenseStatusAndEntitlements">
           {{ $t('page.license.refresh') }}
         </NButton>
       </NSpace>

@@ -57,6 +57,53 @@ class StartupConfigValidatorTest {
                 .hasMessageContaining("mmmail.oidc.client-secret");
     }
 
+    @Test
+    void requiresWebhookSecretWhenWebhookBillingProviderIsEnabled() {
+        StartupConfigValidator validator = newValidator(false, "", "");
+        setField(validator, "billingProvider", "webhook");
+
+        assertThatThrownBy(validator::validate)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("mmmail.billing.webhook.secret")
+                .hasMessageContaining("MMMAIL_BILLING_PROVIDER=webhook");
+    }
+
+    @Test
+    void rejectsShortWebhookSecretWhenWebhookBillingProviderIsEnabled() {
+        StartupConfigValidator validator = newValidator(false, "", "");
+        setField(validator, "billingProvider", "webhook");
+        setField(validator, "billingWebhookSecret", "short");
+
+        assertThatThrownBy(validator::validate)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("mmmail.billing.webhook.secret")
+                .hasMessageContaining("at least 32 characters");
+    }
+
+    @Test
+    void rejectsWebhookSecretPlaceholderWhenWebhookBillingProviderIsEnabled() {
+        StartupConfigValidator validator = newValidator(false, "", "");
+        setField(validator, "billingProvider", "webhook");
+        setField(validator, "billingWebhookSecret", "replace-with-32-plus-char-random-secret");
+
+        assertThatThrownBy(validator::validate)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("mmmail.billing.webhook.secret")
+                .hasMessageContaining("insecure placeholder value");
+    }
+
+    @Test
+    void requiresValidLicensePublicKeyWhenLocalOverrideIsEnabled() {
+        StartupConfigValidator validator = newValidator(false, "", "");
+        setField(validator, "licenseAllowLocalPublicKeyOverride", true);
+        setField(validator, "licensePublicKey", "not-a-public-key");
+
+        assertThatThrownBy(validator::validate)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("mmmail.license.public-key")
+                .hasMessageContaining("Ed25519 X.509 public key");
+    }
+
     private StartupConfigValidator newValidator(boolean nacosEnabled, String username, String password) {
         return newValidator(nacosEnabled, username, password, false);
     }
@@ -70,6 +117,8 @@ class StartupConfigValidatorTest {
         setField(validator, "jwtSecret", "0123456789abcdef0123456789abcdef");
         setField(validator, "jwtSecretFile", "");
         setField(validator, "billingWebhookSecret", "");
+        setField(validator, "billingProvider", "none");
+        setField(validator, "licenseAllowLocalPublicKeyOverride", false);
         setField(validator, "licensePublicKey", "");
         setField(validator, "bootstrapAdminToken", "");
         setField(validator, "oidcClientSecret", "");

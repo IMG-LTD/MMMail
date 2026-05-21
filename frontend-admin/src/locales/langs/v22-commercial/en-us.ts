@@ -34,7 +34,8 @@ export const v22CommercialPageLocale = {
     uploadAccepted: 'The backend verified and saved the license',
     refreshEntitlementsFailed:
       'The license was saved, but this session could not refresh entitlements. Sign in again before continuing.',
-    refresh: 'Refresh status'
+    refresh: 'Refresh status and entitlements',
+    openSettings: 'Open license upload'
   },
   oidc: {
     title: 'OIDC single sign-on',
@@ -71,6 +72,15 @@ export const v22CommercialPageLocale = {
     createDraft: 'Create draft',
     actionFailed: 'Billing action failed',
     loadFailed: 'Billing data failed to load',
-    externalBillingStatus: 'External billing status'
+    externalBillingStatus: 'External billing status',
+    licenseBridgeTitle: 'Offline license entry',
+    licenseBridgeDescription:
+      'Upload a vendor-issued license file so the backend can verify it offline and refresh this organization.',
+    licenseBridgeStatusMessage: 'License status message',
+    licenseBridgeRequiredAction: 'Required license action',
+    publicRepoBoundary: 'Public repository billing boundary',
+    publicRepoBoundaryDescription:
+      'This page records quotes, external state, and subscription action boundaries. Live payment, merchant credentials, and license signing private keys are outside the public MMMail repository.',
+    noAvailableAction: 'There is no available subscription action right now.'
   }
 };

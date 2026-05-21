@@ -725,6 +725,7 @@ declare namespace App {
           uploadAccepted: string;
           refreshEntitlementsFailed: string;
           refresh: string;
+          openSettings: string;
         };
         oidc: {
           title: string;
@@ -1062,6 +1063,13 @@ declare namespace App {
           actionFailed: string;
           loadFailed: string;
           externalBillingStatus: string;
+          licenseBridgeTitle: string;
+          licenseBridgeDescription: string;
+          licenseBridgeStatusMessage: string;
+          licenseBridgeRequiredAction: string;
+          publicRepoBoundary: string;
+          publicRepoBoundaryDescription: string;
+          noAvailableAction: string;
         };
       };
       form: {

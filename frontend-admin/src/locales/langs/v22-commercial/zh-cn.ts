@@ -33,7 +33,8 @@ export const v22CommercialPageLocale = {
     loadFailed: '许可证状态加载失败',
     uploadAccepted: '许可证已由后端验证并保存',
     refreshEntitlementsFailed: '许可证已保存，但当前会话权限刷新失败，请重新登录后再继续。',
-    refresh: '刷新状态'
+    refresh: '刷新状态和权益',
+    openSettings: '打开授权上传'
   },
   oidc: {
     title: 'OIDC 单点登录',
@@ -69,6 +70,14 @@ export const v22CommercialPageLocale = {
     createDraft: '创建草稿',
     actionFailed: '计费操作失败',
     loadFailed: '计费状态加载失败',
-    externalBillingStatus: '外部计费状态'
+    externalBillingStatus: '外部计费状态',
+    licenseBridgeTitle: '离线授权入口',
+    licenseBridgeDescription: '上传厂商签发的授权文件后，后端会离线验签并刷新当前组织权益。',
+    licenseBridgeStatusMessage: '授权状态消息',
+    licenseBridgeRequiredAction: '所需授权操作',
+    publicRepoBoundary: '公开仓计费边界',
+    publicRepoBoundaryDescription:
+      '此页面只记录报价、外部状态和订阅操作边界；真实支付、商户凭证和 license 签发私钥不在 MMMail 公开仓内。',
+    noAvailableAction: '当前没有可执行的订阅操作。'
   }
 };

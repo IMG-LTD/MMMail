@@ -387,7 +387,7 @@ onMounted(loadSettings);
     </NGi>
 
     <NGi span="24">
-      <EntitlementGate role="BILLING_ADMIN" fallback="forbidden">
+      <EntitlementGate org-required :requires="['admin.read']" fallback="forbidden">
         <LicensePanel />
       </EntitlementGate>
     </NGi>

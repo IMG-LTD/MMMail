@@ -75,12 +75,17 @@ const fallbackType = computed<Api.Auth.AccessFallback>(() => resolveFallbackType
 const fallbackTitleKey = computed(() => `page.accessGate.${fallbackType.value}.title` as App.I18n.I18nKey);
 const fallbackDescriptionKey = computed(() => `page.accessGate.${fallbackType.value}.description` as App.I18n.I18nKey);
 const primaryActionKey = computed(() => `page.accessGate.${fallbackType.value}.primary` as App.I18n.I18nKey);
-const secondaryActionKey = computed(() => `page.accessGate.${fallbackType.value}.secondary` as App.I18n.I18nKey);
 const backendEntitlement = computed(() => ({
   requiredEdition: props.requiredEdition || props.backendEntitlement?.requiredEdition || '',
   currentEdition: props.currentEdition || props.backendEntitlement?.currentEdition || '',
   upgradeAction: props.upgradeAction || props.backendEntitlement?.upgradeAction || ''
 }));
+const primaryActionLabelKey = computed(() =>
+  backendEntitlement.value.upgradeAction === 'upload-license'
+    ? ('page.license.openSettings' as App.I18n.I18nKey)
+    : primaryActionKey.value
+);
+const secondaryActionKey = computed(() => `page.accessGate.${fallbackType.value}.secondary` as App.I18n.I18nKey);
 const backendEntitlementRows = computed(() =>
   [
     {
@@ -101,6 +106,11 @@ const backendEntitlementRows = computed(() =>
   ].filter(row => row.value)
 );
 const hasBackendEntitlement = computed(() => backendEntitlementRows.value.length > 0);
+const primaryActionPath = computed(() =>
+  backendEntitlement.value.upgradeAction === 'upload-license'
+    ? '/settings'
+    : primaryActionDestinations[fallbackType.value]
+);
 
 function resolveFallbackType(): Api.Auth.AccessFallback {
   if (mergedAccessMeta.value.orgRequired && !authStore.currentOrgId) {
@@ -113,7 +123,7 @@ function resolveFallbackType(): Api.Auth.AccessFallback {
 }
 
 function handlePrimaryAction() {
-  router.push(primaryActionDestinations[fallbackType.value]);
+  router.push(primaryActionPath.value);
 }
 
 function handleSecondaryAction() {
@@ -142,7 +152,7 @@ function handleSecondaryAction() {
         </dl>
         <NSpace justify="center">
           <NButton type="primary" @click="handlePrimaryAction">
-            {{ $t(primaryActionKey) }}
+            {{ $t(primaryActionLabelKey) }}
           </NButton>
           <NButton @click="handleSecondaryAction">
             {{ $t(secondaryActionKey) }}

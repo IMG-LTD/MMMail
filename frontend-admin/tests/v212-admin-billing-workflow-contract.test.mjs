@@ -68,7 +68,9 @@ test('v2.2 admin billing exposes stale-state clearing and localized action error
   assert.match(page, /billingActionError/);
   assert.match(page, /setBillingActionError/);
   assert.match(page, /page\.billing\.actionFailed/);
+  assert.match(page, /page\.billing\.noAvailableAction/);
   assert.match(page, /NAlert v-if="billingActionError"/);
+  assert.match(page, /AdminLicenseBridge/);
   assert.match(page, /useBillingCycleOptions/);
   assert.match(page, /usePaymentMethodTypeOptions/);
   assert.match(page, /page\.billing\.paymentMethodType/);
@@ -86,5 +88,10 @@ test('v2.2 admin billing exposes stale-state clearing and localized action error
     assert.match(locale, /paymentMethodPaypal/);
     assert.match(locale, /paymentMethodBitcoin/);
     assert.match(locale, /paymentMethodCash/);
+    assert.match(locale, /licenseBridgeTitle/);
+    assert.match(locale, /publicRepoBoundary/);
+    assert.match(locale, /noAvailableAction/);
+    assert.match(locale, /licenseBridgeStatusMessage/);
+    assert.match(locale, /licenseBridgeRequiredAction/);
   }
 });

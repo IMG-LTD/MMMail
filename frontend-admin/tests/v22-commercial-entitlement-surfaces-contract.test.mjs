@@ -36,12 +36,15 @@ test('settings page exposes license status and file upload workflow', async () =
 
   assert.match(settingsPage, /LicensePanel/);
   assert.match(settingsPage, /EntitlementGate/);
-  assert.match(settingsPage, /role="BILLING_ADMIN"/);
+  assert.match(settingsPage, /org-required/);
+  assert.match(settingsPage, /:requires="\['admin\.read'\]"/);
+  assert.doesNotMatch(settingsPage, /role="BILLING_ADMIN"[\s\S]{0,120}<LicensePanel/);
   assert.match(settingsPage, /fallback="forbidden"/);
   assert.match(licensePanel, /readCommercialLicenseStatus/);
   assert.match(licensePanel, /uploadCommercialLicenseFile/);
   assert.match(licensePanel, /useAuthStore/);
   assert.match(licensePanel, /refreshUserInfo/);
+  assert.match(licensePanel, /refreshLicenseStatusAndEntitlements/);
   assert.match(licensePanel, /refreshEntitlementsFailed/);
   assert.match(licensePanel, /NUpload/);
   assert.match(licensePanel, /NUploadDragger/);
@@ -56,10 +59,24 @@ test('settings page exposes license status and file upload workflow', async () =
 });
 
 test('admin billing shows external license billing status without payment success copy', async () => {
-  const adminPage = await readSource('src/views/admin/index.vue');
+  const [adminPage, licenseBridge] = await Promise.all([
+    readSource('src/views/admin/index.vue'),
+    readSource('src/views/admin/modules/AdminLicenseBridge.vue')
+  ]);
 
   assert.match(adminPage, /readCommercialLicenseStatus/);
   assert.match(adminPage, /commercialLicenseStatus/);
+  assert.match(adminPage, /AdminLicenseBridge/);
+  assert.match(licenseBridge, /openLicenseSettings/);
+  assert.match(licenseBridge, /\/settings#license/);
+  assert.match(licenseBridge, /stateTagType/);
+  assert.match(licenseBridge, /licenseBridgeStatusMessage/);
+  assert.match(licenseBridge, /requiredAction/);
+  assert.match(licenseBridge, /externalBillingStatus/);
+  assert.match(licenseBridge, /expiresAt/);
+  assert.match(licenseBridge, /syncedAt/);
+  assert.match(licenseBridge, /page\.billing\.publicRepoBoundary/);
+  assert.match(licenseBridge, /page\.license\.openSettings/);
   assert.match(adminPage, /billingLoadError/);
   assert.match(adminPage, /commercialLicenseLoadError/);
   assert.match(adminPage, /formatApiFailure/);
@@ -126,6 +143,9 @@ test('blocked commercial state consumes backend entitlement details and is local
   assert.match(gate, /currentEdition/);
   assert.match(gate, /upgradeAction/);
   assert.match(gate, /backendEntitlement/);
+  assert.match(gate, /primaryActionLabelKey/);
+  assert.match(gate, /page\.license\.openSettings/);
+  assert.match(gate, /upload-license/);
 
   for (const locale of localizedSources) {
     assert.match(locale, /license:\s*{/);
@@ -133,6 +153,8 @@ test('blocked commercial state consumes backend entitlement details and is local
     assert.match(locale, /currentEdition/);
     assert.match(locale, /upgradeAction/);
     assert.match(locale, /externalBillingStatus/);
+    assert.match(locale, /openSettings/);
+    assert.match(locale, /refreshEntitlementsFailed/);
   }
 });
 
