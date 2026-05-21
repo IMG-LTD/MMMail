@@ -42,7 +42,12 @@ class BackendV22SelfHostedOnboardingContractTest {
 
     @DynamicPropertySource
     static void datasource(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.driver-class-name", () -> "org.h2.Driver");
         registry.add("spring.datasource.url", () -> DB_URL);
+        registry.add("spring.datasource.username", () -> "sa");
+        registry.add("spring.datasource.password", () -> "test-password");
+        registry.add("spring.flyway.enabled", () -> "false");
+        registry.add("spring.sql.init.mode", () -> "always");
         registry.add("mmmail.bootstrap.admin-token", () -> BOOTSTRAP_TOKEN);
     }
 
