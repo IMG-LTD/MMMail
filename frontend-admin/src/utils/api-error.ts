@@ -4,6 +4,7 @@ type ApiFailureKey = 'code' | 'traceId' | 'requestId' | 'requiredAction';
 
 const DETAIL_KEYS: readonly ApiFailureKey[] = ['code', 'traceId', 'requestId', 'requiredAction'];
 const MESSAGE_KEYS = ['message', 'msg', 'error', 'reason'] as const;
+const REQUEST_ID_HEADERS = ['x-request-id', 'X-Request-Id', 'request-id'] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -31,11 +32,35 @@ function responsePayload(error: Record<string, unknown>): unknown {
   return error;
 }
 
+function responseHeaders(error: Record<string, unknown>): unknown {
+  const response = error.response;
+  return isRecord(response) ? response.headers : undefined;
+}
+
+function headerText(headers: unknown, names: readonly string[]): string {
+  if (!isRecord(headers)) return '';
+
+  const getHeader = headers.get;
+  if (typeof getHeader === 'function') {
+    for (const name of names) {
+      const text = stringifyValue(getHeader.call(headers, name));
+      if (text) return text;
+    }
+  }
+
+  return firstText(headers, names);
+}
+
+function withHeaderDetails(record: Record<string, unknown>, error: Record<string, unknown>) {
+  const requestId = record.requestId || headerText(responseHeaders(error), REQUEST_ID_HEADERS);
+  return requestId ? { ...record, requestId } : record;
+}
+
 function errorRecord(error: unknown): Record<string, unknown> | null {
   if (!isRecord(error)) return null;
 
   const payload = responsePayload(error);
-  if (isRecord(payload)) return payload;
+  if (isRecord(payload)) return withHeaderDetails(payload, error);
 
   const message = stringifyValue(payload || error.message);
   return message ? { message } : error;

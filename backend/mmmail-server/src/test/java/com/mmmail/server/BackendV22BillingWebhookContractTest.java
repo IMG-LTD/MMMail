@@ -138,11 +138,15 @@ class BackendV22BillingWebhookContractTest {
         assertThat(signatureDoc).contains("X-MMMail-Billing-Signature", "HMAC-SHA256", "v1=");
 
         String migration = Files.readString(repoPath("backend/mmmail-server/src/main/resources/db/migration/V38__billing_webhook_init.sql"));
+        String stateMachine = Files.readString(repoPath(
+                "backend/mmmail-server/src/main/java/com/mmmail/server/commercial/SubscriptionStateMachine.java"
+        ));
         assertThat(migration).contains("-- DESCRIPTION:", "-- ROLLBACK:");
         assertThat(migration).contains("create table if not exists billing_webhook_event");
         assertThat(migration).contains("create table if not exists org_subscription_state");
         assertThat(migration).contains("event_id varchar(128) not null primary key");
         assertThat(migration).contains("schema_version = '38'");
+        assertThat(stateMachine).contains("@Transactional");
 
         String security = Files.readString(repoPath("backend/mmmail-server/src/main/java/com/mmmail/server/config/SecurityConfig.java"));
         String exceptionHandler = Files.readString(repoPath(

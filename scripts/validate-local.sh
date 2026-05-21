@@ -302,8 +302,17 @@ echo "[validate-local] compose assets"
 require_docker_access
 docker compose --env-file "$tmp_env_standard" -f docker-compose.yml config >/tmp/mmmail-docker-compose.log 2>&1
 docker compose --env-file "$tmp_env_minimal" -f docker-compose.minimal.yml config >/tmp/mmmail-docker-compose-minimal.log 2>&1
-echo "[validate-local] compose image smoke"
+echo "[validate-local] compose image smoke (minimal)"
 bash scripts/smoke-docker-compose.sh >/tmp/mmmail-compose-smoke.log 2>&1
+echo "[validate-local] compose image smoke (standard)"
+MMMAIL_SMOKE_COMPOSE_FILE=docker-compose.yml \
+MMMAIL_SMOKE_PROJECT_NAME=mmmail-smoke-standard \
+MMMAIL_SMOKE_FRONTEND_PORT=13002 \
+MMMAIL_SMOKE_BACKEND_PORT=18082 \
+MMMAIL_SMOKE_MYSQL_PORT=13317 \
+MMMAIL_SMOKE_REDIS_PORT=16390 \
+MMMAIL_SMOKE_NACOS_PORT=18849 \
+  bash scripts/smoke-docker-compose.sh >/tmp/mmmail-compose-smoke-standard.log 2>&1
 
 echo "[validate-local] secure defaults"
 if grep -nE "change-me|please-change-me-before-production-use" \

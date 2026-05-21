@@ -25,6 +25,7 @@ public class RequestActionRateLimitFilter extends OncePerRequestFilter {
     private static final String V2_MAIL_SEND_PATH = "/api/v2/mail/send";
     private static final String WEB_PUSH_TEST_PATH = "/api/v1/web-push/test";
     private static final String COMMAND_RUN_PATH = "/api/v2/command-center/runs";
+    private static final String OIDC_LOGIN_START_PATH = "/api/v2/auth/oidc/login";
     private static final Pattern COMMAND_RUN_MUTATION_PATH =
             Pattern.compile("^/api/v2/command-center/runs/[^/]+/(cancel|retry)$");
 
@@ -41,7 +42,7 @@ public class RequestActionRateLimitFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         RateLimitedAction action = resolveAction(request);
         Long userId = currentUserId();
-        if (action == null || userId == null) {
+        if (action == null || action.requiresUser() && userId == null) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -68,6 +69,9 @@ public class RequestActionRateLimitFilter extends OncePerRequestFilter {
         }
         if (COMMAND_RUN_PATH.equals(path) || COMMAND_RUN_MUTATION_PATH.matcher(path).matches()) {
             return RateLimitedAction.COMMAND_RUN;
+        }
+        if (OIDC_LOGIN_START_PATH.equals(path)) {
+            return RateLimitedAction.OIDC_LOGIN_START;
         }
         return null;
     }
@@ -104,8 +108,23 @@ public class RequestActionRateLimitFilter extends OncePerRequestFilter {
             void record(SecurityRateLimitService service, Long userId, String ipAddress) {
                 service.recordCommandRunAttempt(userId, ipAddress);
             }
+        },
+        OIDC_LOGIN_START {
+            @Override
+            void record(SecurityRateLimitService service, Long userId, String ipAddress) {
+                service.recordOidcLoginStartAttempt(ipAddress);
+            }
+
+            @Override
+            boolean requiresUser() {
+                return false;
+            }
         };
 
         abstract void record(SecurityRateLimitService service, Long userId, String ipAddress);
+
+        boolean requiresUser() {
+            return true;
+        }
     }
 }

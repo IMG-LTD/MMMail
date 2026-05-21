@@ -36,6 +36,7 @@ import { ErrorState } from '@/components/feedback';
 import { useOrgStore } from '@/store/modules/org';
 import { $t } from '@/locales';
 import { formatApiFailure } from '@/utils/api-error';
+import { useBillingCycleOptions, usePaymentMethodTypeOptions } from './billing-options';
 import OidcSetupEntry from './modules/OidcSetupEntry.vue';
 
 defineOptions({ name: 'Admin' });
@@ -55,6 +56,7 @@ const billingCenter = ref<Api.Billing.Center | null>(null);
 const commercialLicenseStatus = ref<Api.Billing.CommercialLicenseStatus | null>(null);
 const billingLoadError = ref('');
 const commercialLicenseLoadError = ref('');
+const billingActionError = ref('');
 const quotePreview = ref<Api.Billing.Quote | null>(null);
 const checkoutDraft = ref<Api.Billing.CheckoutDraft | null>(null);
 const selectedBillingAction = ref<Api.Billing.SubscriptionAction | null>(null);
@@ -75,16 +77,8 @@ const paymentMethodModel = reactive<Api.Billing.PaymentMethodPayload>({
   makeDefault: true
 });
 
-const billingCycleOptions = [
-  { label: 'MONTHLY', value: 'MONTHLY' },
-  { label: 'ANNUAL', value: 'ANNUAL' }
-];
-const paymentMethodTypeOptions = [
-  { label: 'CARD', value: 'CARD' },
-  { label: 'PAYPAL', value: 'PAYPAL' },
-  { label: 'BITCOIN', value: 'BITCOIN' },
-  { label: 'CASH', value: 'CASH' }
-];
+const billingCycleOptions = useBillingCycleOptions();
+const paymentMethodTypeOptions = usePaymentMethodTypeOptions();
 
 const domainColumns = computed(() => [
   { title: $t('page.admin.domains'), key: 'domain' },
@@ -113,7 +107,7 @@ const offerColumns = computed(() => [
 ]);
 const paymentMethodColumns = computed(() => [
   { title: $t('page.billing.paymentMethods'), key: 'displayLabel' },
-  { title: $t('page.settings.mailAddressMode'), key: 'methodType' },
+  { title: $t('page.billing.paymentMethodType'), key: 'methodType' },
   { title: $t('page.billing.defaultPayment'), key: 'defaultMethod' }
 ]);
 const offerOptions = computed(() => pricingOffers.value.map(item => ({ label: item.name, value: item.code })));
@@ -140,19 +134,26 @@ async function loadOrgAdmin() {
 
 async function loadBilling() {
   billingLoadError.value = '';
+  billingActionError.value = '';
   const [offersResult, billingOverviewResult, billingCenterResult] = await Promise.all([
     listSuitePricingOffers(),
     readSuiteBillingOverview(),
     readSuiteBillingCenter()
   ]);
-
-  if (!offersResult.error) pricingOffers.value = offersResult.data;
-  if (!billingOverviewResult.error) billingOverview.value = billingOverviewResult.data;
-  if (!billingCenterResult.error) billingCenter.value = billingCenterResult.data;
-  billingLoadError.value = [offersResult.error, billingOverviewResult.error, billingCenterResult.error]
+  const loadError = [offersResult.error, billingOverviewResult.error, billingCenterResult.error]
     .filter(Boolean)
     .map(error => formatApiFailure(error, $t('page.billing.loadFailed')))
     .join('\n');
+
+  if (loadError) {
+    clearBillingData();
+    billingLoadError.value = loadError;
+    return;
+  }
+
+  pricingOffers.value = offersResult.data ?? [];
+  billingOverview.value = billingOverviewResult.data;
+  billingCenter.value = billingCenterResult.data;
   applyDefaultOffer();
 }
 
@@ -165,7 +166,10 @@ async function loadCommercialLicenseStatus() {
 
   const { data, error } = await readCommercialLicenseStatus();
   if (!error) commercialLicenseStatus.value = data;
-  if (error) commercialLicenseLoadError.value = formatApiFailure(error, $t('page.license.loadFailed'));
+  if (error) {
+    clearCommercialLicenseStatus();
+    commercialLicenseLoadError.value = formatApiFailure(error, $t('page.license.loadFailed'));
+  }
 }
 
 async function loadAdmin() {
@@ -192,12 +196,32 @@ function formatCents(value?: number) {
   return ((value || 0) / CURRENCY_MINOR_UNIT).toFixed(2);
 }
 
+function clearBillingData() {
+  pricingOffers.value = [];
+  billingOverview.value = null;
+  billingCenter.value = null;
+  quotePreview.value = null;
+  checkoutDraft.value = null;
+}
+
+function clearCommercialLicenseStatus() {
+  commercialLicenseStatus.value = null;
+}
+
+function setBillingActionError(error: unknown) {
+  billingActionError.value = formatApiFailure(error, $t('page.billing.actionFailed'));
+}
+
 async function submitQuote() {
   const { data, error } = await createSuiteBillingQuote(billingQuotePayload());
 
   if (!error) {
+    billingActionError.value = '';
     quotePreview.value = data;
+    return;
   }
+  quotePreview.value = null;
+  setBillingActionError(error);
 }
 
 async function submitCheckoutDraft() {
@@ -208,8 +232,12 @@ async function submitCheckoutDraft() {
   });
 
   if (!error) {
+    billingActionError.value = '';
     checkoutDraft.value = data;
+    return;
   }
+  checkoutDraft.value = null;
+  setBillingActionError(error);
 }
 
 async function submitPaymentMethod() {
@@ -220,8 +248,11 @@ async function submitPaymentMethod() {
   const { data, error } = await addSuiteBillingPaymentMethod(paymentMethodModel);
 
   if (!error) {
+    billingActionError.value = '';
     billingCenter.value = data;
+    return;
   }
+  setBillingActionError(error);
 }
 
 async function setDefaultPaymentMethod() {
@@ -234,8 +265,11 @@ async function setDefaultPaymentMethod() {
   const { data, error } = await setSuiteBillingDefaultPaymentMethod({ paymentMethodId: method.id });
 
   if (!error) {
+    billingActionError.value = '';
     billingCenter.value = data;
+    return;
   }
+  setBillingActionError(error);
 }
 
 function openSubscriptionActionDrawer() {
@@ -253,9 +287,12 @@ async function confirmSubscriptionAction() {
   });
 
   if (!error) {
+    billingActionError.value = '';
     billingCenter.value = data;
     subscriptionActionDrawerOpen.value = false;
+    return;
   }
+  setBillingActionError(error);
 }
 
 onMounted(loadAdmin);
@@ -321,6 +358,9 @@ onMounted(loadAdmin);
               </NAlert>
               <NAlert v-if="commercialLicenseLoadError" type="error" :title="$t('page.license.loadFailed')">
                 <div class="api-error-detail">{{ commercialLicenseLoadError }}</div>
+              </NAlert>
+              <NAlert v-if="billingActionError" type="error" :title="$t('page.billing.actionFailed')">
+                <div class="api-error-detail">{{ billingActionError }}</div>
               </NAlert>
               <NGrid
                 data-testid="billing-status-a11y-scope"
@@ -390,7 +430,6 @@ onMounted(loadAdmin);
                 </NGi>
               </NGrid>
 
-              <!-- info-only, see v213-closure-spec-v1.1 §2.1 -->
               <NAlert v-if="quotePreview" type="info" :title="$t('page.billing.quote')">
                 {{ quotePreview.offerName }} · {{ quotePreview.currencyCode }}
                 {{ formatCents(quotePreview.invoiceSummary.totalCents) }}
@@ -407,7 +446,7 @@ onMounted(loadAdmin);
                     <NSpace vertical>
                       <NDataTable :columns="paymentMethodColumns" :data="billingCenter?.paymentMethods || []" />
                       <NForm :model="paymentMethodModel" label-placement="top">
-                        <NFormItem path="methodType" :label="$t('page.settings.mailAddressMode')">
+                        <NFormItem path="methodType" :label="$t('page.billing.paymentMethodType')">
                           <NSelect v-model:value="paymentMethodModel.methodType" :options="paymentMethodTypeOptions" />
                         </NFormItem>
                         <NFormItem path="displayLabel" :label="$t('page.billing.paymentMethods')">
@@ -442,7 +481,6 @@ onMounted(loadAdmin);
     <NDrawer v-model:show="subscriptionActionDrawerOpen" :width="420">
       <NDrawerContent :title="$t('page.billing.subscriptions')">
         <NSpace vertical>
-          <!-- info-only, see v213-closure-spec-v1.1 §2.1 -->
           <NAlert type="warning" :title="selectedBillingAction?.actionCode || $t('common.noData')" />
           <NButton type="primary" block @click="confirmSubscriptionAction">
             {{ $t('page.billing.runAction') }}

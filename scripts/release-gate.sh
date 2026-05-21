@@ -177,7 +177,17 @@ step_legacy_frontend_freeze() {
 }
 
 step_compose_smoke() {
+  echo "[compose-smoke] compose-image-smoke-minimal"
   bash "$ROOT_DIR/scripts/smoke-docker-compose.sh"
+  echo "[compose-smoke] compose-image-smoke-standard"
+  MMMAIL_SMOKE_COMPOSE_FILE=docker-compose.yml \
+  MMMAIL_SMOKE_PROJECT_NAME=mmmail-smoke-standard \
+  MMMAIL_SMOKE_FRONTEND_PORT=13002 \
+  MMMAIL_SMOKE_BACKEND_PORT=18082 \
+  MMMAIL_SMOKE_MYSQL_PORT=13317 \
+  MMMAIL_SMOKE_REDIS_PORT=16390 \
+  MMMAIL_SMOKE_NACOS_PORT=18849 \
+    bash "$ROOT_DIR/scripts/smoke-docker-compose.sh"
 }
 
 run_step  1 "docker-group"        docker-group        step_docker_group

@@ -54,3 +54,37 @@ test('v2.1.2 admin page binds billing offers, quote preview, draft creation, and
   assert.match(page, /NDrawer/);
   assert.match(page, /NForm/);
 });
+
+test('v2.2 admin billing exposes stale-state clearing and localized action errors', async () => {
+  const [page, billingOptions, enCommercial, zhCommercial] = await Promise.all([
+    read('src/views/admin/index.vue'),
+    read('src/views/admin/billing-options.ts'),
+    read('src/locales/langs/v22-commercial/en-us.ts'),
+    read('src/locales/langs/v22-commercial/zh-cn.ts')
+  ]);
+
+  assert.match(page, /clearBillingData/);
+  assert.match(page, /clearCommercialLicenseStatus/);
+  assert.match(page, /billingActionError/);
+  assert.match(page, /setBillingActionError/);
+  assert.match(page, /page\.billing\.actionFailed/);
+  assert.match(page, /NAlert v-if="billingActionError"/);
+  assert.match(page, /useBillingCycleOptions/);
+  assert.match(page, /usePaymentMethodTypeOptions/);
+  assert.match(page, /page\.billing\.paymentMethodType/);
+  assert.doesNotMatch(page, /\$t\('page\.settings\.mailAddressMode'\)[\s\S]{0,80}methodType/);
+  assert.match(billingOptions, /computed/);
+  assert.match(billingOptions, /page\.billing\.cycleMonthly/);
+  assert.match(billingOptions, /page\.billing\.paymentMethodCard/);
+
+  for (const locale of [enCommercial, zhCommercial]) {
+    assert.match(locale, /actionFailed/);
+    assert.match(locale, /cycleMonthly/);
+    assert.match(locale, /cycleAnnual/);
+    assert.match(locale, /paymentMethodType/);
+    assert.match(locale, /paymentMethodCard/);
+    assert.match(locale, /paymentMethodPaypal/);
+    assert.match(locale, /paymentMethodBitcoin/);
+    assert.match(locale, /paymentMethodCash/);
+  }
+});

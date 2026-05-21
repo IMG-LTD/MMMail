@@ -19,11 +19,13 @@ public class SecurityRateLimitService {
     private static final String MAIL_SEND_SCOPE = "mail-send";
     private static final String WEB_PUSH_TEST_SCOPE = "web-push-test";
     private static final String COMMAND_RUN_SCOPE = "command-run";
+    private static final String OIDC_LOGIN_START_SCOPE = "oidc-login-start";
     private static final String LOGIN_LIMIT_MESSAGE = "Too many login attempts. Try again later.";
     private static final String CLIENT_ERRORS_LIMIT_MESSAGE = "Client error reporting is temporarily rate limited";
     private static final String MAIL_SEND_LIMIT_MESSAGE = "Mail sending is temporarily rate limited";
     private static final String WEB_PUSH_TEST_LIMIT_MESSAGE = "Web Push test delivery is temporarily rate limited";
     private static final String COMMAND_RUN_LIMIT_MESSAGE = "Command execution is temporarily rate limited";
+    private static final String OIDC_LOGIN_START_LIMIT_MESSAGE = "OIDC login start is temporarily rate limited";
 
     private final Map<String, WindowCounter> counters = new ConcurrentHashMap<>();
     private final MeterRegistry meterRegistry;
@@ -109,6 +111,15 @@ public class SecurityRateLimitService {
                 actionKey(COMMAND_RUN_SCOPE, userId, ipAddress),
                 commandRunPolicy,
                 COMMAND_RUN_LIMIT_MESSAGE
+        ));
+    }
+
+    public void recordOidcLoginStartAttempt(String ipAddress) {
+        recordLimitedAction(new RateLimitedAction(
+                OIDC_LOGIN_START_SCOPE,
+                actionKey(OIDC_LOGIN_START_SCOPE, null, ipAddress),
+                new RateLimitPolicy(loginWindowMs, loginMaxAttempts),
+                OIDC_LOGIN_START_LIMIT_MESSAGE
         ));
     }
 

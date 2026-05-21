@@ -168,16 +168,10 @@ fs.writeFileSync(uploadFile, JSON.stringify({ licenseKey: `${signingInput}.${sig
 NODE
 }
 
-assert_auth_and_license_upload() {
-  local email="smoke-$(date +%s)-$RANDOM@mmmail.local"
-  local org_name="Smoke Org $(date +%s)-$RANDOM"
+register_smoke_user() {
+  local email="$1"
   local payload
   local response
-  local access_token
-  local org_response
-  local org_id
-  local status_response
-  local upload_response
 
   payload="$(node -e '
 const [email, key, value] = process.argv.slice(1);
@@ -187,14 +181,20 @@ console.log(JSON.stringify({ email, [key]: value, displayName: "Smoke User" }));
     -H 'content-type: application/json' \
     -d "$payload" \
     "http://127.0.0.1:$BACKEND_PORT/api/v2/auth/register")"
-  access_token="$(node -e "
+  node -e "
 const body = JSON.parse(process.argv[1]);
 if (body.code !== 0 || !body.data?.accessToken) {
   throw new Error('register smoke did not return an access token');
 }
 process.stdout.write(body.data.accessToken);
-" "$response")"
+" "$response"
+}
 
+create_smoke_org() {
+  local access_token="$1"
+  local org_name="$2"
+  local org_response
+  local payload
   payload="$(node -e '
 const [name] = process.argv.slice(1);
 console.log(JSON.stringify({ name }));
@@ -204,14 +204,19 @@ console.log(JSON.stringify({ name }));
     -H "Authorization: Bearer $access_token" \
     -d "$payload" \
     "http://127.0.0.1:$BACKEND_PORT/api/v1/orgs")"
-  org_id="$(node -e "
+  node -e "
 const body = JSON.parse(process.argv[1]);
 if (body.code !== 0 || !body.data?.id) {
   throw new Error('org smoke did not return an org id');
 }
 process.stdout.write(String(body.data.id));
-" "$org_response")"
+" "$org_response"
+}
 
+assert_initial_license_missing() {
+  local access_token="$1"
+  local org_id="$2"
+  local status_response
   status_response="$(curl -fsS \
     -H "Authorization: Bearer $access_token" \
     -H "X-MMMAIL-ORG-ID: $org_id" \
@@ -222,7 +227,12 @@ if (body.code !== 0 || body.data?.state !== 'MISSING') {
   throw new Error('license status smoke did not start from MISSING');
 }
 " "$status_response"
+}
 
+upload_smoke_license() {
+  local access_token="$1"
+  local org_id="$2"
+  local upload_response
   write_smoke_license_file "$org_id"
   upload_response="$(curl -fsS \
     -H "Authorization: Bearer $access_token" \
@@ -239,6 +249,18 @@ if (!features.includes('license.management') || !features.includes('billing.admi
   throw new Error('license file upload smoke missed expected features');
 }
 " "$upload_response"
+}
+
+assert_auth_and_license_upload() {
+  local email="smoke-$(date +%s)-$RANDOM@mmmail.local"
+  local org_name="Smoke Org $(date +%s)-$RANDOM"
+  local access_token
+  local org_id
+
+  access_token="$(register_smoke_user "$email")"
+  org_id="$(create_smoke_org "$access_token" "$org_name")"
+  assert_initial_license_missing "$access_token" "$org_id"
+  upload_smoke_license "$access_token" "$org_id"
 }
 
 trap cleanup EXIT

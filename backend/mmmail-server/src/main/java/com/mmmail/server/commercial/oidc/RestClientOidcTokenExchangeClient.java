@@ -8,6 +8,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 @Service
 public class RestClientOidcTokenExchangeClient implements OidcTokenExchangeClient {
@@ -28,12 +29,17 @@ public class RestClientOidcTokenExchangeClient implements OidcTokenExchangeClien
     @Override
     public OidcTokenResponse exchange(OidcClientConfig config, OidcStateRecord state, String code) {
         requireExchangeInput(state, code);
-        OidcTokenResponse response = restClient.post()
-                .uri(OidcIssuerUris.tokenEndpoint(config.issuerUri()))
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .body(tokenRequest(config, state, code.trim()))
-                .retrieve()
-                .body(OidcTokenResponse.class);
+        OidcTokenResponse response;
+        try {
+            response = restClient.post()
+                    .uri(OidcIssuerUris.tokenEndpoint(config.issuerUri()))
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(tokenRequest(config, state, code.trim()))
+                    .retrieve()
+                    .body(OidcTokenResponse.class);
+        } catch (RestClientException ex) {
+            throw new BizException(ErrorCode.SESSION_INVALID, "OIDC token exchange failed");
+        }
         if (response == null || !StringUtils.hasText(response.idToken())) {
             throw new BizException(ErrorCode.SESSION_INVALID, "OIDC token response did not include id_token");
         }

@@ -259,8 +259,19 @@ jobs:
       - name: Run docker-backed e2e baseline
         run: bash scripts/run-tests-docker.sh e2e
 
-      - name: Run compose image smoke
+      - name: Run minimal compose image smoke
         run: bash scripts/smoke-docker-compose.sh
+
+      - name: Run standard compose image smoke
+        run: |
+          MMMAIL_SMOKE_COMPOSE_FILE=docker-compose.yml \
+          MMMAIL_SMOKE_PROJECT_NAME=mmmail-smoke-standard \
+          MMMAIL_SMOKE_FRONTEND_PORT=13002 \
+          MMMAIL_SMOKE_BACKEND_PORT=18082 \
+          MMMAIL_SMOKE_MYSQL_PORT=13317 \
+          MMMAIL_SMOKE_REDIS_PORT=16390 \
+          MMMAIL_SMOKE_NACOS_PORT=18849 \
+            bash scripts/smoke-docker-compose.sh
 
       - name: Tear down stack
         if: always()

@@ -7,6 +7,7 @@ import com.mmmail.common.exception.ErrorCode;
 import com.mmmail.identity.session.RefreshTokenHasher;
 import com.mmmail.server.mapper.UserAccountMapper;
 import com.mmmail.server.mapper.UserSessionMapper;
+import com.mmmail.server.model.dto.CreateOrgRequest;
 import com.mmmail.server.model.dto.LoginRequest;
 import com.mmmail.server.model.dto.RegisterRequest;
 import com.mmmail.server.model.entity.OrgMember;
@@ -35,6 +36,11 @@ import java.util.UUID;
 @Service
 public class AuthService {
 
+    private static final String ROLE_ADMIN = "ADMIN";
+    private static final String ROLE_USER = "USER";
+    private static final String BOOTSTRAP_ORG_SUFFIX = " Workspace";
+    private static final int MAX_BOOTSTRAP_ORG_NAME_LENGTH = 128;
+
     private final UserAccountMapper userAccountMapper;
     private final UserSessionMapper userSessionMapper;
     private final PasswordEncoder passwordEncoder;
@@ -47,6 +53,7 @@ public class AuthService {
     private final FeatureFlagService featureFlagService;
     private final OrgAccessService orgAccessService;
     private final OrgProductAccessService orgProductAccessService;
+    private final OrgService orgService;
     private final long refreshExpireHours;
 
     public AuthService(
@@ -62,6 +69,7 @@ public class AuthService {
             FeatureFlagService featureFlagService,
             OrgAccessService orgAccessService,
             OrgProductAccessService orgProductAccessService,
+            OrgService orgService,
             @Value("${mmmail.refresh-token-expire-hours:168}") long refreshExpireHours
     ) {
         this.userAccountMapper = userAccountMapper;
@@ -76,6 +84,7 @@ public class AuthService {
         this.featureFlagService = featureFlagService;
         this.orgAccessService = orgAccessService;
         this.orgProductAccessService = orgProductAccessService;
+        this.orgService = orgService;
         this.refreshExpireHours = refreshExpireHours;
     }
 
@@ -101,13 +110,14 @@ public class AuthService {
         userAccountMapper.insert(user);
 
         auditService.record(user.getId(), "REGISTER", "User registered", ipAddress);
+        bootstrapOwnerOrgIfRequired(user, ipAddress);
         return buildAuthResponse(user);
     }
 
     private String registrationRole() {
         Long activeUsers = userAccountMapper.selectCount(new LambdaQueryWrapper<UserAccount>()
                 .eq(UserAccount::getDeleted, 0));
-        return activeUsers == null || activeUsers == 0 ? "ADMIN" : "USER";
+        return activeUsers == null || activeUsers == 0 ? ROLE_ADMIN : ROLE_USER;
     }
 
     @Transactional
@@ -134,6 +144,7 @@ public class AuthService {
         securityRateLimitService.resetLoginFailures(normalizedEmail, normalizedIpAddress);
         auditService.record(user.getId(), "LOGIN_SUCCESS", "User login success", normalizedIpAddress);
         LoginRiskAssessment risk = loginRiskService.recordSuccess(user.getId(), normalizedEmail, normalizedIpAddress);
+        bootstrapOwnerOrgIfRequired(user, normalizedIpAddress);
         return buildAuthResponse(user, risk, normalizedIpAddress);
     }
 
@@ -380,6 +391,24 @@ public class AuthService {
     }
 
     private record OrgAccessSnapshot(String currentOrgId, List<String> entitlements) {
+    }
+
+    private void bootstrapOwnerOrgIfRequired(UserAccount user, String ipAddress) {
+        if (!ROLE_ADMIN.equals(user.getRole())) {
+            return;
+        }
+        if (!orgAccessService.listActiveMemberships(user.getId()).isEmpty()) {
+            return;
+        }
+        orgService.createOrg(user.getId(), new CreateOrgRequest(defaultBootstrapOrgName(user)), ipAddress);
+    }
+
+    private String defaultBootstrapOrgName(UserAccount user) {
+        String name = resolveUserName(user) + BOOTSTRAP_ORG_SUFFIX;
+        if (name.length() <= MAX_BOOTSTRAP_ORG_NAME_LENGTH) {
+            return name;
+        }
+        return name.substring(0, MAX_BOOTSTRAP_ORG_NAME_LENGTH);
     }
 
     private void recordHighRiskAuditIfNeeded(

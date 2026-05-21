@@ -144,6 +144,17 @@ class BackendV22OidcSsoSecurityContractTest {
     }
 
     @Test
+    void idTokenValidatorShouldExposeDecoderFailuresAsSessionInvalid() {
+        DefaultOidcIdTokenValidator validator = new DefaultOidcIdTokenValidator((issuerUri, token) -> {
+            throw new IllegalArgumentException("bad signature");
+        });
+
+        assertThatThrownBy(() -> validator.validate(keycloakConfig(), oidcTokens(), "nonce-token"))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("OIDC id_token validation failed");
+    }
+
+    @Test
     void idTokenValidatorShouldReturnIdentityForVerifiedEmailClaim() {
         DefaultOidcIdTokenValidator validator = new DefaultOidcIdTokenValidator((issuerUri, token) -> idToken(true));
 
@@ -179,6 +190,10 @@ class BackendV22OidcSsoSecurityContractTest {
         assertThat(validateLocal).contains("BackendV22OidcSsoSecurityContractTest");
         assertThat(ci).contains("BackendV22OidcSsoSecurityContractTest");
         assertThat(spec).contains("BackendV22OidcSsoSecurityContractTest");
+        assertThat(readServerJava("commercial/oidc/RestClientOidcTokenExchangeClient.java"))
+                .contains("RestClientException", "OIDC token exchange failed");
+        assertThat(readServerJava("security/RequestActionRateLimitFilter.java"))
+                .contains("/api/v2/auth/oidc/login", "recordOidcLoginStartAttempt");
     }
 
     private OidcSsoService oidcService(OidcRuntimeSettings runtimeSettings) {

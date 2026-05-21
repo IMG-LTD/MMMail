@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class SubscriptionStateMachine {
@@ -30,6 +31,7 @@ public class SubscriptionStateMachine {
         this.clock = clock;
     }
 
+    @Transactional
     public BillingWebhookApplyResult apply(BillingWebhookEvent event) {
         Instant processedAt = clock.instant();
         if (!eventRepository.markProcessed(event, processedAt)) {

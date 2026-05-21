@@ -22,12 +22,22 @@ public class DefaultOidcIdTokenValidator implements OidcIdTokenValidator {
         if (tokens == null || !StringUtils.hasText(tokens.idToken())) {
             throw new BizException(ErrorCode.SESSION_INVALID, "OIDC id_token is required");
         }
-        Jwt jwt = jwtDecoderFactory.decode(config.issuerUri(), tokens.idToken());
+        Jwt jwt = decodeIdToken(config, tokens);
         validateIssuer(config, jwt);
         validateAudience(config, jwt);
         validateNonce(jwt, nonce);
         validateEmailVerified(jwt);
         return identity(jwt);
+    }
+
+    private Jwt decodeIdToken(OidcClientConfig config, OidcTokenResponse tokens) {
+        try {
+            return jwtDecoderFactory.decode(config.issuerUri(), tokens.idToken());
+        } catch (BizException ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
+            throw new BizException(ErrorCode.SESSION_INVALID, "OIDC id_token validation failed");
+        }
     }
 
     private void validateIssuer(OidcClientConfig config, Jwt jwt) {

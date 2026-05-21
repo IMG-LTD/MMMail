@@ -26,4 +26,18 @@ describe('formatApiFailure', () => {
   it('uses the fallback when the error has no structured message', () => {
     expect(formatApiFailure(undefined, 'Load failed')).toBe('Load failed');
   });
+
+  it('keeps response header request id visible when the backend returns a plain Result body', () => {
+    const message = formatApiFailure(
+      {
+        response: {
+          data: { message: 'License public key is invalid', code: 'PUBLIC_KEY_INVALID' },
+          headers: { 'x-request-id': 'request-from-header' }
+        }
+      },
+      'Upload failed'
+    );
+
+    expect(message).toBe('License public key is invalid · code=PUBLIC_KEY_INVALID · requestId=request-from-header');
+  });
 });
