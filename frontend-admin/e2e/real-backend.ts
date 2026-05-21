@@ -89,7 +89,7 @@ export async function loginViaUi(page: Page, account: E2EAccount) {
 }
 
 export async function waitForAppIdle(page: Page) {
-  await page.locator('#nprogress').waitFor({ state: 'detached', timeout: APP_IDLE_TIMEOUT_MS });
+  await page.locator('#nprogress').waitFor({ state: 'hidden', timeout: APP_IDLE_TIMEOUT_MS });
   await expect(page.locator('vite-error-overlay')).toHaveCount(0);
 }
 

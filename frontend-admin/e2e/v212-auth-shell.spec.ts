@@ -41,7 +41,7 @@ test('fetchRegister creates an account from the redesigned register flow', async
 });
 
 async function waitForAppIdle(page: Page) {
-  await page.locator('#nprogress').waitFor({ state: 'detached' });
+  await page.locator('#nprogress').waitFor({ state: 'hidden' });
   await expect(page.locator('vite-error-overlay')).toHaveCount(0);
 }
 

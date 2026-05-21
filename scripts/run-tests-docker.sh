@@ -38,6 +38,7 @@ BACKEND_WAIT_ATTEMPTS=90
 BACKEND_WAIT_INTERVAL_SECONDS=2
 MYSQL_HOST_PORT="${MMMAIL_TEST_MYSQL_HOST_PORT:-${MMMAIL_MYSQL_HOST_PORT:-13306}}"
 REDIS_HOST_PORT="${MMMAIL_TEST_REDIS_HOST_PORT:-${MMMAIL_REDIS_HOST_PORT:-16379}}"
+NORMALIZE_FRONTEND_GENERATED_TYPES_ON_CLEANUP=0
 
 export MMMAIL_MYSQL_HOST_PORT="$MYSQL_HOST_PORT"
 export MMMAIL_REDIS_HOST_PORT="$REDIS_HOST_PORT"
@@ -87,14 +88,20 @@ compose() {
 
 cleanup() {
   local rc=$?
+  if [[ $NORMALIZE_FRONTEND_GENERATED_TYPES_ON_CLEANUP -eq 1 ]]; then
+    if ! (cd "$ROOT_DIR/frontend-admin" && node scripts/normalize-generated-types.mjs); then
+      rc=1
+    fi
+  fi
   if [[ $KEEP_CONTAINERS -eq 1 ]]; then
     echo "[run-tests-docker] --keep 已设，保留容器（rc=$rc）"
     echo "  排查后清理: docker compose -f $COMPOSE_FILE down -v"
-    return
+    return "$rc"
   fi
   stop_host_backend
   echo "[run-tests-docker] 清理容器与卷..."
   compose down -v --remove-orphans >/dev/null 2>&1 || true
+  return "$rc"
 }
 
 start_infra() {
@@ -210,6 +217,7 @@ run_unit() {
 run_e2e() {
   start_full_stack
   echo "[run-tests-docker] 前端 e2e..."
+  NORMALIZE_FRONTEND_GENERATED_TYPES_ON_CLEANUP=1
   (
     cd frontend-admin
     MMMAIL_E2E_SKIP_DOCKER_SETUP=1 \

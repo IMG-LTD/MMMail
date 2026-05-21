@@ -134,9 +134,10 @@ test('v2.1.2 shipping cleanup scopes imported admin git hooks to frontend-admin'
 });
 
 test('v2.1.2 shipping cleanup keeps release gate from leaving generated route type diffs', async () => {
-  const [packageJson, releaseGate, normalizeScript] = await Promise.all([
+  const [packageJson, releaseGate, dockerRunner, normalizeScript] = await Promise.all([
     read('frontend-admin/package.json').then(JSON.parse),
     read('scripts/release-gate.sh'),
+    read('scripts/run-tests-docker.sh'),
     read('frontend-admin/scripts/normalize-generated-types.mjs')
   ]);
 
@@ -145,6 +146,8 @@ test('v2.1.2 shipping cleanup keeps release gate from leaving generated route ty
   assert.match(packageJson.scripts['gen-route'], /node scripts\/normalize-generated-types\.mjs/);
   assert.match(releaseGate, /release-gate-final-clean-diff\.log/);
   assert.match(releaseGate, /git diff --exit-code/);
+  assert.match(dockerRunner, /NORMALIZE_FRONTEND_GENERATED_TYPES_ON_CLEANUP=1/);
+  assert.match(dockerRunner, /node scripts\/normalize-generated-types\.mjs/);
   assert.match(normalizeScript, /elegant-router\.d\.ts/);
   assert.match(normalizeScript, /\[ \\t\]\+\$/);
 });

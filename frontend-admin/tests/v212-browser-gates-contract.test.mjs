@@ -40,6 +40,7 @@ test('v2.1.2 e2e auth waits for app idle before direct route hops', async () => 
     realBackend,
     authShellSpec,
     commercialA11ySpec,
+    nprogressPlugin,
     businessOverviewSpec,
     mailFlowSpec,
     meetFlowSpec,
@@ -50,6 +51,7 @@ test('v2.1.2 e2e auth waits for app idle before direct route hops', async () => 
     read('e2e/real-backend.ts'),
     read('e2e/v212-auth-shell.spec.ts'),
     read('e2e/v22-commercial-a11y.spec.ts'),
+    read('src/plugins/nprogress.ts'),
     read('e2e/v212-business-overview.spec.ts'),
     read('e2e/v212-mail-flow.spec.ts'),
     read('e2e/v212-meet-flow.spec.ts'),
@@ -60,7 +62,7 @@ test('v2.1.2 e2e auth waits for app idle before direct route hops', async () => 
 
   assert.match(realBackend, /export async function waitForAppIdle/);
   assert.match(realBackend, /export async function gotoAppRoute/);
-  assert.match(realBackend, /locator\('#nprogress'\)\.waitFor\(\{ state: 'detached'/);
+  assert.match(realBackend, /locator\('#nprogress'\)\.waitFor\(\{ state: 'hidden'/);
   assert.match(realBackend, /await page\.goto\('\/login'\);\n\s+await waitForAppIdle\(page\);/);
   assert.match(realBackend, /await page\.goto\(route\);\n\s+await waitForAppIdle\(page\);/);
   assert.match(authShellSpec, /await page\.goto\('\/login'\);\n\s+await waitForAppIdle\(page\);/);
@@ -69,6 +71,11 @@ test('v2.1.2 e2e auth waits for app idle before direct route hops', async () => 
   assert.match(commercialA11ySpec, /async function gotoAppRoute/);
   assert.match(commercialA11ySpec, /await gotoAppRoute\(page, '\/login\/register'\);/);
   assert.match(commercialA11ySpec, /await waitForAppIdle\(page\);/);
+  assert.match(nprogressPlugin, /showSpinner:\s*false/);
+  assert.match(nprogressPlugin, /barSelector:\s*'\.bar'/);
+  assert.match(nprogressPlugin, /spinnerSelector:\s*'\.spinner'/);
+  assert.match(nprogressPlugin, /aria-hidden="true"/);
+  assert.doesNotMatch(nprogressPlugin, /role="bar"|role="spinner"/);
 
   for (const spec of [
     businessOverviewSpec,

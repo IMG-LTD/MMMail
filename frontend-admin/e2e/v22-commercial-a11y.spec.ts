@@ -113,7 +113,7 @@ async function assertNoSevereA11yViolations(page: Page, selector = DOCUMENT_A11Y
 }
 
 async function waitForAppIdle(page: Page) {
-  await page.locator('#nprogress').waitFor({ state: 'detached' });
+  await page.locator('#nprogress').waitFor({ state: 'hidden' });
   await expect(page.locator('vite-error-overlay')).toHaveCount(0);
 }
 
