@@ -25,10 +25,16 @@ public class DsrRequestService {
 
     private final JobRunRepository repository;
     private final ObjectMapper objectMapper;
+    private final DsrSubjectAccessVerifier subjectAccessVerifier;
 
-    public DsrRequestService(JobRunRepository repository, ObjectMapper objectMapper) {
+    public DsrRequestService(
+            JobRunRepository repository,
+            ObjectMapper objectMapper,
+            DsrSubjectAccessVerifier subjectAccessVerifier
+    ) {
         this.repository = repository;
         this.objectMapper = objectMapper;
+        this.subjectAccessVerifier = subjectAccessVerifier;
     }
 
     public DsrJobVo queueExport(
@@ -117,6 +123,7 @@ public class DsrRequestService {
         if (actorUserId == null || orgId == null || request == null || request.subjectUserId() == null) {
             throw new BizException(ErrorCode.INVALID_ARGUMENT, "DSR subjectUserId, actorUserId, and orgId are required");
         }
+        subjectAccessVerifier.requireActiveSubject(orgId, request.subjectUserId());
     }
 
     private DsrErasureMode erasureMode(DsrRequestCreateRequest request) {

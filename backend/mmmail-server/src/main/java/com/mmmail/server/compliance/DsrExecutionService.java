@@ -21,11 +21,18 @@ public class DsrExecutionService {
     private final JdbcTemplate jdbcTemplate;
     private final DataInventoryCatalog catalog;
     private final ObjectMapper objectMapper;
+    private final DsrSubjectAccessVerifier subjectAccessVerifier;
 
-    public DsrExecutionService(JdbcTemplate jdbcTemplate, DataInventoryCatalog catalog, ObjectMapper objectMapper) {
+    public DsrExecutionService(
+            JdbcTemplate jdbcTemplate,
+            DataInventoryCatalog catalog,
+            ObjectMapper objectMapper,
+            DsrSubjectAccessVerifier subjectAccessVerifier
+    ) {
         this.jdbcTemplate = jdbcTemplate;
         this.catalog = catalog;
         this.objectMapper = objectMapper;
+        this.subjectAccessVerifier = subjectAccessVerifier;
     }
 
     public TypedJobRunHandler exportHandler() {
@@ -37,6 +44,7 @@ public class DsrExecutionService {
     }
 
     public String exportSubject(DsrJobPayload payload) {
+        subjectAccessVerifier.requireActiveSubject(payload.orgId(), payload.subjectUserId());
         Map<String, Object> result = baseResult("export", payload);
         Map<String, Object> tables = new LinkedHashMap<>();
         for (DataInventoryEntry entry : catalog.entries()) {
@@ -51,6 +59,7 @@ public class DsrExecutionService {
     }
 
     public String eraseSubject(DsrJobPayload payload) {
+        subjectAccessVerifier.requireActiveSubject(payload.orgId(), payload.subjectUserId());
         Map<String, Object> result = baseResult("erasure", payload);
         Map<String, Object> tables = new LinkedHashMap<>();
         for (DataInventoryEntry entry : catalog.entries()) {

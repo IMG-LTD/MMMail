@@ -60,6 +60,7 @@ export const v22CommercialPageLocale = {
     addPaymentMethod: 'Add payment method',
     createQuote: 'Create quote',
     createDraft: 'Create draft',
+    loadFailed: 'Billing data failed to load',
     externalBillingStatus: 'External billing status'
   }
 };

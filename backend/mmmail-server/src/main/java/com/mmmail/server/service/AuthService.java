@@ -143,6 +143,9 @@ public class AuthService {
         if (!StringUtils.hasText(normalizedEmail)) {
             throw new BizException(ErrorCode.INVALID_ARGUMENT, "OIDC email is required");
         }
+        if (request.orgId() == null) {
+            throw new BizException(ErrorCode.INVALID_ARGUMENT, "OIDC organization is required");
+        }
         UserAccount user = userAccountMapper.selectOne(
                 new LambdaQueryWrapper<UserAccount>().eq(UserAccount::getEmail, normalizedEmail)
         );
@@ -153,11 +156,13 @@ public class AuthService {
             throw new BizException(ErrorCode.FORBIDDEN, "User is disabled");
         }
         String normalizedIpAddress = normalizeIpAddress(request.ipAddress());
+        orgAccessService.requireActiveMember(user.getId(), request.orgId());
         auditService.record(
                 user.getId(),
                 "OIDC_LOGIN_SUCCESS",
-                "OIDC login success subject=" + request.providerSubject(),
-                normalizedIpAddress
+                "OIDC login success orgId=" + request.orgId() + ",subject=" + request.providerSubject(),
+                normalizedIpAddress,
+                request.orgId()
         );
         return buildAuthResponse(user, LoginRiskAssessment.low(), normalizedIpAddress);
     }

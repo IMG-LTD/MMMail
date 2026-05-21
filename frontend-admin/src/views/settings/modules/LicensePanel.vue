@@ -14,6 +14,7 @@ import {
 } from 'naive-ui';
 import { readCommercialLicenseStatus, uploadCommercialLicenseFile } from '@/service/api';
 import { $t } from '@/locales';
+import { formatApiFailure } from '@/utils/api-error';
 
 defineOptions({
   name: 'SettingsLicensePanel'
@@ -51,7 +52,7 @@ async function loadLicenseStatus() {
       licenseStatus.value = data;
       return;
     }
-    panelError.value = $t('page.license.loadFailed');
+    panelError.value = formatApiFailure(error, $t('page.license.loadFailed'));
   } finally {
     loading.value = false;
   }
@@ -75,7 +76,7 @@ async function submitLicenseFile(options: UploadCustomRequestOptions) {
       window.$message?.success($t('page.license.uploadAccepted'));
       return;
     }
-    panelError.value = $t('page.license.uploadFailed');
+    panelError.value = formatApiFailure(error, $t('page.license.uploadFailed'));
     options.onError();
   } finally {
     uploading.value = false;

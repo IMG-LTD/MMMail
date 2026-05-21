@@ -1,4 +1,4 @@
 package com.mmmail.server.service;
 
-public record SsoLoginRequest(String email, String ipAddress, String providerSubject) {
+public record SsoLoginRequest(Long orgId, String email, String ipAddress, String providerSubject) {
 }

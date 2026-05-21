@@ -381,9 +381,9 @@ v2.2 的落地结论是：**只保留一个产品前端：`frontend-admin`。`fr
 | 法务 | `NOTICE` | 已新增 Apache 2.0 + Soybean attribution | P0 done |
 | 安全 | GitHub private vulnerability reporting | GitHub API 已确认启用，`SECURITY.md` / `SUPPORT.md` 已同步 | P0 done |
 | 供应链 | SBOM / dependency license report | 已新增 CycloneDX / dependency license / SPDX 生成脚本，并进入 validate-local、release-gate step 13 和 CI artifact | P0 done；真实 tag digest 和 live Keycloak e2e evidence 分别归 DEP-02 / BUS-01 |
-| 前端 | 唯一产品前端判定 | 已写入 README / install docs / release docs / deployment runbook / topology / threat model / topology audit；旧 contract migration signal 已退休 | P0 done，后续只执行 v2.3 删除或归档决策 |
+| 前端 | 唯一产品前端判定 | 已写入 README / install docs / release docs / deployment runbook / topology / threat model / topology audit；旧 contract migration signal 已退休，`frontend-v2` 已从 mainline 删除 | P0 done，后续只保留 reintroduction guard |
 | 前端 | `frontend-admin` metadata | 已改为 MMMail metadata，保留上游 NOTICE | P0 done |
-| 前端 | `frontend-v2` 契约迁移 | selected auth/workspace/public-share/settings/command contracts 已迁入 `tests/v22-legacy-frontend-contract-migration.test.mjs` 和 `frontend-admin` public share surface；旧迁移信号脚本与 CI legacy migration job 已删除；freeze gate 阻断新增或修改 legacy 文件 | P0 done，v2.3 只剩删除或归档 legacy 目录 |
+| 前端 | `frontend-v2` 契约迁移 | selected auth/workspace/public-share/settings/command contracts 已迁入 `tests/v22-legacy-frontend-contract-migration.test.mjs` 和 `frontend-admin` public share surface；旧迁移信号脚本与 CI legacy migration job 已删除；freeze gate 阻断重新引入 legacy 文件 | P0 done，当前主线不再承载 legacy 目录 |
 | 商业 | License key 系统 | 已落地 Ed25519 verifier、claims schema、license_state repository/service、`V37__license_init.sql`、license status/upload API、`frontend-admin` license UI 和 surface 文档；签发私钥不进主仓 | P0 done，真实签发留在独立计费仓 |
 | 商业 | Edition 服务端强制 | 已落地 Edition / FeatureCode / FeatureGate / 注解骨架、`EditionContextResolver`、拦截器强制、失败审计、`docs/commercial/edition-entitlement-surface.md` 和 `BackendV22CommercialSurfaceCoverageContractTest` | P0 done，新增 Pro/Business API 必须同步 surface contract |
 | 商业 | 支付 provider 抽象和 webhook | 已落地 `none` / `webhook` provider registry、HMAC webhook 验签、幂等事件表、订阅状态机、`V38__billing_webhook_init.sql`、schema、签名文档和 webhook surface 分类；未实现真实支付网关 | P0 done，真实收款和签发仍在独立计费仓 |
@@ -529,7 +529,7 @@ mmmail-billing-gateway (private)
 | GOV-02 | done | `DCO.md`、`.github/workflows/dco.yml`、`NOTICE`、`SECURITY.md`、`SUPPORT.md` 和 `.github/ISSUE_TEMPLATE/security-contact-request.md` 已提供 DCO、署名、Apache 2.0 attribution、GitHub private vulnerability reporting 和 fallback 私密安全联络路径；`gh api --method GET repos/IMG-LTD/MMMail/private-vulnerability-reporting` 已返回 `{"enabled":true}`；root governance contract 固定无 CLA 路线、DCO sign-off 命令和公开 issue 不披露 live 漏洞 | 后续安全披露口径变化必须同步 SECURITY / SUPPORT / governance contract |
 | FE-01 | done | `docs/frontend/v22-frontend-topology-audit.md` 明确 `frontend-admin` 是唯一产品前端，历史 `frontend-v2` 目录已从主线删除；README、安装文档、部署拓扑和 threat model 均使用单前端运行时口径 | 后续只能把历史文档中的旧引用保留为 archival evidence，不得重新创建 `frontend-v2` |
 | FE-02 | done | `frontend-admin/package.json`、README、构建脚本和 NOTICE 已收敛 MMMail metadata 与 Soybean attribution；root governance contract 固定前端品牌边界 | 保留上游 attribution，不把 Soybean metadata 暴露为 MMMail 产品名 |
-| FE-03 | done | `tests/v22-legacy-frontend-contract-migration.test.mjs` 固定 auth/workspace/public-share/settings/command legacy contract 等价覆盖；`frontend-admin/src/service/api/public-share.ts`、`frontend-admin/src/typings/api/public-share.d.ts`、`frontend-admin/src/views/share/index.vue` 承接 mail/pass/drive public share surface；旧迁移信号脚本和 CI legacy migration job 已删除 | 未迁移的 stale legacy tests 不再作为 v2.2 产品 gate；v2.3 删除或归档前不得为通过检查静默删除仍有价值的 contract |
+| FE-03 | done | `tests/v22-legacy-frontend-contract-migration.test.mjs` 固定 auth/workspace/public-share/settings/command legacy contract 等价覆盖；`frontend-admin/src/service/api/public-share.ts`、`frontend-admin/src/typings/api/public-share.d.ts`、`frontend-admin/src/views/share/index.vue` 承接 mail/pass/drive public share surface；旧迁移信号脚本和 CI legacy migration job 已删除，`frontend-v2` 已从 mainline 删除 | stale legacy tests 不再作为 v2.2 产品 gate；后续不得为通过检查重新引入 legacy 目录或静默删除仍有价值的 contract |
 | FE-04 | done | README、docs/ops、release docs、Compose、Helm、Docker image workflow、release-gate 和 CI 均只发布 / 验证 `frontend-admin` 产品前端；`frontend-v2` 不进入运行时拓扑且目录已删除 | freeze gate 继续防止 `frontend-v2` 路径被重新引入 |
 | FE-05 | done | `docs/frontend/v22-frontend-convergence-decision.md` 记录 `frontend-v2` 已从 mainline 删除，`scripts/validate-legacy-frontend-v2-freeze.sh` 已进入 `validate-local`，root governance contract 用临时 git repo 验证新增 legacy 文件会失败 | 历史 `docs/superpowers/`、旧 v2.0/v2.1 规格和旧 release notes 中的 `frontend-v2` 只作为 archival evidence |
 | COMM-01 | done | `Edition` / `EditionContext` / `FeatureCode` / `FeatureGate` / `RequiresEdition` / `RequiresFeature`、`V36__edition_init.sql`、`BackendV22EditionCoreContractTest` | 新增 Pro/Business endpoint 必须复用 registry，不允许散落字符串 |
@@ -717,23 +717,22 @@ mmmail-billing-gateway (private)
 
 **目标**：明确 `frontend-v2` 的终态。
 
-**可选终态**：
-1. 删除目录：所有契约迁移完成后，从主仓删除 `frontend-v2`。
-2. 移到 `archive/frontend-v2`：保留历史参考，但完全退出 CI/release-gate。
-3. 保留目录但标记 legacy：只允许 docs 引用，不允许新功能进入。
+**终态**：
 
-**推荐**：v2.2 选择 2 或 3，v2.3 删除。原因是当前还有 60 个左右历史测试和 71 个左右 view 文件，直接删除风险高。
+- `frontend-v2` 已从主仓 mainline 删除。
+- 有价值的 auth/workspace/public-share/settings/command contracts 已迁入 root tests 或 `frontend-admin`。
+- 只保留 reintroduction guard，阻断 `frontend-v2` 路径被重新创建。
 
 **验收**：
 - `docs/frontend/v22-frontend-convergence-decision.md` 写明选择。
 - 新功能 PR 模板增加“是否误改 legacy frontend-v2”检查项。
 
-**当前落地状态（2026-05-17 / pass-31）**：
+**当前落地状态（2026-05-21 / final-readiness pass）**：
 
-- `docs/frontend/v22-frontend-convergence-decision.md` 已选择 v2.2 保留 `frontend-v2` 为 legacy reference，v2.3 删除或归档。
+- `frontend-v2` 已从 mainline 删除；`frontend-admin` 是唯一产品前端。
 - Selected legacy contracts have moved to root tests and `frontend-admin`; 旧迁移信号脚本与 CI legacy migration job 已退休。
 - 历史计划、progress log、旧 v2.0/v2.1 spec 和旧 release notes 可继续保留 `frontend-v2` 记录，但仅作为 archival evidence；新文档和新门禁不能把这些旧命令重新引用为当前 product gate。
-- `scripts/validate-legacy-frontend-v2-freeze.sh` 以 `MMMAIL_LEGACY_FRONTEND_BASE_REF` 为基准检查 `frontend-v2` diff，仅允许删除或 rename out，不允许新增或修改文件。
+- `scripts/validate-legacy-frontend-v2-freeze.sh` 阻断 `frontend-v2` 新增或修改文件；当前主线不再承载该目录。
 - `scripts/validate-local.sh` 已接入 legacy freeze gate，CI validate job checkout 使用完整历史以保证基准引用可验证。
 - `tests/v22-repository-governance-validation-contract.test.mjs` 已用临时 git repo 验证新增 `frontend-v2` 文件会失败。
 

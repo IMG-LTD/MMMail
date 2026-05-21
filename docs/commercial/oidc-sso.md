@@ -16,7 +16,7 @@ Organization-level runtime configuration is stored in `org_oidc_config`. The tab
 
 Short-lived login state is stored in `oidc_auth_state` with a 10 minute TTL. The state record carries `state`, `nonce`, `codeVerifier`, callback URI, and post-login redirect URI so callback validation can reject replay, expiry, redirect mismatch, and missing PKCE material.
 
-The callback flow exchanges the authorization code at the IdP token endpoint, validates the returned `id_token` signature, issuer, audience, and nonce, then maps the verified email to an existing active MMMail user. If no matching active local user exists, login fails explicitly; the public repository does not silently auto-provision accounts.
+The callback flow exchanges the authorization code at the IdP token endpoint, validates the returned `id_token` signature, issuer, audience, and nonce, then maps the verified email to an existing active MMMail user who is also an active member of the organization carried by the consumed state. If no matching active local user or organization membership exists, login fails explicitly; the public repository does not silently auto-provision accounts.
 
 ## Endpoints
 
@@ -60,7 +60,7 @@ The v2.2 compatibility target is callback URL reachability, not deep organizatio
 - PKCE uses `S256`; `codeVerifier` is never sent to the browser after state creation.
 - post-login redirect URI must match the configured allowlist exactly.
 - `id_token` must be validated for signature, issuer, audience, nonce, subject, and email before session issuance.
-- OIDC login only issues a MMMail session for an existing active local user matched by verified email.
+- OIDC login only issues a MMMail session for an existing active local user matched by verified email and active in the organization that owns the consumed state.
 - refresh and logout use the same `/api/v2/auth` session endpoints and refresh-token rotation path as password login.
 - OIDC callback traces use `mmmail.oidc.callback`.
 - OIDC failures must surface as explicit errors; do not add mock success or fallback login.

@@ -17,6 +17,7 @@ public class AuthServiceOidcSessionIssuer implements OidcSessionIssuer {
     @Override
     public AuthResponse issue(OidcSessionRequest request) {
         return authService.loginSso(new SsoLoginRequest(
+                request.orgId(),
                 request.email(),
                 request.ipAddress(),
                 request.subject()

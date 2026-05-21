@@ -110,6 +110,17 @@ class BackendV22EditionCoreContractTest {
     }
 
     @Test
+    void editionResolverShouldNotGrantPaidEditionFromNoneProviderSubscriptionState() {
+        JdbcEditionContextResolver resolver = resolver(
+                subscriptionRepository(SubscriptionPlan.BUSINESS, SubscriptionStatus.ACTIVE, BillingProviderType.NONE),
+                emptyLicenseRepository(),
+                ""
+        );
+
+        assertThat(resolver.resolve(42L).edition()).isEqualTo(Edition.FREE);
+    }
+
+    @Test
     void featureGateShouldUseVerifiedLicenseFeatureClaims() throws Exception {
         KeyPair keyPair = generateEd25519KeyPair();
         String licenseKey = signLicense(keyPair.getPrivate(), licenseClaims(
@@ -174,11 +185,19 @@ class BackendV22EditionCoreContractTest {
     }
 
     private SubscriptionStateRepository subscriptionRepository(SubscriptionPlan plan, SubscriptionStatus status) {
+        return subscriptionRepository(plan, status, BillingProviderType.WEBHOOK);
+    }
+
+    private SubscriptionStateRepository subscriptionRepository(
+            SubscriptionPlan plan,
+            SubscriptionStatus status,
+            BillingProviderType provider
+    ) {
         SubscriptionState state = new SubscriptionState(
                 42L,
                 plan,
                 status,
-                BillingProviderType.WEBHOOK,
+                provider,
                 Instant.now()
         );
         return new SubscriptionStateRepository() {

@@ -2,6 +2,8 @@ package com.mmmail.server;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mmmail.common.exception.BizException;
+import com.mmmail.common.exception.ErrorCode;
 import com.mmmail.common.model.Result;
 import com.mmmail.platform.jobs.JobRunRecord;
 import com.mmmail.platform.jobs.JobRunRepository;
@@ -19,6 +21,7 @@ import com.mmmail.server.compliance.DsrJobHandlerConfig;
 import com.mmmail.server.compliance.DsrJobPayload;
 import com.mmmail.server.compliance.DsrRequestService;
 import com.mmmail.server.compliance.DsrSubjectRef;
+import com.mmmail.server.compliance.DsrSubjectAccessVerifier;
 import com.mmmail.server.controller.DsrRequestController;
 import com.mmmail.server.jobs.ExplicitJobRunHandlerRegistry;
 import com.mmmail.server.model.dto.DsrRequestCreateRequest;
@@ -41,8 +44,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class BackendV22DsrContractTest {
@@ -56,7 +61,8 @@ class BackendV22DsrContractTest {
     void serviceQueuesExportAndErasureJobsWithBusinessPayload() throws Exception {
         JobRunRepository repository = mock(JobRunRepository.class);
         when(repository.enqueue(any())).thenAnswer(invocation -> queued(invocation.getArgument(0)));
-        DsrRequestService service = new DsrRequestService(repository, OBJECT_MAPPER);
+        DsrSubjectAccessVerifier verifier = mock(DsrSubjectAccessVerifier.class);
+        DsrRequestService service = new DsrRequestService(repository, OBJECT_MAPPER, verifier);
         DsrRequestCreateRequest request = dsrRequest(DsrErasureMode.ANONYMIZE);
 
         DsrJobVo export = service.queueExport(ACTOR_USER_ID, ORG_ID, request, "req-export", "trace-export");
@@ -70,6 +76,27 @@ class BackendV22DsrContractTest {
                 .containsExactly(JobRunType.DSR_EXPORT, JobRunType.DSR_ERASURE);
         assertPayload(captor.getAllValues().get(0).payloadJson(), "export");
         assertPayload(captor.getAllValues().get(1).payloadJson(), "erasure");
+        verify(verifier, times(2)).requireActiveSubject(ORG_ID, SUBJECT_USER_ID);
+    }
+
+    @Test
+    void serviceRejectsSubjectOutsideOrganizationBeforeQueuingRequest() {
+        JobRunRepository repository = mock(JobRunRepository.class);
+        DsrSubjectAccessVerifier verifier = mock(DsrSubjectAccessVerifier.class);
+        DsrRequestService service = new DsrRequestService(repository, OBJECT_MAPPER, verifier);
+        doThrow(new BizException(ErrorCode.ORG_FORBIDDEN, "DSR subject is not an active organization member"))
+                .when(verifier).requireActiveSubject(ORG_ID, SUBJECT_USER_ID);
+
+        assertThatThrownBy(() -> service.queueExport(
+                ACTOR_USER_ID,
+                ORG_ID,
+                dsrRequest(DsrErasureMode.ANONYMIZE),
+                "req-export",
+                "trace-export"
+        ))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("DSR subject");
+        verify(repository, times(0)).enqueue(any());
     }
 
     @Test
@@ -122,7 +149,8 @@ class BackendV22DsrContractTest {
                 new DataInventoryEntry("audit_event", "actor_id", DsrSubjectRef.USER_ID,
                         DsrExportStrategy.INCLUDE_ROWS, DsrDeleteStrategy.ANONYMIZE, List.of("actor_email"))
         );
-        DsrExecutionService service = new DsrExecutionService(jdbcTemplate, catalog, OBJECT_MAPPER);
+        DsrSubjectAccessVerifier verifier = mock(DsrSubjectAccessVerifier.class);
+        DsrExecutionService service = new DsrExecutionService(jdbcTemplate, catalog, OBJECT_MAPPER, verifier);
         when(jdbcTemplate.queryForList("select * from mail_message where owner_id = ? limit ?", SUBJECT_USER_ID, 1_000))
                 .thenReturn(List.of(Map.of("id", 9L, "subject", "hello")));
         when(jdbcTemplate.queryForList("select * from audit_event where actor_id = ? limit ?", SUBJECT_USER_ID, 1_000))
@@ -140,11 +168,31 @@ class BackendV22DsrContractTest {
                 eq("deleted-user-77@dsr.local"),
                 eq(SUBJECT_USER_ID)
         );
+        verify(verifier, times(2)).requireActiveSubject(ORG_ID, SUBJECT_USER_ID);
+    }
+
+    @Test
+    void handlersRejectPayloadWhoseSubjectIsNotActiveInOrgBeforeSql() {
+        JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
+        DsrSubjectAccessVerifier verifier = mock(DsrSubjectAccessVerifier.class);
+        DsrExecutionService service = new DsrExecutionService(jdbcTemplate, List::of, OBJECT_MAPPER, verifier);
+        doThrow(new BizException(ErrorCode.ORG_FORBIDDEN, "DSR subject is not an active organization member"))
+                .when(verifier).requireActiveSubject(ORG_ID, SUBJECT_USER_ID);
+
+        assertThatThrownBy(() -> service.exportSubject(payload(DsrErasureMode.ANONYMIZE)))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("DSR subject");
+        verifyNoInteractions(jdbcTemplate);
     }
 
     @Test
     void jobRunnerRegistryDiscoversTypedDsrHandlers() {
-        DsrExecutionService executionService = new DsrExecutionService(mock(JdbcTemplate.class), List::of, OBJECT_MAPPER);
+        DsrExecutionService executionService = new DsrExecutionService(
+                mock(JdbcTemplate.class),
+                List::of,
+                OBJECT_MAPPER,
+                mock(DsrSubjectAccessVerifier.class)
+        );
         DsrJobHandlerConfig config = new DsrJobHandlerConfig();
         ExplicitJobRunHandlerRegistry registry = ExplicitJobRunHandlerRegistry.fromTypedHandlers(List.of(
                 config.dsrExportJobHandler(executionService),

@@ -44,6 +44,8 @@ test('settings page exposes license status and file upload workflow', async () =
   assert.match(licensePanel, /NUploadDragger/);
   assert.match(licensePanel, /statusMessage/);
   assert.match(licensePanel, /requiredAction/);
+  assert.match(licensePanel, /formatApiFailure/);
+  assert.match(licensePanel, /page\.license\.uploadFailed/);
   assert.doesNotMatch(licensePanel, /type="textarea"/);
   assert.doesNotMatch(licensePanel, /licenseKey/);
   assert.doesNotMatch(licensePanel, /\(mock\)|mock.*success|fake.*success/i);
@@ -54,8 +56,29 @@ test('admin billing shows external license billing status without payment succes
 
   assert.match(adminPage, /readCommercialLicenseStatus/);
   assert.match(adminPage, /commercialLicenseStatus/);
+  assert.match(adminPage, /billingLoadError/);
+  assert.match(adminPage, /commercialLicenseLoadError/);
+  assert.match(adminPage, /formatApiFailure/);
+  assert.match(adminPage, /page\.billing\.loadFailed/);
+  assert.match(adminPage, /NAlert/);
   assert.match(adminPage, /page\.billing\.externalBillingStatus/);
   assert.doesNotMatch(adminPage, /payment.*success|paid.*success|\(mock\)/i);
+});
+
+test('commercial surfaces preserve backend error codes and trace ids on screen', async () => {
+  const [apiErrorUtil, licensePanel, adminPage] = await Promise.all([
+    readSource('src/utils/api-error.ts'),
+    readSource('src/views/settings/modules/LicensePanel.vue'),
+    readSource('src/views/admin/index.vue')
+  ]);
+
+  assert.match(apiErrorUtil, /message/);
+  assert.match(apiErrorUtil, /code/);
+  assert.match(apiErrorUtil, /traceId/);
+  assert.match(apiErrorUtil, /requestId/);
+  assert.match(apiErrorUtil, /requiredAction/);
+  assert.match(licensePanel, /panelError/);
+  assert.match(adminPage, /billingLoadError/);
 });
 
 test('admin exposes OIDC setup entry through the commercial entitlement gate', async () => {

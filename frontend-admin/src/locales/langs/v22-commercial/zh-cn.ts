@@ -59,6 +59,7 @@ export const v22CommercialPageLocale = {
     addPaymentMethod: '添加支付方式',
     createQuote: '生成报价',
     createDraft: '创建草稿',
+    loadFailed: '计费状态加载失败',
     externalBillingStatus: '外部计费状态'
   }
 };

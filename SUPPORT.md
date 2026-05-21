@@ -7,7 +7,7 @@ MMMail Free is a public self-hosted baseline. Support is handled through public 
 - Commercial support boundary: `docs/commercial/support-policy.md`
 - Feedback routing guide: `docs/release/v2-feedback-intake.md`
 - Module maturity matrix: `docs/open-source/module-maturity-matrix.md`
-- Current release notes: `docs/release/v2.1.2-shipping-clean-release-notes.md`
+- Current release notes: `docs/release/v2.2.0-public-release-notes.md`
 
 ## Public Issues
 - Bugs in the current public baseline: `.github/ISSUE_TEMPLATE/bug-report.md`

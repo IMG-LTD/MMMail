@@ -1050,6 +1050,7 @@ declare namespace App {
           addPaymentMethod: string;
           createQuote: string;
           createDraft: string;
+          loadFailed: string;
           externalBillingStatus: string;
         };
       };

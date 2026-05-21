@@ -109,6 +109,7 @@ const local: App.I18n.Schema = {
     driveVersions: zhCN.page.driveVersions,
     billing: {
       ...zhCN.page.billing,
+      loadFailed: '計費狀態載入失敗',
       externalBillingStatus: '外部計費狀態'
     }
   }

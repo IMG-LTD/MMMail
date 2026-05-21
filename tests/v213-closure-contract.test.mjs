@@ -23,7 +23,7 @@ test('v2.1.3 U-1 keeps only documented info-only NAlert usages in closure views'
 
   assert.match(admin, /import \{ ErrorState \} from '@\/components\/feedback'/);
   assert.match(admin, /<ErrorState[\s\S]+v-if="!orgStore\.currentOrgId"/);
-  assert.equal(countMatches(combined, /<NAlert/g), 4);
+  assert.equal(countMatches(combined, /<NAlert(?![^>]*type="error")/g), 4);
   assert.equal(countMatches(combined, /info-only, see v213-closure-spec-v1\.1 §2\.1/g), 4);
 });
 

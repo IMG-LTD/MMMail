@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 interface BackendResponse {
@@ -7,9 +9,15 @@ interface BackendResponse {
   data?: unknown;
 }
 
-const MODAL_LOGOUT_CODES = ['8888', '7777'];
-const EXPIRED_TOKEN_CODES = ['401', '30001'];
+const ENV_SOURCE = readFileSync(resolve(process.cwd(), '.env'), 'utf8');
+const MODAL_LOGOUT_CODES = readEnvCodes('VITE_SERVICE_MODAL_LOGOUT_CODES');
+const EXPIRED_TOKEN_CODES = readEnvCodes('VITE_SERVICE_EXPIRED_TOKEN_CODES');
 const SUCCESS_CODE = 0;
+
+function readEnvCodes(name: string): string[] {
+  const line = ENV_SOURCE.split('\n').find(item => item.startsWith(`${name}=`));
+  return line?.split('=')[1]?.split(',').filter(Boolean) || [];
+}
 
 function decideRequestAction(response: BackendResponse): 'success' | 'expired' | 'modal' | 'error' {
   if (Number(response.code) === SUCCESS_CODE) return 'success';
@@ -29,14 +37,16 @@ describe('request interceptor decision contract', () => {
     expect(decideRequestAction({ code: '0' })).toBe('success');
   });
 
-  it('routes 401 / 30001 codes to the expired-token refresh path', () => {
-    expect(decideRequestAction({ code: 401 })).toBe('expired');
-    expect(decideRequestAction({ code: '30001' })).toBe('expired');
+  it('routes configured expired-token codes to the refresh path', () => {
+    for (const code of EXPIRED_TOKEN_CODES) {
+      expect(decideRequestAction({ code })).toBe('expired');
+    }
   });
 
-  it('routes hard-logout codes to the modal logout path', () => {
-    expect(decideRequestAction({ code: '8888' })).toBe('modal');
-    expect(decideRequestAction({ code: '7777' })).toBe('modal');
+  it('routes configured hard-logout codes to the modal logout path', () => {
+    for (const code of MODAL_LOGOUT_CODES) {
+      expect(decideRequestAction({ code })).toBe('modal');
+    }
   });
 
   it('falls through to the generic error branch for any other backend code', () => {

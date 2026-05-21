@@ -1,8 +1,9 @@
 # Security Policy
 
 ## Scope
-- `v2.1.2-shipping-clean` is the current public baseline.
+- `v2.2.0-public` is the current scoped public release baseline.
 - Security fixes that affect authentication, organization isolation, data access, public share access, storage, self-hosted deployment, or documented `GA` capabilities are treated as release blockers.
+- Full GA still depends on the external evidence verifier for live OIDC, package visibility, and private billing artifacts.
 - Current support boundaries are documented in `docs/release/v2-support-boundaries.md`.
 
 ## Reporting a Vulnerability

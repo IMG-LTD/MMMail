@@ -174,6 +174,7 @@ class BackendV22OidcSsoContractTest {
         assertThat(tokenExchange.exchangeRequest()).isEqualTo("auth-code|verifier-token");
         assertThat(idTokenValidator.validationRequest()).isEqualTo("id-token|nonce-token");
         assertThat(sessionIssuer.request()).isEqualTo(new OidcSessionRequest(
+                99L,
                 "idp-subject",
                 "owner@example.com",
                 "203.0.113.10"

@@ -35,6 +35,7 @@ import {
 import { ErrorState } from '@/components/feedback';
 import { useOrgStore } from '@/store/modules/org';
 import { $t } from '@/locales';
+import { formatApiFailure } from '@/utils/api-error';
 import OidcSetupEntry from './modules/OidcSetupEntry.vue';
 
 defineOptions({ name: 'Admin' });
@@ -52,6 +53,8 @@ const pricingOffers = ref<Api.Billing.PricingOffer[]>([]);
 const billingOverview = ref<Api.Billing.Overview | null>(null);
 const billingCenter = ref<Api.Billing.Center | null>(null);
 const commercialLicenseStatus = ref<Api.Billing.CommercialLicenseStatus | null>(null);
+const billingLoadError = ref('');
+const commercialLicenseLoadError = ref('');
 const quotePreview = ref<Api.Billing.Quote | null>(null);
 const checkoutDraft = ref<Api.Billing.CheckoutDraft | null>(null);
 const selectedBillingAction = ref<Api.Billing.SubscriptionAction | null>(null);
@@ -136,6 +139,7 @@ async function loadOrgAdmin() {
 }
 
 async function loadBilling() {
+  billingLoadError.value = '';
   const [offersResult, billingOverviewResult, billingCenterResult] = await Promise.all([
     listSuitePricingOffers(),
     readSuiteBillingOverview(),
@@ -145,10 +149,15 @@ async function loadBilling() {
   if (!offersResult.error) pricingOffers.value = offersResult.data;
   if (!billingOverviewResult.error) billingOverview.value = billingOverviewResult.data;
   if (!billingCenterResult.error) billingCenter.value = billingCenterResult.data;
+  billingLoadError.value = [offersResult.error, billingOverviewResult.error, billingCenterResult.error]
+    .filter(Boolean)
+    .map(error => formatApiFailure(error, $t('page.billing.loadFailed')))
+    .join('\n');
   applyDefaultOffer();
 }
 
 async function loadCommercialLicenseStatus() {
+  commercialLicenseLoadError.value = '';
   if (!orgStore.currentOrgId) {
     commercialLicenseStatus.value = null;
     return;
@@ -156,6 +165,7 @@ async function loadCommercialLicenseStatus() {
 
   const { data, error } = await readCommercialLicenseStatus();
   if (!error) commercialLicenseStatus.value = data;
+  if (error) commercialLicenseLoadError.value = formatApiFailure(error, $t('page.license.loadFailed'));
 }
 
 async function loadAdmin() {
@@ -306,6 +316,12 @@ onMounted(loadAdmin);
         <NGi span="24">
           <NCard class="card-wrapper" :title="$t('page.billing.title')">
             <NSpace vertical :size="16">
+              <NAlert v-if="billingLoadError" type="error" :title="$t('page.billing.loadFailed')">
+                <div class="api-error-detail">{{ billingLoadError }}</div>
+              </NAlert>
+              <NAlert v-if="commercialLicenseLoadError" type="error" :title="$t('page.license.loadFailed')">
+                <div class="api-error-detail">{{ commercialLicenseLoadError }}</div>
+              </NAlert>
               <NGrid
                 data-testid="billing-status-a11y-scope"
                 :x-gap="16"
@@ -436,3 +452,9 @@ onMounted(loadAdmin);
     </NDrawer>
   </div>
 </template>
+
+<style scoped>
+.api-error-detail {
+  white-space: pre-line;
+}
+</style>

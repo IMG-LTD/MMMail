@@ -5,7 +5,7 @@
 ## 适用范围
 
 - 当前仓库：`MMMail`
-- 当前公开协作基线：`v2.1.2-shipping-clean`
+- 当前公开协作基线：`v2.2.0-public`
 - 当前执行规格入口：`docs/v22-open-source-commercial-spec.md`
 - 产品前端：`frontend-admin`
 - retired `frontend-v2`：目录已从主线删除，不允许重新创建，不承载新产品功能或 CI migration signal
@@ -21,7 +21,7 @@
 
 ## 仓库定位
 
-MMMail 是一个开源可自托管的邮件、日历、云盘、密码库与协作套件仓库。当前主线目标是把公开 Free 版本、自托管安装路径、v2.1.2 清理终态和 v2.2 开源商业化边界稳定下来。
+MMMail 是一个开源可自托管的邮件、日历、云盘、密码库与协作套件仓库。当前主线目标是把公开 Free 版本、自托管安装路径、v2.2.0-public scoped release 和 v2.2 开源商业化边界稳定下来。
 
 权威文档优先级：
 

@@ -133,10 +133,14 @@ public class JdbcEditionContextResolver implements EditionContextResolver {
     }
 
     private Edition subscriptionEdition(SubscriptionState state) {
-        if (isPaidStatus(state.status())) {
+        if (isPaidSubscriptionState(state)) {
             return planEdition(state.plan());
         }
         return Edition.FREE;
+    }
+
+    private boolean isPaidSubscriptionState(SubscriptionState state) {
+        return state.provider() == BillingProviderType.WEBHOOK && isPaidStatus(state.status());
     }
 
     private Edition planEdition(SubscriptionPlan plan) {

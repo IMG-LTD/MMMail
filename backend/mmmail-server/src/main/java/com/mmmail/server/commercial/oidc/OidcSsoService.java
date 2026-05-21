@@ -56,6 +56,7 @@ public class OidcSsoService {
         OidcTokenResponse tokens = dependencies.tokenExchangeClient().exchange(config, record, code.trim());
         OidcUserIdentity identity = dependencies.idTokenValidator().validate(config, tokens, record.nonce());
         AuthResponse auth = dependencies.sessionIssuer().issue(new OidcSessionRequest(
+                record.orgId(),
                 identity.subject(),
                 identity.email(),
                 ipAddress
