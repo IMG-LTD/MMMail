@@ -1,7 +1,7 @@
 services:
   mysql:
     image: mysql:8.4
-    container_name: mmmail-mysql
+    container_name: ${MMMAIL_MYSQL_CONTAINER_NAME:-mmmail-mysql}
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: mmmail
@@ -20,7 +20,7 @@ services:
 
   redis:
     image: redis:7.4-alpine
-    container_name: mmmail-redis
+    container_name: ${MMMAIL_REDIS_CONTAINER_NAME:-mmmail-redis}
     restart: unless-stopped
     environment:
       SPRING_REDIS_PASSWORD: ${SPRING_REDIS_PASSWORD}
@@ -37,7 +37,7 @@ services:
 
   nacos:
     image: nacos/nacos-server:v2.4.2
-    container_name: mmmail-nacos
+    container_name: ${MMMAIL_NACOS_CONTAINER_NAME:-mmmail-nacos}
     restart: unless-stopped
     environment:
       MODE: standalone
@@ -55,7 +55,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    container_name: mmmail-backend
+    container_name: ${MMMAIL_BACKEND_CONTAINER_NAME:-mmmail-backend}
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
@@ -136,7 +136,7 @@ services:
         VITE_SERVICE_BASE_URL: ${VITE_SERVICE_BASE_URL}
     environment:
       VITE_SERVICE_BASE_URL: ${VITE_SERVICE_BASE_URL}
-    container_name: mmmail-frontend
+    container_name: ${MMMAIL_FRONTEND_CONTAINER_NAME:-mmmail-frontend}
     restart: unless-stopped
     depends_on:
       backend:

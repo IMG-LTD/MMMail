@@ -481,6 +481,7 @@ test("v2.2 commercial backend contracts are wired into local and CI gates", asyn
     "BackendV22DsrContractTest",
     "BackendV22OpenTelemetryContractTest",
     "BackendV22OidcSsoContractTest",
+    "BackendV22OidcSsoSecurityContractTest",
   ]) {
     assert.match(validateLocal, new RegExp(contract));
     assert.match(ciWorkflow, new RegExp(contract));

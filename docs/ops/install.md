@@ -10,6 +10,7 @@
 - 标准模式可额外启用 `Nacos`，但这不代表仓库已经交付真实微服务网格。
 - Docker 安装需要 `Docker` 与 `Docker Compose v2`；建议至少 `4 CPU / 8 GB RAM`。
 - 最小模式默认端口：`3001`、`8080`、`3306`、`6379`；标准模式额外使用 `8848`。如本机已有其他栈占用端口，可在 `.env` 中显式调整 `MMMAIL_*_HOST_PORT`。
+- Compose 默认容器名为 `mmmail-mysql`、`mmmail-redis`、`mmmail-nacos`、`mmmail-backend`、`mmmail-frontend`。如同机已有其他栈占用这些名称，可在 `.env` 中显式调整 `MMMAIL_*_CONTAINER_NAME`，避免标准模式与现有 Nacos 等基础设施冲突。
 - Docker 路径默认会在宿主机发布 MySQL `3306` 与 Redis `6379`；上线前请用防火墙或安全组限制访问，并在面向互联网暴露前为 Web/API 配置 TLS 与反向代理。
 - 权威范围见 `docs/release/v2-support-boundaries.md` 与 `docs/open-source/module-maturity-matrix.md`。
 
@@ -35,7 +36,7 @@
    - `SPRING_DATASOURCE_PASSWORD`
    - `SPRING_REDIS_PASSWORD`
    - `MYSQL_ROOT_PASSWORD`
-   - 保持 `MMMAIL_BILLING_PROVIDER=none`，除非你明确接入外部计费 webhook；离线 license 文件只需要配置 `MMMAIL_LICENSE_PUBLIC_KEY`
+   - 保持 `MMMAIL_BILLING_PROVIDER=none`，除非你明确接入外部计费 webhook；上传离线 license 文件前配置 `MMMAIL_LICENSE_PUBLIC_KEY`
 3. 标准模式还需要替换：
    - `NACOS_USERNAME`
    - `NACOS_PASSWORD`
@@ -45,6 +46,12 @@
 
 Helm 路径见 `docs/ops/helm.md`。该路径不部署 MySQL / Redis，不发布 `frontend-v2`，敏感值必须来自 Kubernetes Secret。
 4. 保持 `SPRING_SQL_INIT_MODE=never`，数据库结构迁移由 Flyway 管理。
+
+离线授权说明：
+- `MMMAIL_LICENSE_PUBLIC_KEY` 不是 Free 基础启动必填项；未配置时系统可以以 Free 形态运行。
+- 只有上传离线 license 或解析已安装 license 时才需要 `MMMAIL_LICENSE_PUBLIC_KEY`。
+- license 签发私钥不属于自托管运行配置，不应写入 `.env`、Compose、Helm values 或镜像。
+- 授权文件上传入口见设置页 License 面板，也可由管理员调用 `POST /api/v2/billing/license/file`。
 
 ## 2. 一键安装
 一键安装脚本会检查环境文件、验证必填变量，并调用对应的 Docker Compose 文件。

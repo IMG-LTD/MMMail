@@ -65,4 +65,5 @@
 ## 已知限制
 - 当前 Compose 不包含 Kafka；相关配置只应视为保留位。
 - 标准模式下 Nacos 以 standalone 方式启动，仅用于本地单机场景。
+- Compose 服务名保持 `mysql`、`redis`、`nacos`、`backend`、`frontend`；默认容器名仍使用 `mmmail-*`，但可通过 `.env` 中的 `MMMAIL_*_CONTAINER_NAME` 覆盖，以便同一宿主机已有 Nacos、数据库或其它 MMMail 栈时仍能启动标准模式。
 - 首发阶段不提供多节点、TLS 终止、对象存储、外部反向代理编排。

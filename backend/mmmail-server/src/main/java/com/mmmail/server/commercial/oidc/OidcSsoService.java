@@ -29,12 +29,16 @@ public class OidcSsoService {
     }
 
     public OidcConfigVo saveConfig(Long orgId, OidcConfigUpsertRequest request) {
+        if (request.enabled()) {
+            dependencies.runtimeSettings().requireEnabled();
+        }
         OidcClientConfig config = normalize(request.toConfig(orgId));
         dependencies.configRepository().save(config);
         return OidcConfigVo.from(config);
     }
 
     public OidcAuthorizationStartVo start(OidcAuthorizationStartRequest request) {
+        dependencies.runtimeSettings().requireEnabled();
         OidcClientConfig config = requireEnabledConfig(request.orgId());
         return dependencies.stateService().start(config, request);
     }
@@ -47,6 +51,7 @@ public class OidcSsoService {
     }
 
     private OidcCallbackResult handleCallback(String state, String code, String callbackUri, String ipAddress) {
+        dependencies.runtimeSettings().requireEnabled();
         if (!StringUtils.hasText(code)) {
             throw new BizException(ErrorCode.INVALID_ARGUMENT, "OIDC authorization code is required");
         }
@@ -97,17 +102,26 @@ public class OidcSsoService {
         return new OidcClientConfig(
                 config.orgId(),
                 config.enabled(),
-                config.issuerUri().trim(),
+                OidcEndpointPolicy.issuerUri(config.issuerUri()),
                 config.clientId().trim(),
                 normalizeOptional(config.clientSecretRef()),
-                config.callbackUri().trim(),
+                OidcEndpointPolicy.callbackUri(config.callbackUri()),
                 scopes,
-                config.allowedPostLoginRedirectUris() == null ? Set.of() : Set.copyOf(config.allowedPostLoginRedirectUris())
+                postLoginRedirectUris(config.allowedPostLoginRedirectUris())
         );
     }
 
     private String normalizeOptional(String value) {
         return StringUtils.hasText(value) ? value.trim() : "";
+    }
+
+    private Set<String> postLoginRedirectUris(Set<String> values) {
+        if (values == null || values.isEmpty()) {
+            return Set.of();
+        }
+        return values.stream()
+                .map(OidcEndpointPolicy::postLoginRedirectUri)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 
     private OidcClientConfig disabledConfig(Long orgId) {

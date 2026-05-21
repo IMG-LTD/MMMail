@@ -37,22 +37,36 @@ public class JdbcOidcStateRepository implements OidcStateRepository {
     }
 
     @Override
-    public Optional<OidcStateRecord> findActive(String state, Instant now) {
+    public Optional<OidcStateRecord> consumeActive(String state, String callbackUri, Instant now, Instant consumedAt) {
+        int updated = jdbcTemplate.update(
+                """
+                        update oidc_auth_state set consumed_at = ?
+                        where state = ?
+                          and callback_uri = ?
+                          and consumed_at is null
+                          and expires_at > ?
+                        """,
+                Timestamp.from(consumedAt),
+                state,
+                callbackUri,
+                Timestamp.from(now)
+        );
+        if (updated != 1) {
+            return Optional.empty();
+        }
         return jdbcTemplate.query(
                 """
                         select state, org_id, nonce, code_verifier, callback_uri,
                                post_login_redirect_uri, expires_at, consumed_at
                         from oidc_auth_state
                         where state = ?
-                          and consumed_at is null
-                          and expires_at > ?
                         limit 1
                         """,
                 rs -> {
                     if (!rs.next()) {
                         return Optional.empty();
                     }
-                    Timestamp consumedAt = rs.getTimestamp("consumed_at");
+                    Timestamp rowConsumedAt = rs.getTimestamp("consumed_at");
                     return Optional.of(new OidcStateRecord(
                             rs.getString("state"),
                             rs.getLong("org_id"),
@@ -61,19 +75,9 @@ public class JdbcOidcStateRepository implements OidcStateRepository {
                             rs.getString("callback_uri"),
                             rs.getString("post_login_redirect_uri"),
                             rs.getTimestamp("expires_at").toInstant(),
-                            consumedAt == null ? null : consumedAt.toInstant()
+                            rowConsumedAt == null ? null : rowConsumedAt.toInstant()
                     ));
                 },
-                state,
-                Timestamp.from(now)
-        );
-    }
-
-    @Override
-    public void markConsumed(String state, Instant consumedAt) {
-        jdbcTemplate.update(
-                "update oidc_auth_state set consumed_at = ? where state = ? and consumed_at is null",
-                Timestamp.from(consumedAt),
                 state
         );
     }

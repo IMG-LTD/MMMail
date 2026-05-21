@@ -46,6 +46,7 @@ test('settings page exposes license status and file upload workflow', async () =
   assert.match(licensePanel, /requiredAction/);
   assert.match(licensePanel, /formatApiFailure/);
   assert.match(licensePanel, /page\.license\.uploadFailed/);
+  assert.match(licensePanel, /clearLicenseStatus\(\)/);
   assert.doesNotMatch(licensePanel, /type="textarea"/);
   assert.doesNotMatch(licensePanel, /licenseKey/);
   assert.doesNotMatch(licensePanel, /\(mock\)|mock.*success|fake.*success/i);

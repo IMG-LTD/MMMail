@@ -76,6 +76,6 @@ The contract checks:
 - disabled-by-default env templates
 - Helm config exposure
 - HTTP, DB, Redis, billing webhook, and license verification span wiring
-- OIDC callback span wiring through `BackendV22OidcSsoContractTest`
+- OIDC callback span wiring through `BackendV22OidcSsoContractTest` / `BackendV22OidcSsoSecurityContractTest`
 - `RuntimeTraceService` error propagation
 - README, local gate, CI, and spec discovery

@@ -12,11 +12,15 @@ MMMAIL_OIDC_CALLBACK_PATH=/api/v2/auth/oidc/callback
 MMMAIL_OIDC_CLIENT_SECRET=
 ```
 
+`MMMAIL_OIDC_ENABLED=false` is a runtime kill switch. When it is off, the backend rejects OIDC login start, callback, and attempts to save an enabled org OIDC config. This is intentionally separate from the per-organization `org_oidc_config.enabled` flag so operators can stop SSO globally without editing database state.
+
 Organization-level runtime configuration is stored in `org_oidc_config`. The table stores `client_secret_ref`, not the secret value; the runtime resolves that reference from the environment, for example `MMMAIL_OIDC_CLIENT_SECRET`.
+
+Issuer, callback, and post-login redirect URIs must be public HTTPS URLs without userinfo, query, or fragment parts. Localhost, loopback, and private-address hosts are rejected when saving an enabled organization OIDC config so token exchange and callbacks cannot be pointed at local services.
 
 Short-lived login state is stored in `oidc_auth_state` with a 10 minute TTL. The state record carries `state`, `nonce`, `codeVerifier`, callback URI, and post-login redirect URI so callback validation can reject replay, expiry, redirect mismatch, and missing PKCE material.
 
-The callback flow exchanges the authorization code at the IdP token endpoint, validates the returned `id_token` signature, issuer, audience, and nonce, then maps the verified email to an existing active MMMail user who is also an active member of the organization carried by the consumed state. If no matching active local user or organization membership exists, login fails explicitly; the public repository does not silently auto-provision accounts.
+The callback flow exchanges the authorization code at the IdP token endpoint, validates the returned `id_token` signature, issuer, audience, nonce, and `email_verified=true`, then maps the verified email to an existing active MMMail user who is also an active member of the organization carried by the consumed state. If no matching active local user or organization membership exists, login fails explicitly; the public repository does not silently auto-provision accounts.
 
 ## Endpoints
 
@@ -58,8 +62,10 @@ The v2.2 compatibility target is callback URL reachability, not deep organizatio
 - `state` is single-use and expires quickly.
 - `nonce` is stored with the state and must be matched during token validation.
 - PKCE uses `S256`; `codeVerifier` is never sent to the browser after state creation.
+- issuer, callback, and post-login redirect URIs must be public HTTPS URLs.
 - post-login redirect URI must match the configured allowlist exactly.
 - `id_token` must be validated for signature, issuer, audience, nonce, subject, and email before session issuance.
+- `id_token` must contain `email_verified=true`; missing or false values are rejected.
 - OIDC login only issues a MMMail session for an existing active local user matched by verified email and active in the organization that owns the consumed state.
 - refresh and logout use the same `/api/v2/auth` session endpoints and refresh-token rotation path as password login.
 - OIDC callback traces use `mmmail.oidc.callback`.

@@ -33,7 +33,7 @@
 - `X-Frame-Options`、`X-Content-Type-Options`、`Referrer-Policy`、API 级 `CSP / Permissions-Policy`
 - secrets 防回归扫描与后端依赖漏洞扫描门禁
 - 审计日志、请求追踪、Prometheus 指标、system-health 可见性
-- OIDC state / nonce / PKCE `S256`、callback URI 精确匹配、post-login `redirect_uri` allowlist、single-use state、ID token signature / issuer / audience / nonce 校验，以及 verified email 到现有 active 本地用户的显式映射
+- OIDC state / nonce / PKCE `S256`、public HTTPS issuer/callback/redirect URI 边界、callback URI 精确匹配、post-login `redirect_uri` allowlist、single-use state、ID token signature / issuer / audience / nonce / `email_verified` 校验，以及 verified email 到现有 active 本地用户的显式映射
 
 ## 当前未覆盖 / 明确不承诺
 - 分布式限流一致性：当前更适合 Community Edition 单实例 / 轻量部署
@@ -52,7 +52,7 @@
 | 客户端错误上报滥用 | Observability | 鉴权保护、会话级限流、错误缓冲上限 |
 | 仓库 secrets 回归 | 配置 / CI | `scripts/security-secret-scan.sh`、模板占位符、`SECURITY.md` 要求 |
 | 第三方依赖漏洞 | Frontend / Backend | `node scripts/generate-sbom-license-report.mjs`、`scripts/security-backend-dependency-scan.sh`、CI artifact review |
-| OIDC callback 攻击 | Business SSO | `state` 单次消费、`nonce` 绑定、PKCE `S256`、callback URI 精确匹配、post-login `redirect_uri` allowlist、ID token signature / issuer / audience / nonce 校验、只为现有 active 本地用户发行 session、`mmmail.oidc.callback` trace |
+| OIDC callback 攻击 | Business SSO | `state` 单次消费、`nonce` 绑定、PKCE `S256`、public HTTPS issuer/callback/redirect URI 边界、callback URI 精确匹配、post-login `redirect_uri` allowlist、ID token signature / issuer / audience / nonce / `email_verified` 校验、只为现有 active 本地用户发行 session、`mmmail.oidc.callback` trace |
 
 ## 自托管默认建议
 - 生产环境启用 HTTPS，并设置 `MMMAIL_AUTH_COOKIE_SECURE=true`

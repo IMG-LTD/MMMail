@@ -19,6 +19,7 @@ test('v2.2 commercial boundary documents exist and are discoverable', async () =
     'docs/commercial/support-policy.md',
     'docs/commercial/trademark-policy.md',
     'docs/commercial/edition-entitlement-surface.md',
+    'docs/v22-edition-license-spec.md',
     'docs/billing/private-billing-evidence-template.md'
   ]) {
     assert.equal(exists(path), true, `${path} must exist`);
@@ -34,7 +35,23 @@ test('v2.2 commercial boundary documents exist and are discoverable', async () =
   assert.match(support, /docs\/commercial\/support-policy\.md/);
   assert.match(validateLocal, /docs\/commercial\/pricing-boundaries\.md/);
   assert.match(validateLocal, /docs\/commercial\/edition-entitlement-surface\.md/);
+  assert.match(validateLocal, /docs\/v22-edition-license-spec\.md/);
   assert.match(validateLocal, /docs\/billing\/private-billing-evidence-template\.md/);
+});
+
+test('v2.2 edition license spec documents offline upload and anti-tamper boundaries', async () => {
+  const spec = await read('docs/v22-edition-license-spec.md');
+
+  assert.match(spec, /offline license/i);
+  assert.match(spec, /\/api\/v2\/billing\/license\/file/);
+  assert.match(spec, /Ed25519/);
+  assert.match(spec, /MMMAIL_LICENSE_PUBLIC_KEY/);
+  assert.match(spec, /private key/i);
+  assert.match(spec, /provider=none/i);
+  assert.match(spec, /verified active license first/i);
+  assert.match(spec, /orgId/);
+  assert.match(spec, /signature/i);
+  assert.doesNotMatch(spec, /private key.*public repository/is);
 });
 
 test('v2.2 pricing boundary does not claim live payments or weaken Free', async () => {

@@ -64,12 +64,11 @@ public class OidcStateService {
         if (!StringUtils.hasText(state)) {
             throw invalidState();
         }
-        OidcStateRecord record = repository.findActive(state.trim(), clock.instant()).orElseThrow(this::invalidState);
-        if (!record.callbackUri().equals(callbackUri)) {
-            throw new BizException(ErrorCode.INVALID_ARGUMENT, "OIDC redirect URI mismatch");
+        if (!StringUtils.hasText(callbackUri)) {
+            throw invalidState();
         }
-        repository.markConsumed(record.state(), clock.instant());
-        return record;
+        Instant now = clock.instant();
+        return repository.consumeActive(state.trim(), callbackUri.trim(), now, now).orElseThrow(this::invalidState);
     }
 
     private void requireEnabled(OidcClientConfig config) {

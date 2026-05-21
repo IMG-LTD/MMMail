@@ -43,6 +43,10 @@ const stateTagType = computed<LicenseTagType>(() => {
   return 'default';
 });
 
+function clearLicenseStatus() {
+  licenseStatus.value = null;
+}
+
 async function loadLicenseStatus() {
   loading.value = true;
   panelError.value = '';
@@ -52,6 +56,7 @@ async function loadLicenseStatus() {
       licenseStatus.value = data;
       return;
     }
+    clearLicenseStatus();
     panelError.value = formatApiFailure(error, $t('page.license.loadFailed'));
   } finally {
     loading.value = false;
@@ -76,6 +81,7 @@ async function submitLicenseFile(options: UploadCustomRequestOptions) {
       window.$message?.success($t('page.license.uploadAccepted'));
       return;
     }
+    clearLicenseStatus();
     panelError.value = formatApiFailure(error, $t('page.license.uploadFailed'));
     options.onError();
   } finally {

@@ -14,6 +14,7 @@ public record OidcSsoDependencies(
         RuntimeTraceService runtimeTraceService,
         OidcTokenExchangeClient tokenExchangeClient,
         OidcIdTokenValidator idTokenValidator,
-        OidcSessionIssuer sessionIssuer
+        OidcSessionIssuer sessionIssuer,
+        OidcRuntimeSettings runtimeSettings
 ) {
 }

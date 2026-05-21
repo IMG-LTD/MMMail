@@ -3,22 +3,30 @@ package com.mmmail.server.commercial.oidc;
 import com.mmmail.common.exception.BizException;
 import com.mmmail.common.exception.ErrorCode;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 @Service
 public class DefaultOidcIdTokenValidator implements OidcIdTokenValidator {
 
+    private final OidcJwtDecoderFactory jwtDecoderFactory;
+
+    @Autowired
+    public DefaultOidcIdTokenValidator(OidcJwtDecoderFactory jwtDecoderFactory) {
+        this.jwtDecoderFactory = jwtDecoderFactory;
+    }
+
     @Override
     public OidcUserIdentity validate(OidcClientConfig config, OidcTokenResponse tokens, String nonce) {
         if (tokens == null || !StringUtils.hasText(tokens.idToken())) {
             throw new BizException(ErrorCode.SESSION_INVALID, "OIDC id_token is required");
         }
-        Jwt jwt = NimbusJwtDecoder.withIssuerLocation(config.issuerUri()).build().decode(tokens.idToken());
+        Jwt jwt = jwtDecoderFactory.decode(config.issuerUri(), tokens.idToken());
         validateIssuer(config, jwt);
         validateAudience(config, jwt);
         validateNonce(jwt, nonce);
+        validateEmailVerified(jwt);
         return identity(jwt);
     }
 
@@ -39,6 +47,12 @@ public class DefaultOidcIdTokenValidator implements OidcIdTokenValidator {
         String actualNonce = jwt.getClaimAsString("nonce");
         if (!StringUtils.hasText(actualNonce) || !actualNonce.equals(nonce)) {
             throw new BizException(ErrorCode.SESSION_INVALID, "OIDC id_token nonce mismatch");
+        }
+    }
+
+    private void validateEmailVerified(Jwt jwt) {
+        if (!Boolean.TRUE.equals(jwt.getClaim("email_verified"))) {
+            throw new BizException(ErrorCode.SESSION_INVALID, "OIDC id_token email must be verified");
         }
     }
 

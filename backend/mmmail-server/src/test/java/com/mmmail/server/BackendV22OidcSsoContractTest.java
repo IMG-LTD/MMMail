@@ -21,6 +21,7 @@ import com.mmmail.server.commercial.oidc.OidcStateService;
 import com.mmmail.server.commercial.oidc.OidcTokenExchangeClient;
 import com.mmmail.server.commercial.oidc.OidcTokenResponse;
 import com.mmmail.server.commercial.oidc.OidcUserIdentity;
+import com.mmmail.server.commercial.oidc.OidcRuntimeSettings;
 import com.mmmail.server.model.vo.AuthResponse;
 import com.mmmail.server.model.vo.UserProfileVo;
 import com.mmmail.server.observability.RuntimeTraceService;
@@ -127,6 +128,11 @@ class BackendV22OidcSsoContractTest {
                 "https://app.example.com/admin/oidc/complete"
         ));
 
+        assertThatThrownBy(() -> service.consume(start.state(), "https://evil.example.com/api/v2/auth/oidc/callback"))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("OIDC state is invalid");
+        assertThat(repository.consumedState()).isNull();
+
         OidcStateRecord consumed = service.consume(start.state(), "https://app.example.com/api/v2/auth/oidc/callback");
 
         assertThat(consumed.state()).isEqualTo("state-token");
@@ -182,11 +188,10 @@ class BackendV22OidcSsoContractTest {
     }
 
     @Test
-    void shouldWireOidcControllerSecurityDocsAndGates() throws Exception {
+    void shouldWireOidcControllerDocsAndGates() throws Exception {
         String controller = readServerJava("controller/OidcSsoController.java");
         String service = readServerJava("commercial/oidc/OidcSsoService.java");
         String securityConfig = readServerJava("config/SecurityConfig.java");
-        String threatModel = read("docs/security/threat-model.md");
         String oidcDoc = read("docs/commercial/oidc-sso.md");
         String validateLocal = read("scripts/validate-local.sh");
         String ci = read(".github/workflows/ci.yml");
@@ -202,6 +207,7 @@ class BackendV22OidcSsoContractTest {
         );
         assertThat(service).contains(
                 "mmmail.oidc.callback",
+                "runtimeSettings().requireEnabled()",
                 "state",
                 "nonce",
                 "codeVerifier",
@@ -214,7 +220,6 @@ class BackendV22OidcSsoContractTest {
                 "/api/v2/auth/oidc/login",
                 "/api/v2/auth/oidc/callback"
         );
-        assertThat(threatModel).contains("OIDC", "state", "nonce", "PKCE", "redirect_uri");
         assertThat(oidcDoc).contains("Keycloak", "callback URL", "飞书", "钉钉", "企业微信");
         assertThat(validateLocal).contains("BackendV22OidcSsoContractTest");
         assertThat(ci).contains("BackendV22OidcSsoContractTest");
@@ -241,6 +246,17 @@ class BackendV22OidcSsoContractTest {
             RecordingIdTokenValidator idTokenValidator,
             RecordingSessionIssuer sessionIssuer
     ) {
+        return oidcService(states, stateService, tokenExchange, idTokenValidator, sessionIssuer, enabledRuntimeSettings());
+    }
+
+    private OidcSsoService oidcService(
+            RecordingStateRepository states,
+            OidcStateService stateService,
+            RecordingTokenExchangeClient tokenExchange,
+            RecordingIdTokenValidator idTokenValidator,
+            RecordingSessionIssuer sessionIssuer,
+            OidcRuntimeSettings runtimeSettings
+    ) {
         OidcSsoDependencies dependencies = new OidcSsoDependencies(
                 new RecordingConfigRepository(states),
                 stateService,
@@ -249,9 +265,14 @@ class BackendV22OidcSsoContractTest {
                 new RuntimeTraceService(ObservationRegistry.NOOP),
                 tokenExchange,
                 idTokenValidator,
-                sessionIssuer
+                sessionIssuer,
+                runtimeSettings
         );
         return new OidcSsoService(dependencies);
+    }
+
+    private OidcRuntimeSettings enabledRuntimeSettings() {
+        return new OidcRuntimeSettings(true);
     }
 
     private Supplier<String> tokens(String... values) {
@@ -311,17 +332,17 @@ class BackendV22OidcSsoContractTest {
         }
 
         @Override
-        public Optional<OidcStateRecord> findActive(String state, Instant now) {
-            if (saved == null || !saved.state().equals(state) || saved.expiresAt().isBefore(now) || saved.consumedAt() != null) {
+        public Optional<OidcStateRecord> consumeActive(String state, String callbackUri, Instant now, Instant consumedAt) {
+            if (saved == null
+                    || !saved.state().equals(state)
+                    || !saved.callbackUri().equals(callbackUri)
+                    || saved.expiresAt().isBefore(now)
+                    || saved.consumedAt() != null) {
                 return Optional.empty();
             }
-            return Optional.of(saved);
-        }
-
-        @Override
-        public void markConsumed(String state, Instant consumedAt) {
             this.consumedState = state;
             this.saved = saved.markConsumed(consumedAt);
+            return Optional.of(saved);
         }
 
         private OidcStateRecord saved() {

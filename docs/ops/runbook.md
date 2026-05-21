@@ -82,6 +82,28 @@
 - 再看 `docker compose logs backend`。
 - 最后确认浏览器请求是否命中当前 `main` 的后端环境。
 
+### OIDC SSO 被停用或回调失败
+- 全局开关：`MMMAIL_OIDC_ENABLED=false` 会让后端拒绝 OIDC login start、callback 和启用状态的组织 OIDC 配置保存。
+- 若要启用 SSO，先设置 `MMMAIL_OIDC_ENABLED=true`，再确认组织级 `org_oidc_config.enabled=true`。
+- issuer、callback 和 post-login redirect 必须是 public HTTPS URL，localhost、loopback 和私网地址会被拒绝。
+- IdP 返回的 `id_token` 必须包含 `email_verified=true`；缺失或为 `false` 会被拒绝。
+- 如果回调失败，按 `requestId` 查询 `mmmail.oidc.callback` trace 和后端错误日志。
+- live Keycloak / OIDC 验收仍需要按 `docs/commercial/oidc-live-evidence-template.md` 归档。
+
+### 离线 License 上传失败
+- 确认当前组织上下文已选中，操作者是该组织管理员。
+- 确认后端环境包含 `MMMAIL_LICENSE_PUBLIC_KEY`，且值为 Ed25519 X.509 public key 的 base64 DER 或 PEM 内容。
+- 使用 API 直接复查状态：
+  - `curl -sf -H "Authorization: Bearer <admin-access-token>" -H "X-MMMAIL-ORG-ID: <org-id>" http://127.0.0.1:8080/api/v2/billing/license/status`
+- 使用 multipart 上传授权文件：
+  - `curl -sf -H "Authorization: Bearer <admin-access-token>" -H "X-MMMAIL-ORG-ID: <org-id>" -F "file=@customer.license;type=application/json" http://127.0.0.1:8080/api/v2/billing/license/file`
+- 常见失败原因：
+  - `PUBLIC_KEY_INVALID`：`MMMAIL_LICENSE_PUBLIC_KEY` 缺失或不是 Ed25519 公钥。
+  - `SIGNATURE_INVALID`：授权内容被改动，或签发公钥与运行环境公钥不匹配。
+  - `ORG_MISMATCH`：license 中的 `orgId` 与请求组织不一致。
+  - `EXPIRED`：license 已过期，需要重新签发。
+- `MMMAIL_BILLING_PROVIDER=none` 不会授予付费状态；离线授权必须通过签名 license 文件验签后才会生效。
+
 ### Public share 页面异常
 - Mail：`/share/mail/{token}`
 - Drive：`/share/drive/{token}`

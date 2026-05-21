@@ -7,7 +7,5 @@ public interface OidcStateRepository {
 
     void save(OidcStateRecord record);
 
-    Optional<OidcStateRecord> findActive(String state, Instant now);
-
-    void markConsumed(String state, Instant consumedAt);
+    Optional<OidcStateRecord> consumeActive(String state, String callbackUri, Instant now, Instant consumedAt);
 }

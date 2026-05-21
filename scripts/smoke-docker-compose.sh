@@ -13,11 +13,23 @@ FRONTEND_PORT="${MMMAIL_SMOKE_FRONTEND_PORT:-13001}"
 BACKEND_PORT="${MMMAIL_SMOKE_BACKEND_PORT:-18081}"
 MYSQL_PORT="${MMMAIL_SMOKE_MYSQL_PORT:-13316}"
 REDIS_PORT="${MMMAIL_SMOKE_REDIS_PORT:-16389}"
+NACOS_PORT="${MMMAIL_SMOKE_NACOS_PORT:-18848}"
 PROJECT_NAME="${MMMAIL_SMOKE_PROJECT_NAME:-mmmail-smoke}"
+MYSQL_CONTAINER_NAME="${MMMAIL_SMOKE_MYSQL_CONTAINER_NAME:-${PROJECT_NAME}-mysql}"
+REDIS_CONTAINER_NAME="${MMMAIL_SMOKE_REDIS_CONTAINER_NAME:-${PROJECT_NAME}-redis}"
+NACOS_CONTAINER_NAME="${MMMAIL_SMOKE_NACOS_CONTAINER_NAME:-${PROJECT_NAME}-nacos}"
+BACKEND_CONTAINER_NAME="${MMMAIL_SMOKE_BACKEND_CONTAINER_NAME:-${PROJECT_NAME}-backend}"
+FRONTEND_CONTAINER_NAME="${MMMAIL_SMOKE_FRONTEND_CONTAINER_NAME:-${PROJECT_NAME}-frontend}"
 TEMP_ENV=""
 LICENSE_SIGNING_KEY_FILE=""
 LICENSE_UPLOAD_FILE=""
 SMOKE_LICENSE_PUBLIC_KEY=""
+
+export MMMAIL_MYSQL_CONTAINER_NAME="$MYSQL_CONTAINER_NAME"
+export MMMAIL_REDIS_CONTAINER_NAME="$REDIS_CONTAINER_NAME"
+export MMMAIL_NACOS_CONTAINER_NAME="$NACOS_CONTAINER_NAME"
+export MMMAIL_BACKEND_CONTAINER_NAME="$BACKEND_CONTAINER_NAME"
+export MMMAIL_FRONTEND_CONTAINER_NAME="$FRONTEND_CONTAINER_NAME"
 
 cleanup() {
   local rc=$?
@@ -39,12 +51,20 @@ require_docker_access
 
 ensure_reserved_container_names_available() {
   local container_name
-  for container_name in mmmail-mysql mmmail-redis mmmail-backend mmmail-frontend; do
+  for container_name in $(reserved_container_names); do
     if docker ps -a --format '{{.Names}}' | grep -Fxq "$container_name"; then
       echo "[smoke-docker-compose] reserved container already exists: $container_name" >&2
       exit 1
     fi
   done
+}
+
+reserved_container_names() {
+  local names=("$MYSQL_CONTAINER_NAME" "$REDIS_CONTAINER_NAME" "$BACKEND_CONTAINER_NAME" "$FRONTEND_CONTAINER_NAME")
+  if grep -Eq 'MMMAIL_NACOS_CONTAINER_NAME' "$COMPOSE_FILE"; then
+    names+=("$NACOS_CONTAINER_NAME")
+  fi
+  printf '%s\n' "${names[@]}"
 }
 
 create_smoke_license_keypair() {
@@ -79,6 +99,7 @@ if [[ -z "$active_env" ]]; then
     -e "s|MMMAIL_BACKEND_HOST_PORT=8080|MMMAIL_BACKEND_HOST_PORT=$BACKEND_PORT|g" \
     -e "s|MMMAIL_MYSQL_HOST_PORT=3306|MMMAIL_MYSQL_HOST_PORT=$MYSQL_PORT|g" \
     -e "s|MMMAIL_REDIS_HOST_PORT=6379|MMMAIL_REDIS_HOST_PORT=$REDIS_PORT|g" \
+    -e "s|MMMAIL_NACOS_HOST_PORT=8848|MMMAIL_NACOS_HOST_PORT=$NACOS_PORT|g" \
     -e "s|VITE_SERVICE_BASE_URL=http://localhost:8080|VITE_SERVICE_BASE_URL=http://localhost:$BACKEND_PORT|g" \
     -e "s|MMMAIL_PUBLIC_BASE_URL=http://localhost:3001|MMMAIL_PUBLIC_BASE_URL=http://localhost:$FRONTEND_PORT|g" \
     -e "s|MMMAIL_CORS_ALLOWED_ORIGINS=.*|MMMAIL_CORS_ALLOWED_ORIGINS=http://localhost:$FRONTEND_PORT,http://127.0.0.1:$FRONTEND_PORT|g" \
@@ -223,8 +244,8 @@ if (!features.includes('license.management') || !features.includes('billing.admi
 trap cleanup EXIT
 
 echo "[smoke-docker-compose] starting $COMPOSE_FILE with project $PROJECT_NAME"
-ensure_reserved_container_names_available
 compose down -v --remove-orphans >/dev/null 2>&1 || true
+ensure_reserved_container_names_available
 compose up -d --wait --build
 
 wait_http "http://127.0.0.1:$BACKEND_PORT/actuator/health" "backend health"

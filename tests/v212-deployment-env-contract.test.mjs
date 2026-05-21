@@ -46,6 +46,14 @@ const devSeedEnvVars = [
   "MMMAIL_DEV_SEED_WEBPUSH",
 ];
 
+const composeContainerEnvVars = [
+  "MMMAIL_MYSQL_CONTAINER_NAME",
+  "MMMAIL_REDIS_CONTAINER_NAME",
+  "MMMAIL_NACOS_CONTAINER_NAME",
+  "MMMAIL_BACKEND_CONTAINER_NAME",
+  "MMMAIL_FRONTEND_CONTAINER_NAME",
+];
+
 async function readText(path) {
   return readFile(new URL(path, root), "utf8");
 }
@@ -64,6 +72,7 @@ test("v2.1.2 deployment env templates expose all new backend runtime knobs", asy
 
   assertContainsEvery(rootEnv, deploymentEnvVars, ".env.example");
   assertContainsEvery(rootEnv, devSeedEnvVars, ".env.example");
+  assertContainsEvery(rootEnv, composeContainerEnvVars, ".env.example");
   assertContainsEvery(backendEnv, deploymentEnvVars, "config/backend.env.example");
   assertContainsEvery(backendEnv, devSeedEnvVars, "config/backend.env.example");
 });
@@ -94,6 +103,9 @@ test("v2.1.2 compose files pass production runtime knobs through to backend", as
     minimalCompose,
     /MMMAIL_CORS_ALLOWED_ORIGINS: \$\{MMMAIL_CORS_ALLOWED_ORIGINS:-http:\/\/localhost:3001,http:\/\/127\.0\.0\.1:3001\}/,
   );
+  assert.match(compose, /container_name: \$\{MMMAIL_NACOS_CONTAINER_NAME:-mmmail-nacos\}/);
+  assert.match(compose, /container_name: \$\{MMMAIL_BACKEND_CONTAINER_NAME:-mmmail-backend\}/);
+  assert.match(minimalCompose, /container_name: \$\{MMMAIL_BACKEND_CONTAINER_NAME:-mmmail-backend\}/);
 });
 
 test("v2.1.2 fresh deploys do not create known default credentials", async () => {
@@ -156,6 +168,10 @@ test("v2.1.2 compose image smoke is wired into release validation", async () => 
   ]);
 
   assert.match(script, /docker compose --project-name "\$PROJECT_NAME"/);
+  assert.match(script, /MMMAIL_SMOKE_COMPOSE_FILE/);
+  assert.match(script, /MMMAIL_SMOKE_NACOS_PORT/);
+  assert.match(script, /MMMAIL_SMOKE_NACOS_CONTAINER_NAME/);
+  assert.match(script, /\$\{PROJECT_NAME\}-nacos/);
   assert.match(script, /compose up -d --wait --build/);
   assert.match(script, /ensure_reserved_container_names_available/);
   assert.match(script, /MMMAIL_CORS_ALLOWED_ORIGINS=http:\/\/localhost:\$FRONTEND_PORT/);
