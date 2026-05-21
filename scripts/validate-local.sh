@@ -195,6 +195,7 @@ placeholder_checks=(
   ".env.example|MMMAIL_JWT_SECRET=replace-with-32-plus-char-random-secret"
   ".env.example|MMMAIL_JWT_SECRET_FILE="
   ".env.example|MMMAIL_BILLING_WEBHOOK_SECRET=replace-with-32-plus-char-random-secret"
+  ".env.example|MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE=false"
   ".env.example|MMMAIL_LICENSE_PUBLIC_KEY="
   ".env.example|MMMAIL_OIDC_ENABLED=false"
   ".env.example|MMMAIL_OIDC_CALLBACK_PATH=/api/v2/auth/oidc/callback"
@@ -213,6 +214,7 @@ placeholder_checks=(
   "config/backend.env.example|MMMAIL_JWT_SECRET=replace-with-32-plus-char-random-secret"
   "config/backend.env.example|MMMAIL_JWT_SECRET_FILE="
   "config/backend.env.example|MMMAIL_BILLING_WEBHOOK_SECRET=replace-with-32-plus-char-random-secret"
+  "config/backend.env.example|MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE=false"
   "config/backend.env.example|MMMAIL_LICENSE_PUBLIC_KEY="
   "config/backend.env.example|MMMAIL_OIDC_ENABLED=false"
   "config/backend.env.example|MMMAIL_OIDC_CALLBACK_PATH=/api/v2/auth/oidc/callback"
@@ -246,6 +248,7 @@ required_env_keys=(
   MMMAIL_JWT_SECRET
   MMMAIL_JWT_SECRET_FILE
   MMMAIL_BILLING_WEBHOOK_SECRET
+  MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE
   MMMAIL_LICENSE_PUBLIC_KEY
   MMMAIL_BOOTSTRAP_ADMIN_TOKEN
   MMMAIL_OIDC_ENABLED

@@ -7,7 +7,7 @@
 - 唯一产品前端：新功能、新商业化入口、新企业准入入口只进入 `frontend-admin`。
 - 技术栈：Vue 3、Vite、TypeScript、Naive UI、UnoCSS、Pinia、Vue Router。
 - 运行入口：随主仓 Compose / Docker / 自托管文档发布。
-- 旧契约来源：`frontend-v2` 只作为 legacy contract / migration reference。
+- 旧契约来源：`frontend-v2` 已从主线运行时退场，只保留 archival evidence / freeze guard 口径。
 
 ## 常用命令
 

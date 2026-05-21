@@ -32,6 +32,7 @@ export const v22CommercialPageLocale = {
     uploadFailed: '许可证上传失败',
     loadFailed: '许可证状态加载失败',
     uploadAccepted: '许可证已由后端验证并保存',
+    refreshEntitlementsFailed: '许可证已保存，但当前会话权限刷新失败，请重新登录后再继续。',
     refresh: '刷新状态'
   },
   oidc: {

@@ -47,7 +47,8 @@
 ### 5.1 服务与页面
 - Frontend：`http://127.0.0.1:3001`
 - Backend health：`http://127.0.0.1:8080/actuator/health`
-- System health：`http://127.0.0.1:3001/settings/system-health`
+- System health API：`http://127.0.0.1:8080/api/v2/system/health`
+- Settings UI：`http://127.0.0.1:3001/settings`
 - Swagger UI：`http://127.0.0.1:8080/swagger-ui.html`
 
 ### 5.2 主线验收
@@ -104,7 +105,8 @@
 - `MMMAIL_WEB_PUSH_VAPID_PRIVATE_KEY`：Web Push VAPID 私钥。
 - `MMMAIL_BILLING_WEBHOOK_SECRET`：外部计费网关 webhook HMAC 共享密钥，生产必须配置为 32 位以上随机值。
 - `MMMAIL_BILLING_PROVIDER`：计费状态来源，公开自托管默认 `none`；只有配置为 `webhook` 且签名验证通过时才允许外部计费事件更新付费状态。
-- `MMMAIL_LICENSE_PUBLIC_KEY`：用于验证自托管商业 license 的 Ed25519 X.509 公钥，允许 PEM 或 Base64 DER 格式。
+- `MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE`：默认 `false`，生产使用内置 vendor trust root；仅测试 smoke 或本地签发验证时显式设为 `true`。
+- `MMMAIL_LICENSE_PUBLIC_KEY`：仅在 `MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE=true` 时读取，用于本地测试覆盖的 Ed25519 X.509 公钥，允许 PEM 或 Base64 DER 格式。
 - `MMMAIL_BOOTSTRAP_ADMIN_TOKEN`：新库首个管理员注册令牌，生产必须配置为 32 位以上随机值；首个管理员注册成功后会自动拥有首个组织。
 - `MMMAIL_OIDC_ENABLED`：Business OIDC SSO 总开关，公开自托管默认 `false`。
 - `MMMAIL_OIDC_CALLBACK_PATH`：OIDC callback path，默认 `/api/v2/auth/oidc/callback`。

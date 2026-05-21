@@ -312,6 +312,7 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     loginLockMessage,
     canAccess,
     initUserInfo,
+    refreshUserInfo: getUserInfo,
     handleLoginFailure
   };
 });

@@ -723,6 +723,7 @@ declare namespace App {
           uploadFailed: string;
           loadFailed: string;
           uploadAccepted: string;
+          refreshEntitlementsFailed: string;
           refresh: string;
         };
         oidc: {

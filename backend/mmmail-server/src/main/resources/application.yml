@@ -110,6 +110,7 @@ mmmail:
     webhook:
       secret: ${MMMAIL_BILLING_WEBHOOK_SECRET:}
   license:
+    allow-local-public-key-override: ${MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE:false}
     public-key: ${MMMAIL_LICENSE_PUBLIC_KEY:}
   oidc:
     enabled: ${MMMAIL_OIDC_ENABLED:false}

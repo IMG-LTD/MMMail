@@ -32,6 +32,7 @@ const deploymentEnvVars = [
   "MMMAIL_WEB_PUSH_VAPID_PUBLIC_KEY",
   "MMMAIL_WEB_PUSH_VAPID_PRIVATE_KEY",
   "MMMAIL_BILLING_WEBHOOK_SECRET",
+  "MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE",
   "MMMAIL_LICENSE_PUBLIC_KEY",
   "MMMAIL_BOOTSTRAP_ADMIN_TOKEN",
   "MMMAIL_FEATURE_FLAGS_WATCH_INTERVAL_MS",
@@ -53,6 +54,22 @@ const composeContainerEnvVars = [
   "MMMAIL_NACOS_CONTAINER_NAME",
   "MMMAIL_BACKEND_CONTAINER_NAME",
   "MMMAIL_FRONTEND_CONTAINER_NAME",
+];
+
+const requiredComposeEnvVars = [
+  "SPRING_DATASOURCE_USERNAME",
+  "SPRING_DATASOURCE_PASSWORD",
+  "MYSQL_ROOT_PASSWORD",
+  "SPRING_DATASOURCE_DRIVER",
+  "SPRING_REDIS_PORT",
+  "SPRING_REDIS_PASSWORD",
+  "SPRING_REDIS_DATABASE",
+  "SPRING_REDIS_TIMEOUT",
+  "MMMAIL_JWT_SECRET",
+  "MMMAIL_BOOTSTRAP_ADMIN_TOKEN",
+  "MMMAIL_AUTH_CSRF_COOKIE_NAME",
+  "MMMAIL_AUTH_REFRESH_COOKIE_NAME",
+  "VITE_SERVICE_BASE_URL",
 ];
 
 async function readText(path) {
@@ -107,6 +124,38 @@ test("v2.1.2 compose files pass production runtime knobs through to backend", as
   assert.match(compose, /container_name: \$\{MMMAIL_NACOS_CONTAINER_NAME:-mmmail-nacos\}/);
   assert.match(compose, /container_name: \$\{MMMAIL_BACKEND_CONTAINER_NAME:-mmmail-backend\}/);
   assert.match(minimalCompose, /container_name: \$\{MMMAIL_BACKEND_CONTAINER_NAME:-mmmail-backend\}/);
+});
+
+test("v2.2 compose fresh deploys fail fast when required secrets are missing", async () => {
+  const [compose, minimalCompose] = await Promise.all([
+    readText("docker-compose.yml"),
+    readText("docker-compose.minimal.yml"),
+  ]);
+
+  for (const envVar of requiredComposeEnvVars) {
+    const requiredPattern = new RegExp(`\\$\\{${envVar}:\\?`);
+    assert.match(compose, requiredPattern, `docker-compose.yml must require ${envVar}`);
+    assert.match(minimalCompose, requiredPattern, `docker-compose.minimal.yml must require ${envVar}`);
+  }
+});
+
+test("v2.2 docker test runner provides explicit compose test defaults", async () => {
+  const script = await readText("scripts/run-tests-docker.sh");
+
+  assert.match(script, /export_compose_test_defaults/);
+  assert.match(script, /env_file_value/);
+  for (const envVar of requiredComposeEnvVars) {
+    assert.match(script, new RegExp(`export_test_default ${envVar}\\b`));
+  }
+  for (const envVar of [
+    "NACOS_USERNAME",
+    "NACOS_PASSWORD",
+    "NACOS_AUTH_TOKEN",
+    "NACOS_AUTH_IDENTITY_KEY",
+    "NACOS_AUTH_IDENTITY_VALUE",
+  ]) {
+    assert.match(script, new RegExp(`export_test_default ${envVar}\\b`));
+  }
 });
 
 test("v2.1.2 fresh deploys do not create known default credentials", async () => {

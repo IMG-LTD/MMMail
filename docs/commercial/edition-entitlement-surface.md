@@ -11,7 +11,7 @@ This document classifies the v2.2 commercial API surface. It is the source of tr
 - Upgrade paths must not require an already-paid entitlement, otherwise a Free self-hosted organization could not upload or inspect a license.
 - External webhooks authenticate by signature and provider state, not by a user edition.
 - No endpoint in the public repository may grant paid success through `none` billing provider behavior.
-- Runtime edition resolution is deterministic: verified active license first, subscription state second, and `org_workspace.edition` fallback last. When a license file is installed, it must verify before any subscription state can grant paid features; subscription state is used only when no offline license exists.
+- Runtime edition resolution is deterministic: verified active license first, trusted webhook subscription state second, and organization existence fallback to Free last. `org_workspace.edition` must not grant paid features. When a license file is installed, it must verify before any subscription state can grant paid features; subscription state is used only when no offline license exists.
 
 ## Current Surface
 
@@ -19,8 +19,8 @@ This document classifies the v2.2 commercial API surface. It is the source of tr
 |---|---|---|
 | `GET /api/v2/billing/readiness` | Public read-only readiness | Returns capability flags only; does not grant paid state |
 | `GET /api/v2/billing/license/status` | Authenticated upgrade path | Requires active organization OWNER/ADMIN context; no paid entitlement required |
-| `POST /api/v2/billing/license` | Authenticated upgrade path | Requires active organization OWNER/ADMIN context and verifies license with `MMMAIL_LICENSE_PUBLIC_KEY`; signing private key is not in this repository |
-| `POST /api/v2/billing/license/file` | Authenticated upgrade path | Requires active organization OWNER/ADMIN context; accepts a signed `.license`, JSON, or text license file and verifies it with `MMMAIL_LICENSE_PUBLIC_KEY`; signing private key is not in this repository |
+| `POST /api/v2/billing/license` | Authenticated upgrade path | Requires active organization OWNER/ADMIN context and verifies license with the built-in vendor public key; `MMMAIL_LICENSE_PUBLIC_KEY` is only honored when local override is explicitly enabled |
+| `POST /api/v2/billing/license/file` | Authenticated upgrade path | Requires active organization OWNER/ADMIN context; accepts a signed `.license`, JSON, or text license file and verifies it with the built-in vendor public key; signing private key is not in this repository |
 | `POST /api/v2/billing/webhook` | External billing gateway callback | Requires HMAC signature, timestamp window and `webhook` provider; `none` provider cannot apply paid state |
 | `GET /api/v2/orgs/{orgId}/oidc/config` | Business `oidc.sso` | Calls `CommercialAuthorizationGate.enforceFeature(..., FeatureCode.OIDC_SSO)` |
 | `PUT /api/v2/orgs/{orgId}/oidc/config` | Business `oidc.sso` | Calls `CommercialAuthorizationGate.enforceFeature(..., FeatureCode.OIDC_SSO)` |

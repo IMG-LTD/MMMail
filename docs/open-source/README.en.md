@@ -7,7 +7,7 @@ MMMail Free is a privacy-first, self-host-friendly collaboration baseline.
 - A shipped mainline across Mail, Calendar, Drive, Admin, and shared workspace shell surfaces
 - Visible `Beta` surfaces for Pass, Docs, and Sheets
 - Explicit `GA / Beta / Preview` boundaries
-- `frontend-admin` as the product frontend; `frontend-v2` as legacy reference only
+- `frontend-admin` as the product frontend; `frontend-v2` is retired and kept only as archival evidence outside the mainline runtime
 
 ## What it is not
 - A finished replacement for every Google Workspace, Microsoft 365, or Proton surface

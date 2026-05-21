@@ -37,7 +37,7 @@
    - `SPRING_REDIS_PASSWORD`
    - `MYSQL_ROOT_PASSWORD`
    - `MMMAIL_BOOTSTRAP_ADMIN_TOKEN`，用于新库首个管理员注册；使用 32 位以上随机值
-   - 保持 `MMMAIL_BILLING_PROVIDER=none`，除非你明确接入外部计费 webhook；上传离线 license 文件前配置 `MMMAIL_LICENSE_PUBLIC_KEY`
+   - 保持 `MMMAIL_BILLING_PROVIDER=none`，除非你明确接入外部计费 webhook；离线 license 默认使用内置 vendor 公钥验签
 3. 标准模式还需要替换：
    - `NACOS_USERNAME`
    - `NACOS_PASSWORD`
@@ -49,8 +49,8 @@ Helm 路径见 `docs/ops/helm.md`。该路径不部署 MySQL / Redis，不发布
 4. 保持 `SPRING_SQL_INIT_MODE=never`，数据库结构迁移由 Flyway 管理。
 
 离线授权说明：
-- `MMMAIL_LICENSE_PUBLIC_KEY` 不是 Free 基础启动必填项；未配置时系统可以以 Free 形态运行。
-- 只有上传离线 license 或解析已安装 license 时才需要 `MMMAIL_LICENSE_PUBLIC_KEY`。
+- `MMMAIL_LICENSE_PUBLIC_KEY` 不是 Free 基础启动必填项；生产默认使用内置 vendor trust root。
+- 只有本地 smoke / dev 需要替换测试签发公钥时，才设置 `MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE=true` 并提供 `MMMAIL_LICENSE_PUBLIC_KEY`。
 - license 签发私钥不属于自托管运行配置，不应写入 `.env`、Compose、Helm values 或镜像。
 - 新库首个管理员注册时必须提供 `MMMAIL_BOOTSTRAP_ADMIN_TOKEN`；注册成功后系统会自动创建首个 owner 组织。
 - 授权文件上传入口见设置页 License 面板，也可由管理员调用 `POST /api/v2/billing/license/file`；首个 owner 组织会作为上传授权文件的组织上下文。
@@ -172,13 +172,13 @@ Windows PowerShell：
 安装或启动后至少验证：
 - Frontend：`http://127.0.0.1:3001`
 - Backend health：`http://127.0.0.1:8080/actuator/health`
-- System health：`http://127.0.0.1:3001/settings/system-health`
+- System health API：`http://127.0.0.1:8080/api/v2/system/health`
 - Migration info：`./scripts/db-upgrade.sh .env info`
 
 可选验证：
 - Swagger UI：`http://127.0.0.1:8080/swagger-ui.html`
 - OpenAPI：`http://127.0.0.1:8080/v3/api-docs`
-- System health：`http://127.0.0.1:3001/settings/system-health`
+- Settings UI：`http://127.0.0.1:3001/settings`
 
 ## 7. 常见问题
 - `validate-runtime-env.sh` 失败：

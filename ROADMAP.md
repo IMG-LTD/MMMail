@@ -4,10 +4,10 @@ This roadmap is intentionally conservative. It describes public direction, not a
 
 ## Current Baseline
 
-- Current shipped tag: `v2.1.2-shipping-clean`
+- Current public tag: `v2.2.0-public` scoped public Free self-host baseline
 - Public self-hosted line: MMMail Free
 - Product frontend: `frontend-admin`
-- Legacy reference frontend: `frontend-v2`
+- Legacy frontend: `frontend-v2` retired from mainline runtime; archival evidence only
 
 ## v2.2 Focus
 
@@ -19,7 +19,7 @@ This roadmap is intentionally conservative. It describes public direction, not a
 
 ## v2.3 Direction
 
-- Remove or externally archive `frontend-v2` after contract migration.
+- Keep `frontend-v2` retired; maintain freeze guards and archival evidence only.
 - SCIM 2.0 and SAML 2.0 evaluation.
 - Custom RBAC and status page.
 - Customer-success runbooks and SDK generation.

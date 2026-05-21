@@ -6,6 +6,7 @@ import com.mmmail.server.commercial.FeatureCode;
 import com.mmmail.server.commercial.LicenseClaims;
 import com.mmmail.server.commercial.LicenseFailureReason;
 import com.mmmail.server.commercial.LicenseKeyVerifier;
+import com.mmmail.server.commercial.LicensePublicKeyProvider;
 import com.mmmail.server.commercial.LicenseStateRepository;
 import com.mmmail.server.commercial.LicenseSyncService;
 import com.mmmail.server.commercial.LicenseVerificationException;
@@ -24,6 +25,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -70,6 +72,26 @@ class BackendV22LicenseVerifierContractTest {
         assertLicenseFailure(verifier, validLicense, 99L, trustedKeyPair.getPublic(), LicenseFailureReason.ORG_MISMATCH);
         assertLicenseFailure(verifier, "not-a-license", 42L, trustedKeyPair.getPublic(), LicenseFailureReason.FORMAT_INVALID);
         assertLicenseFailure(verifier, validLicense, 42L, wrongKeyPair.getPublic(), LicenseFailureReason.SIGNATURE_INVALID);
+    }
+
+    @Test
+    void publicKeyProviderUsesVendorTrustRootUnlessLocalOverrideIsExplicitlyEnabled() throws Exception {
+        KeyPair replacementKeyPair = generateEd25519KeyPair();
+        String replacementPublicKey = Base64.getEncoder().encodeToString(replacementKeyPair.getPublic().getEncoded());
+
+        LicensePublicKeyProvider vendorOnlyProvider = new LicensePublicKeyProvider(replacementPublicKey, false);
+        LicensePublicKeyProvider localOverrideProvider = new LicensePublicKeyProvider(replacementPublicKey, true);
+
+        assertThat(vendorOnlyProvider.requirePublicKey().getEncoded())
+                .isNotEqualTo(replacementKeyPair.getPublic().getEncoded());
+        assertThat(localOverrideProvider.requirePublicKey().getEncoded())
+                .isEqualTo(replacementKeyPair.getPublic().getEncoded());
+    }
+
+    @Test
+    void publicKeyProviderMarksRuntimeConstructorForSpringInjection() throws Exception {
+        assertThat(LicensePublicKeyProvider.class.getConstructor(String.class, boolean.class)
+                .getAnnotation(Autowired.class)).isNotNull();
     }
 
     @Test

@@ -22,6 +22,7 @@ import com.mmmail.server.commercial.SubscriptionStateRepository;
 import com.mmmail.server.commercial.SubscriptionStatus;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,6 +39,10 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class BackendV22EditionCoreContractTest {
 
@@ -121,6 +126,21 @@ class BackendV22EditionCoreContractTest {
     }
 
     @Test
+    void editionResolverShouldNotGrantPaidEditionFromWorkspaceColumnFallback() {
+        JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
+        when(jdbcTemplate.query(anyString(), any(RowMapper.class), org.mockito.ArgumentMatchers.eq(42L)))
+                .thenReturn(List.of(1L));
+        JdbcEditionContextResolver resolver = resolver(
+                emptySubscriptionRepository(),
+                emptyLicenseRepository(),
+                "",
+                jdbcTemplate
+        );
+
+        assertThat(resolver.resolve(42L).edition()).isEqualTo(Edition.FREE);
+    }
+
+    @Test
     void featureGateShouldUseVerifiedLicenseFeatureClaims() throws Exception {
         KeyPair keyPair = generateEd25519KeyPair();
         String licenseKey = signLicense(keyPair.getPrivate(), licenseClaims(
@@ -181,6 +201,21 @@ class BackendV22EditionCoreContractTest {
                 new LicenseKeyVerifier(new ObjectMapper()),
                 new LicensePublicKeyProvider(publicKey),
                 new JdbcTemplate()
+        );
+    }
+
+    private JdbcEditionContextResolver resolver(
+            SubscriptionStateRepository subscriptionRepository,
+            LicenseStateRepository licenseRepository,
+            String publicKey,
+            JdbcTemplate jdbcTemplate
+    ) {
+        return new JdbcEditionContextResolver(
+                subscriptionRepository,
+                licenseRepository,
+                new LicenseKeyVerifier(new ObjectMapper()),
+                new LicensePublicKeyProvider(publicKey),
+                jdbcTemplate
         );
     }
 

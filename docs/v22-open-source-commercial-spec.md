@@ -847,7 +847,7 @@ mmmail-billing-gateway (private)
 **目标**：安全边界在后端，而不是前端按钮隐藏。
 
 **当前落地状态（2026-05-17 / pass-32）**：
-- 已新增 `EditionContextResolver` / `JdbcEditionContextResolver`，edition 来源按 verified active license、subscription state 和 `org_workspace.edition` fallback 解析；已安装 license 必须先验签，subscription state 只在没有离线 license 时使用，避免本地订阅状态篡改绕过签名校验。
+- 已新增 `EditionContextResolver` / `JdbcEditionContextResolver`，edition 来源按 verified active license 和 trusted webhook subscription state 解析；`org_workspace` 仅作为组织存在性 fallback 并固定返回 Free，不再授予 Pro / Business，避免本地订阅状态或 workspace 列篡改绕过签名校验。
 - 已把 `@RequiresEdition` / `@RequiresFeature` 接入 `AuthorizationAnnotationInterceptor`；拦截器只解析注解和 active org，实际商业化授权、失败错误和审计由 `CommercialAuthorizationGate` 执行。
 - 已显式标注商业化组件生产构造器注入入口，避免 Spring 在测试构造器和生产构造器之间出现歧义。
 - Free 调 Business feature 时返回 `V2_ENTITLEMENT_REQUIRED`，message 包含 `requiredEdition`、`currentEdition`、`upgradeAction`。
@@ -890,7 +890,7 @@ mmmail-billing-gateway (private)
 - 三语 key 无硬编码文案。
 
 **当前落地状态（2026-05-17 / pass-32）**：
-- 已新增 `/api/v2/billing/license/status`、`/api/v2/billing/license` 和 `/api/v2/billing/license/file`，均要求 active organization OWNER/ADMIN 上下文；上传路径必须使用 `MMMAIL_LICENSE_PUBLIC_KEY` 配置的 Ed25519 X.509 公钥验签；缺 org、缺组织管理权限或缺公钥均显式失败，不返回伪成功。
+- 已新增 `/api/v2/billing/license/status`、`/api/v2/billing/license` 和 `/api/v2/billing/license/file`，均要求 active organization OWNER/ADMIN 上下文；上传路径默认使用内置 vendor Ed25519 公钥验签，`MMMAIL_LICENSE_PUBLIC_KEY` 仅在显式开启本地 override 时用于 smoke / dev；缺 org、缺组织管理权限或验签失败均显式失败，不返回伪成功。
 - 已新增 `frontend-admin` license API client、Settings License 面板、Admin Billing 外部计费状态展示和 EntitlementGate 后端授权详情展示。
 - 已新增 zh-cn / en-us / zh-tw 的 license、billing external status、blocked state 文案 key，并由 `frontend-admin/tests/v22-commercial-entitlement-surfaces-contract.test.mjs` 固定无 mock 支付成功文案。
 - 已新增 Admin OIDC setup entry，通过 `EntitlementGate` 按 `oidc.sso` Business 权益拦截；后端 BUS-01 主仓 token/session baseline 已落地，live Keycloak e2e 前仍不宣称 done。

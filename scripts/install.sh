@@ -189,7 +189,8 @@ print_success() {
   printf '\n%s\n' "MMMail $mode mode is starting."
   printf '%s\n' "Frontend: http://127.0.0.1:3001"
   printf '%s\n' "Backend health: http://127.0.0.1:8080/actuator/health"
-  printf '%s\n' "System health: http://127.0.0.1:3001/settings/system-health"
+  printf '%s\n' "System health API: http://127.0.0.1:8080/api/v2/system/health"
+  printf '%s\n' "Settings UI: http://127.0.0.1:3001/settings"
   printf '%s\n' "Env file: $ENV_FILE"
   printf '%s\n' "Migration status: ./scripts/db-upgrade.sh $ENV_FILE info"
 }

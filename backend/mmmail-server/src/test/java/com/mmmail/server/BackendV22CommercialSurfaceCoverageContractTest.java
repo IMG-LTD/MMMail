@@ -67,7 +67,10 @@ class BackendV22CommercialSurfaceCoverageContractTest {
         assertThat(licenseController).doesNotContain("@RequireRole(\"ADMIN\")");
         assertThat(licenseController).doesNotContain("FeatureCode.LICENSE_MANAGEMENT");
         assertThat(webhookService).contains("verifier.verify(event, signatureHeader, webhookSecret)");
-        assertThat(webhookService).contains("Configured billing provider cannot apply paid state");
+        assertThat(webhookService).contains(
+                "BillingWebhookProcessingException",
+                "BillingWebhookProcessingFailureReason.PROVIDER_UNSUPPORTED"
+        );
         assertThat(webhookService).contains("@Value(\"${mmmail.billing.provider:none}\")");
         assertThat(noopProvider).contains("return false;");
         assertThat(verifier).contains("HmacSHA256", "requireTimestampInWindow", "MessageDigest.isEqual");

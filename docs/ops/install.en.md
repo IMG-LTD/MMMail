@@ -36,7 +36,7 @@ All self-hosted paths should start from the environment template:
    - `SPRING_REDIS_PASSWORD`
    - `MYSQL_ROOT_PASSWORD`
    - `MMMAIL_BOOTSTRAP_ADMIN_TOKEN`, used for the first admin registration on a fresh database; use a 32+ character random value
-   - Keep `MMMAIL_BILLING_PROVIDER=none` unless you explicitly integrate an external billing webhook; offline license files only need `MMMAIL_LICENSE_PUBLIC_KEY`
+   - Keep `MMMAIL_BILLING_PROVIDER=none` unless you explicitly integrate an external billing webhook; offline licenses use the built-in vendor public key by default
 3. Standard mode also requires replacing:
    - `NACOS_USERNAME`
    - `NACOS_PASSWORD`
@@ -48,8 +48,8 @@ The Helm path is documented in `docs/ops/helm.md`. It does not deploy MySQL / Re
 4. Keep `SPRING_SQL_INIT_MODE=never`; Flyway owns schema migrations.
 
 Offline license notes:
-- `MMMAIL_LICENSE_PUBLIC_KEY` is not required for Free-only first boot.
-- It is required only when uploading an offline license file or resolving an installed license.
+- `MMMAIL_LICENSE_PUBLIC_KEY` is not required for Free-only first boot; production uses the built-in vendor trust root by default.
+- Set `MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE=true` with `MMMAIL_LICENSE_PUBLIC_KEY` only for local smoke / dev signing tests.
 - The license signing private key stays outside `.env`, Compose, Helm values, images and CI.
 - The first admin registration must provide `MMMAIL_BOOTSTRAP_ADMIN_TOKEN`; after registration, MMMail creates the first owner organization for license upload context.
 
@@ -170,13 +170,13 @@ Local validation:
 After installing or starting, verify at least:
 - Frontend: `http://127.0.0.1:3001`
 - Backend health: `http://127.0.0.1:8080/actuator/health`
-- System health: `http://127.0.0.1:3001/settings/system-health`
+- System health API: `http://127.0.0.1:8080/api/v2/system/health`
 - Migration info: `./scripts/db-upgrade.sh .env info`
 
 Optional checks:
 - Swagger UI: `http://127.0.0.1:8080/swagger-ui.html`
 - OpenAPI: `http://127.0.0.1:8080/v3/api-docs`
-- System health: `http://127.0.0.1:3001/settings/system-health`
+- Settings UI: `http://127.0.0.1:3001/settings`
 
 ## 7. FAQ
 - `validate-runtime-env.sh` fails:

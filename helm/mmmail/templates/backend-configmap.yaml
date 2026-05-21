@@ -24,6 +24,7 @@ data:
   MMMAIL_DRIVE_STORAGE_ROOT: {{ .Values.backend.driveStorageRoot | quote }}
   MMMAIL_BILLING_PROVIDER: {{ .Values.commercial.billing.provider | quote }}
   MMMAIL_LICENSE_ENABLED: {{ .Values.commercial.license.enabled | quote }}
+  MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE: {{ .Values.commercial.license.allowLocalPublicKeyOverride | quote }}
   MMMAIL_OIDC_ENABLED: {{ .Values.commercial.oidc.enabled | quote }}
   MMMAIL_OIDC_ISSUER_URI: {{ .Values.commercial.oidc.issuerUri | quote }}
   MMMAIL_OIDC_CLIENT_ID: {{ .Values.commercial.oidc.clientId | quote }}

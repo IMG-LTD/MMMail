@@ -85,6 +85,7 @@ NODE
 
 create_smoke_license_keypair
 export MMMAIL_LICENSE_PUBLIC_KEY="$SMOKE_LICENSE_PUBLIC_KEY"
+export MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE=true
 export MMMAIL_BOOTSTRAP_ADMIN_TOKEN="$SMOKE_BOOTSTRAP_ADMIN_TOKEN"
 
 if [[ -z "$active_env" ]]; then
@@ -106,6 +107,7 @@ if [[ -z "$active_env" ]]; then
     -e "s|MMMAIL_PUBLIC_BASE_URL=http://localhost:3001|MMMAIL_PUBLIC_BASE_URL=http://localhost:$FRONTEND_PORT|g" \
     -e "s|MMMAIL_CORS_ALLOWED_ORIGINS=.*|MMMAIL_CORS_ALLOWED_ORIGINS=http://localhost:$FRONTEND_PORT,http://127.0.0.1:$FRONTEND_PORT|g" \
     -e "s|MMMAIL_BILLING_PROVIDER=.*|MMMAIL_BILLING_PROVIDER=none|g" \
+    -e "s|MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE=.*|MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE=true|g" \
     -e "s|MMMAIL_LICENSE_PUBLIC_KEY=.*|MMMAIL_LICENSE_PUBLIC_KEY=$SMOKE_LICENSE_PUBLIC_KEY|g" \
     -e "s|MMMAIL_BOOTSTRAP_ADMIN_TOKEN=.*|MMMAIL_BOOTSTRAP_ADMIN_TOKEN=$SMOKE_BOOTSTRAP_ADMIN_TOKEN|g" \
     "$active_env"
@@ -113,6 +115,10 @@ fi
 
 compose() {
   docker compose --project-name "$PROJECT_NAME" --env-file "$active_env" -f "$COMPOSE_FILE" "$@"
+}
+
+print_compose_logs() {
+  compose logs --tail=160 backend frontend mysql redis >&2 || true
 }
 
 wait_http() {
@@ -125,7 +131,7 @@ wait_http() {
     sleep 2
   done
   echo "[smoke-docker-compose] $label did not become ready: $url" >&2
-  compose logs --tail=120 backend frontend >&2 || true
+  print_compose_logs
   exit 1
 }
 
@@ -272,7 +278,10 @@ trap cleanup EXIT
 echo "[smoke-docker-compose] starting $COMPOSE_FILE with project $PROJECT_NAME"
 compose down -v --remove-orphans >/dev/null 2>&1 || true
 ensure_reserved_container_names_available
-compose up -d --wait --build
+if ! compose up -d --wait --build; then
+  print_compose_logs
+  exit 1
+fi
 
 wait_http "http://127.0.0.1:$BACKEND_PORT/actuator/health" "backend health"
 wait_http "http://127.0.0.1:$FRONTEND_PORT/" "frontend"

@@ -12,8 +12,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class JdbcEditionContextResolver implements EditionContextResolver {
 
-    private static final String WORKSPACE_EDITION_SQL = """
-            select edition from org_workspace where id = ? and deleted = 0 limit 1
+    private static final String WORKSPACE_EXISTS_SQL = """
+            select id from org_workspace where id = ? and deleted = 0 limit 1
             """;
 
     private final SubscriptionStateRepository subscriptionStateRepository;
@@ -117,15 +117,15 @@ public class JdbcEditionContextResolver implements EditionContextResolver {
     }
 
     private EditionContext workspaceContext(long orgId) {
-        List<Edition> editions = jdbcTemplate.query(
-                WORKSPACE_EDITION_SQL,
-                (rs, rowNum) -> Edition.valueOf(rs.getString("edition")),
+        List<Long> workspaces = jdbcTemplate.query(
+                WORKSPACE_EXISTS_SQL,
+                (rs, rowNum) -> rs.getLong("id"),
                 orgId
         );
-        if (editions.isEmpty()) {
+        if (workspaces.isEmpty()) {
             throw new BizException(ErrorCode.ORG_NOT_FOUND, "Organization workspace not found: orgId=" + orgId);
         }
-        return editionContext(orgId, editions.getFirst());
+        return editionContext(orgId, Edition.FREE);
     }
 
     private boolean isPaidStatus(SubscriptionStatus status) {

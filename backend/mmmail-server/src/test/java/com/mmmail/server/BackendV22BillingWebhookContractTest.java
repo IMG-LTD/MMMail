@@ -6,6 +6,8 @@ import com.mmmail.server.commercial.BillingProviderType;
 import com.mmmail.server.commercial.BillingWebhookApplyResult;
 import com.mmmail.server.commercial.BillingWebhookEvent;
 import com.mmmail.server.commercial.BillingWebhookEventRepository;
+import com.mmmail.server.commercial.BillingWebhookProcessingException;
+import com.mmmail.server.commercial.BillingWebhookProcessingFailureReason;
 import com.mmmail.server.commercial.BillingWebhookService;
 import com.mmmail.server.commercial.BillingWebhookVerificationException;
 import com.mmmail.server.commercial.BillingWebhookVerifier;
@@ -19,6 +21,7 @@ import com.mmmail.server.commercial.SubscriptionStatus;
 import com.mmmail.server.controller.BillingWebhookController;
 import com.mmmail.server.controller.BillingWebhookExceptionHandler;
 import com.mmmail.server.observability.RuntimeTraceService;
+import com.mmmail.server.service.AuditService;
 import io.micrometer.observation.ObservationRegistry;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -33,6 +36,7 @@ import java.util.Set;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -40,6 +44,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -120,20 +125,25 @@ class BackendV22BillingWebhookContractTest {
         RecordingSubscriptionStateRepository stateRepository = new RecordingSubscriptionStateRepository();
         SubscriptionStateMachine stateMachine = new SubscriptionStateMachine(eventRepository, stateRepository, FIXED_CLOCK);
         BillingWebhookEvent event = event("evt-provider-none", NOW, SubscriptionStatus.ACTIVE);
+        AuditService auditService = mock(AuditService.class);
         BillingWebhookService service = new BillingWebhookService(
                 new BillingProviderRegistry(Set.of(new NoopBillingProvider(), new WebhookProviderFixture())),
                 new BillingWebhookVerifier(FIXED_CLOCK, Duration.ofMinutes(5)),
                 stateMachine,
                 traceService(),
                 "webhook-secret",
-                BillingProviderType.NONE.wireValue()
+                BillingProviderType.NONE.wireValue(),
+                auditService
         );
 
         assertThatThrownBy(() -> service.process(event, sign("webhook-secret", canonical(event))))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Configured billing provider cannot apply paid state");
+                .isInstanceOfSatisfying(BillingWebhookProcessingException.class, ex -> {
+                    BillingWebhookProcessingException failure = (BillingWebhookProcessingException) ex;
+                    assertThat(failure.reason()).isEqualTo(BillingWebhookProcessingFailureReason.PROVIDER_UNSUPPORTED);
+                });
         assertThat(eventRepository.processedCount()).isZero();
         assertThat(stateRepository.saveCount()).isZero();
+        assertBillingAudit(auditService, "result=rejected,reason=PROVIDER_UNSUPPORTED");
     }
 
     @Test
@@ -165,6 +175,36 @@ class BackendV22BillingWebhookContractTest {
                 ));
 
         verify(service).process(any(BillingWebhookEvent.class), isNull());
+    }
+
+    @Test
+    void controllerShouldExposeProviderUnsupportedAsStableBusinessFailure() throws Exception {
+        BillingWebhookService service = mock(BillingWebhookService.class);
+        when(service.process(any(BillingWebhookEvent.class), any()))
+                .thenThrow(new BillingWebhookProcessingException(
+                        BillingWebhookProcessingFailureReason.PROVIDER_UNSUPPORTED
+                ));
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new BillingWebhookController(service))
+                .setControllerAdvice(new BillingWebhookExceptionHandler())
+                .build();
+
+        mvc.perform(post("/api/v2/billing/webhook")
+                        .header(BillingWebhookController.SIGNATURE_HEADER, "v1=placeholder")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "eventId": "evt-provider-none",
+                                  "orgId": 42,
+                                  "plan": "PRO",
+                                  "status": "ACTIVE",
+                                  "occurredAt": "2026-05-16T00:00:00Z",
+                                  "signatureVersion": "v1"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "billing webhook processing failed: reason=PROVIDER_UNSUPPORTED"
+                ));
     }
 
     @Test
@@ -260,6 +300,13 @@ class BackendV22BillingWebhookContractTest {
 
     private static RuntimeTraceService traceService() {
         return new RuntimeTraceService(ObservationRegistry.NOOP);
+    }
+
+    private static void assertBillingAudit(AuditService auditService, String expectedDetail) {
+        ArgumentCaptor<String> detail = ArgumentCaptor.forClass(String.class);
+        verify(auditService).record(eq(null), eq("billing.webhook.action"), detail.capture(), any(), eq(42L));
+        assertThat(detail.getValue()).contains(expectedDetail);
+        assertThat(detail.getValue()).doesNotContain("webhook-secret", "v1=");
     }
 
     private static final class WebhookProviderFixture implements BillingProvider {

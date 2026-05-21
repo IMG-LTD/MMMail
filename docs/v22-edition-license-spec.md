@@ -14,11 +14,11 @@ This spec fixes the public repository boundary for edition resolution, offline l
 
 ## 2. Runtime Flow
 
-1. An organization admin deploys MMMail with `MMMAIL_LICENSE_PUBLIC_KEY` configured.
+1. MMMail starts with the built-in vendor license public key as the default trust root.
 2. The customer obtains an offline license file from the issuer.
 3. The admin uploads the file through the settings license panel or directly calls `POST /api/v2/billing/license/file`.
 4. The backend parses the signed license, verifies the Ed25519 signature, checks `orgId`, expiry, product, edition, and feature claims, then persists only the accepted license state.
-5. Every protected request resolves edition with verified active license first, subscription state second, and `org_workspace.edition` fallback last.
+5. Every protected request resolves edition with verified active license first and trusted webhook subscription state second; the workspace row only proves the organization exists and never grants paid features.
 
 The JSON endpoint `POST /api/v2/billing/license` accepts the same signed license key as a request body. The multipart endpoint is preferred for self-hosted offline operations because it keeps the operator workflow explicit and auditable.
 
@@ -51,7 +51,7 @@ The verifier must reject:
 - malformed base64url or missing segments
 - unsupported header `alg` or `typ`
 - invalid Ed25519 signature
-- missing `MMMAIL_LICENSE_PUBLIC_KEY`
+- local public key override requested without `MMMAIL_LICENSE_PUBLIC_KEY`
 - public key that cannot verify Ed25519
 - non-`MMMail` product claim
 - `orgId` mismatch
@@ -67,7 +67,7 @@ Edition resolution is deterministic:
 
 1. verified active license first
 2. trusted subscription state second
-3. workspace edition fallback last
+3. organization existence fallback to `FREE`
 
 Subscription state grants paid edition only when it comes from the webhook provider and has a paid status. `provider=none` never grants paid success. This keeps local demo and self-hosted defaults from becoming a hidden paid bypass.
 
@@ -77,7 +77,7 @@ Offline license activation requires no live payment provider callback. The self-
 
 - an authenticated organization admin session
 - active organization membership with management permission
-- `MMMAIL_LICENSE_PUBLIC_KEY`
+- built-in vendor trust root, or `MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE=true` with `MMMAIL_LICENSE_PUBLIC_KEY` for local smoke tests
 - a signed `.license`, JSON, or text file containing the license key
 
 The signing private key remains with the external issuer and must not be placed in source templates, Docker images, Helm values, Compose files, or customer runtime env files.
@@ -94,6 +94,8 @@ The public runtime raises the cost of license tampering through:
 - server-side entitlement enforcement on protected APIs
 - explicit denial when a stored license cannot be verified
 - no paid state from `provider=none`
+- no paid fallback from `org_workspace.edition`
+- production default ignores runtime replacement of the vendor public key
 
 These controls do not replace issuer-side key custody, customer vetting, payment evidence, or revocation policy. Those remain outside this repository.
 

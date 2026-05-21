@@ -21,6 +21,8 @@ public final class AuditEventRegistry {
             new AuditEventSpec("community.report.actioned", "reportId", "medium"),
             new AuditEventSpec("auth.login.high_risk", "sessionId", "high"),
             new AuditEventSpec("billing.subscription.action", "orgId", "high"),
+            new AuditEventSpec("billing.webhook.action", "orgId", "high"),
+            new AuditEventSpec("license.upload", "orgId", "high"),
             new AuditEventSpec("webpush.subscription.delete", "subscriptionId", "low")
     );
 
@@ -39,6 +41,8 @@ public final class AuditEventRegistry {
             Map.entry("COMMUNITY_REPORT_ACTION", "community.report.actioned"),
             Map.entry("LOGIN_HIGH_RISK", "auth.login.high_risk"),
             Map.entry("SUITE_BILLING_SUBSCRIPTION_ACTION", "billing.subscription.action"),
+            Map.entry("BILLING_WEBHOOK_ACTION", "billing.webhook.action"),
+            Map.entry("LICENSE_UPLOAD", "license.upload"),
             Map.entry("SUITE_WEB_PUSH_SUBSCRIPTION_DELETE", "webpush.subscription.delete")
     );
     private static final Map<String, List<String>> TARGET_KEYS = Map.ofEntries(
@@ -54,6 +58,8 @@ public final class AuditEventRegistry {
             Map.entry("community.report.actioned", List.of("reportId")),
             Map.entry("auth.login.high_risk", List.of("sessionId")),
             Map.entry("billing.subscription.action", List.of("orgId")),
+            Map.entry("billing.webhook.action", List.of("orgId")),
+            Map.entry("license.upload", List.of("orgId")),
             Map.entry("webpush.subscription.delete", List.of("subscriptionId", "endpointHash"))
     );
 

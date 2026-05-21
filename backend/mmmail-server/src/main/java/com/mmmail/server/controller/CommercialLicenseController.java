@@ -8,6 +8,7 @@ import com.mmmail.server.commercial.CommercialLicenseUploadService;
 import com.mmmail.server.commercial.Edition;
 import com.mmmail.server.model.dto.CommercialLicenseUploadRequest;
 import com.mmmail.server.model.vo.CommercialLicenseStatusVo;
+import com.mmmail.server.service.AuditService;
 import com.mmmail.server.service.OrgAccessService;
 import com.mmmail.server.service.OrgProductAccessGuardService;
 import com.mmmail.server.util.SecurityUtils;
@@ -30,17 +31,20 @@ public class CommercialLicenseController {
     private final OrgProductAccessGuardService orgProductAccessGuardService;
     private final CommercialLicenseStatusReader statusReader;
     private final CommercialLicenseUploadService uploadService;
+    private final AuditService auditService;
 
     public CommercialLicenseController(
             OrgAccessService orgAccessService,
             OrgProductAccessGuardService orgProductAccessGuardService,
             CommercialLicenseStatusReader statusReader,
-            CommercialLicenseUploadService uploadService
+            CommercialLicenseUploadService uploadService,
+            AuditService auditService
     ) {
         this.orgAccessService = orgAccessService;
         this.orgProductAccessGuardService = orgProductAccessGuardService;
         this.statusReader = statusReader;
         this.uploadService = uploadService;
+        this.auditService = auditService;
     }
 
     @GetMapping("/status")
@@ -53,7 +57,8 @@ public class CommercialLicenseController {
             @Valid @RequestBody CommercialLicenseUploadRequest requestBody,
             HttpServletRequest request
     ) {
-        return Result.success(uploadService.upload(activeOrgId(request), requestBody));
+        long orgId = activeOrgId(request);
+        return uploadWithAudit(orgId, "json", request, () -> uploadService.upload(orgId, requestBody));
     }
 
     @PostMapping(path = "/file", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -61,7 +66,24 @@ public class CommercialLicenseController {
             @RequestPart("file") MultipartFile file,
             HttpServletRequest request
     ) {
-        return Result.success(uploadService.uploadFile(activeOrgId(request), file));
+        long orgId = activeOrgId(request);
+        return uploadWithAudit(orgId, "file", request, () -> uploadService.uploadFile(orgId, file));
+    }
+
+    private Result<CommercialLicenseStatusVo> uploadWithAudit(
+            long orgId,
+            String method,
+            HttpServletRequest request,
+            LicenseUploadAction action
+    ) {
+        try {
+            CommercialLicenseStatusVo status = action.upload();
+            recordAudit(orgId, successDetail(orgId, method, status), request);
+            return Result.success(status);
+        } catch (RuntimeException ex) {
+            recordAudit(orgId, failureDetail(orgId, method, ex), request);
+            throw ex;
+        }
     }
 
     private long activeOrgId(HttpServletRequest request) {
@@ -77,5 +99,33 @@ public class CommercialLicenseController {
         String message = "Edition required: orgId=missing, requiredEdition=%s, currentEdition=UNKNOWN, upgradeAction=select-org"
                 .formatted(Edition.PRO);
         return new BizException(ErrorCode.V2_ENTITLEMENT_REQUIRED, message);
+    }
+
+    private void recordAudit(long orgId, String detail, HttpServletRequest request) {
+        auditService.record(SecurityUtils.currentUserId(), "license.upload", detail, request.getRemoteAddr(), orgId);
+    }
+
+    private String successDetail(long orgId, String method, CommercialLicenseStatusVo status) {
+        return "orgId=%s,method=%s,result=success,state=%s,edition=%s"
+                .formatted(orgId, method, status.state(), status.edition());
+    }
+
+    private String failureDetail(long orgId, String method, RuntimeException ex) {
+        return "orgId=%s,method=%s,result=failure,reason=%s"
+                .formatted(orgId, method, auditReason(ex));
+    }
+
+    private String auditReason(RuntimeException ex) {
+        String message = ex.getMessage();
+        if (message == null || message.isBlank()) {
+            return ex.getClass().getSimpleName();
+        }
+        int reasonIndex = message.lastIndexOf("reason=");
+        return reasonIndex < 0 ? ex.getClass().getSimpleName() : message.substring(reasonIndex + "reason=".length());
+    }
+
+    @FunctionalInterface
+    private interface LicenseUploadAction {
+        CommercialLicenseStatusVo upload();
     }
 }

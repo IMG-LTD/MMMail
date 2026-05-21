@@ -80,7 +80,44 @@ ensure_env_file() {
   fi
 }
 
+env_file_value() {
+  local key="$1"
+  awk -F= -v key="$key" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' "$ENV_FILE"
+}
+
+export_test_default() {
+  local key="$1" default_value="$2"
+  if [[ -n "${!key:-}" ]]; then
+    return
+  fi
+  local file_value
+  file_value="$(env_file_value "$key")"
+  export "$key=${file_value:-$default_value}"
+}
+
+export_compose_test_defaults() {
+  export_test_default SPRING_DATASOURCE_DRIVER "com.mysql.cj.jdbc.Driver"
+  export_test_default SPRING_DATASOURCE_USERNAME "mmmail_app"
+  export_test_default SPRING_DATASOURCE_PASSWORD "mmmail_test_password"
+  export_test_default MYSQL_ROOT_PASSWORD "root_test_password"
+  export_test_default SPRING_REDIS_PORT "$REDIS_HOST_PORT"
+  export_test_default SPRING_REDIS_PASSWORD "redis_test_password"
+  export_test_default SPRING_REDIS_DATABASE "0"
+  export_test_default SPRING_REDIS_TIMEOUT "5s"
+  export_test_default MMMAIL_JWT_SECRET "test-jwt-secret-32-bytes-minimum-aaaa"
+  export_test_default MMMAIL_BOOTSTRAP_ADMIN_TOKEN "test-bootstrap-token-32-bytes-minimum"
+  export_test_default MMMAIL_AUTH_CSRF_COOKIE_NAME "MMMAIL_CSRF_TOKEN"
+  export_test_default MMMAIL_AUTH_REFRESH_COOKIE_NAME "MMMAIL_REFRESH_TOKEN"
+  export_test_default VITE_SERVICE_BASE_URL "$BACKEND_BASE_URL"
+  export_test_default NACOS_USERNAME "nacos"
+  export_test_default NACOS_PASSWORD "nacos_test_password"
+  export_test_default NACOS_AUTH_TOKEN "test-nacos-token-32-bytes-minimum"
+  export_test_default NACOS_AUTH_IDENTITY_KEY "nacos-test-identity-key"
+  export_test_default NACOS_AUTH_IDENTITY_VALUE "nacos-test-identity-value"
+}
+
 ensure_env_file
+export_compose_test_defaults
 
 compose() {
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"

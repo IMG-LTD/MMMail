@@ -15,6 +15,7 @@ import {
 import { readCommercialLicenseStatus, uploadCommercialLicenseFile } from '@/service/api';
 import { $t } from '@/locales';
 import { formatApiFailure } from '@/utils/api-error';
+import { useAuthStore } from '@/store/modules/auth';
 
 defineOptions({
   name: 'SettingsLicensePanel'
@@ -26,6 +27,7 @@ const licenseStatus = ref<Api.Billing.CommercialLicenseStatus | null>(null);
 const loading = ref(false);
 const uploading = ref(false);
 const panelError = ref('');
+const authStore = useAuthStore();
 
 const currentState = computed(() => licenseStatus.value?.state || 'MISSING');
 const currentEdition = computed(() => licenseStatus.value?.edition || $t('page.license.noEdition'));
@@ -77,6 +79,11 @@ async function submitLicenseFile(options: UploadCustomRequestOptions) {
     const { data, error } = await uploadCommercialLicenseFile(file);
     if (!error) {
       licenseStatus.value = data;
+      if (!(await authStore.refreshUserInfo())) {
+        panelError.value = $t('page.license.refreshEntitlementsFailed');
+        options.onError();
+        return;
+      }
       options.onFinish();
       window.$message?.success($t('page.license.uploadAccepted'));
       return;

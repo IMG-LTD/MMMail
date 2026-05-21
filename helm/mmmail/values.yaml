@@ -79,6 +79,7 @@ commercial:
     provider: none
   license:
     enabled: true
+    allowLocalPublicKeyOverride: false
   oidc:
     enabled: false
     issuerUri: ""

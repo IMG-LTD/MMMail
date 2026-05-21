@@ -40,6 +40,9 @@ test('settings page exposes license status and file upload workflow', async () =
   assert.match(settingsPage, /fallback="forbidden"/);
   assert.match(licensePanel, /readCommercialLicenseStatus/);
   assert.match(licensePanel, /uploadCommercialLicenseFile/);
+  assert.match(licensePanel, /useAuthStore/);
+  assert.match(licensePanel, /refreshUserInfo/);
+  assert.match(licensePanel, /refreshEntitlementsFailed/);
   assert.match(licensePanel, /NUpload/);
   assert.match(licensePanel, /NUploadDragger/);
   assert.match(licensePanel, /statusMessage/);

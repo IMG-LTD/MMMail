@@ -7,6 +7,7 @@ import java.security.KeyFactory;
 import java.security.PublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -15,20 +16,37 @@ import org.springframework.util.StringUtils;
 public class LicensePublicKeyProvider {
 
     private static final String PUBLIC_KEY_ENV = "MMMAIL_LICENSE_PUBLIC_KEY";
+    private static final String LOCAL_OVERRIDE_ENV = "MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE";
     private static final String BEGIN_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----";
     private static final String END_PUBLIC_KEY = "-----END PUBLIC KEY-----";
+    private static final String VENDOR_PUBLIC_KEY =
+            "MCowBQYDK2VwAyEA6f/CkCERZSJFlolUm4Df4dfGul83me29sEGxXc6IeW4=";
 
     private final String encodedPublicKey;
+    private final boolean allowLocalPublicKeyOverride;
 
-    public LicensePublicKeyProvider(@Value("${mmmail.license.public-key:}") String encodedPublicKey) {
+    @Autowired
+    public LicensePublicKeyProvider(
+            @Value("${mmmail.license.public-key:}") String encodedPublicKey,
+            @Value("${mmmail.license.allow-local-public-key-override:false}") boolean allowLocalPublicKeyOverride
+    ) {
         this.encodedPublicKey = encodedPublicKey;
+        this.allowLocalPublicKeyOverride = allowLocalPublicKeyOverride;
+    }
+
+    public LicensePublicKeyProvider(String encodedPublicKey) {
+        this(encodedPublicKey, true);
     }
 
     public PublicKey requirePublicKey() {
-        if (!StringUtils.hasText(encodedPublicKey)) {
-            throw new BizException(ErrorCode.INVALID_ARGUMENT, PUBLIC_KEY_ENV + " is required for license upload");
+        if (!allowLocalPublicKeyOverride) {
+            return parsePublicKey(VENDOR_PUBLIC_KEY);
         }
-        return parsePublicKey(normalize(encodedPublicKey));
+        if (StringUtils.hasText(encodedPublicKey)) {
+            return parsePublicKey(normalize(encodedPublicKey));
+        }
+        String message = PUBLIC_KEY_ENV + " is required when " + LOCAL_OVERRIDE_ENV + "=true";
+        throw new BizException(ErrorCode.INVALID_ARGUMENT, message);
     }
 
     private PublicKey parsePublicKey(String normalizedPublicKey) {

@@ -45,10 +45,13 @@ test('v2.2 edition license spec documents offline upload and anti-tamper boundar
   assert.match(spec, /offline license/i);
   assert.match(spec, /\/api\/v2\/billing\/license\/file/);
   assert.match(spec, /Ed25519/);
+  assert.match(spec, /built-in vendor trust root/i);
+  assert.match(spec, /MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE/);
   assert.match(spec, /MMMAIL_LICENSE_PUBLIC_KEY/);
   assert.match(spec, /private key/i);
   assert.match(spec, /provider=none/i);
   assert.match(spec, /verified active license first/i);
+  assert.match(spec, /no paid fallback from `org_workspace\.edition`/i);
   assert.match(spec, /orgId/);
   assert.match(spec, /signature/i);
   assert.doesNotMatch(spec, /private key.*public repository/is);

@@ -22,6 +22,7 @@ import com.mmmail.server.observability.RuntimeTraceService;
 import com.mmmail.server.security.JwtPrincipal;
 import com.mmmail.server.service.OrgAccessService;
 import com.mmmail.server.service.OrgProductAccessGuardService;
+import com.mmmail.server.service.AuditService;
 import io.micrometer.observation.ObservationRegistry;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
@@ -38,6 +39,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.mock.web.MockMultipartFile;
@@ -49,7 +51,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -87,7 +92,8 @@ class BackendV22LicenseManagementApiContractTest {
         KeyPair keyPair = generateEd25519KeyPair();
         String publicKey = Base64.getEncoder().encodeToString(keyPair.getPublic().getEncoded());
         InMemoryLicenseStateRepository repository = new InMemoryLicenseStateRepository();
-        CommercialLicenseController controller = controller(repository, publicKey);
+        AuditService auditService = mock(AuditService.class);
+        CommercialLicenseController controller = controller(repository, publicKey, ORG_ID, auditService);
         String licenseKey = signLicense(keyPair.getPrivate(), validClaims(ORG_ID, NOW.plusSeconds(86400)));
 
         Result<CommercialLicenseStatusVo> result = controller.uploadLicense(
@@ -99,6 +105,7 @@ class BackendV22LicenseManagementApiContractTest {
         assertThat(result.data().edition()).isEqualTo("PRO");
         assertThat(result.data().features()).containsExactly("billing.admin", "license.management");
         assertThat(repository.findByOrgId(ORG_ID)).isPresent();
+        assertLicenseAudit(auditService, "method=json,result=success,state=ACTIVE,edition=PRO");
     }
 
     @Test
@@ -171,6 +178,24 @@ class BackendV22LicenseManagementApiContractTest {
     }
 
     @Test
+    void uploadEndpointAuditsRejectedLicenseWithoutLeakingSignedMaterial() throws Exception {
+        KeyPair trusted = generateEd25519KeyPair();
+        String publicKey = Base64.getEncoder().encodeToString(trusted.getPublic().getEncoded());
+        String licenseKey = tamperSignature(signLicense(trusted.getPrivate(), validClaims(ORG_ID, NOW.plusSeconds(86400))));
+        InMemoryLicenseStateRepository repository = new InMemoryLicenseStateRepository();
+        AuditService auditService = mock(AuditService.class);
+        CommercialLicenseController controller = controller(repository, publicKey, ORG_ID, auditService);
+
+        assertThatThrownBy(() -> controller.uploadLicense(
+                new CommercialLicenseUploadRequest(licenseKey),
+                request("/api/v2/billing/license", ORG_ID)
+        )).isInstanceOf(BizException.class);
+
+        assertThat(repository.findByOrgId(ORG_ID)).isEmpty();
+        assertLicenseAudit(auditService, "method=json,result=failure,reason=SIGNATURE_INVALID");
+    }
+
+    @Test
     void licenseManagementRequiresOrgContextAndConfiguredPublicKey() {
         CommercialLicenseController noOrgController = controller(new InMemoryLicenseStateRepository(), "unused", null);
         CommercialLicenseController noKeyController = controller(new InMemoryLicenseStateRepository(), "");
@@ -199,6 +224,15 @@ class BackendV22LicenseManagementApiContractTest {
             String publicKey,
             Long activeOrgId
     ) {
+        return controller(repository, publicKey, activeOrgId, mock(AuditService.class));
+    }
+
+    private CommercialLicenseController controller(
+            LicenseStateRepository repository,
+            String publicKey,
+            Long activeOrgId,
+            AuditService auditService
+    ) {
         authenticate();
         OrgProductAccessGuardService guardService = mock(OrgProductAccessGuardService.class);
         OrgAccessService orgAccessService = mock(OrgAccessService.class);
@@ -219,8 +253,16 @@ class BackendV22LicenseManagementApiContractTest {
                 orgAccessService,
                 guardService,
                 new CommercialLicenseStatusReader(repository, mapper, verifier, keyProvider),
-                new CommercialLicenseUploadService(syncService, keyProvider, mapper, OBJECT_MAPPER)
+                new CommercialLicenseUploadService(syncService, keyProvider, mapper, OBJECT_MAPPER),
+                auditService
         );
+    }
+
+    private void assertLicenseAudit(AuditService auditService, String expectedDetail) {
+        ArgumentCaptor<String> detail = ArgumentCaptor.forClass(String.class);
+        verify(auditService).record(eq(USER_ID), eq("license.upload"), detail.capture(), any(), eq(ORG_ID));
+        assertThat(detail.getValue()).contains(expectedDetail);
+        assertThat(detail.getValue()).doesNotContain("licenseKey", "header.payload", "signature");
     }
 
     private void authenticate() {

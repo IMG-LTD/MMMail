@@ -32,6 +32,8 @@ export const v22CommercialPageLocale = {
     uploadFailed: 'License upload failed',
     loadFailed: 'License status failed to load',
     uploadAccepted: 'The backend verified and saved the license',
+    refreshEntitlementsFailed:
+      'The license was saved, but this session could not refresh entitlements. Sign in again before continuing.',
     refresh: 'Refresh status'
   },
   oidc: {

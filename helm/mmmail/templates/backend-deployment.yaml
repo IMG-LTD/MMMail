@@ -38,13 +38,11 @@ spec:
                 secretKeyRef:
                   name: {{ include "mmmail.secretName" . }}
                   key: {{ .Values.secrets.secretKeys.springRedisPassword }}
-                  optional: true
             - name: MMMAIL_JWT_SECRET
               valueFrom:
                 secretKeyRef:
                   name: {{ include "mmmail.secretName" . }}
                   key: {{ .Values.secrets.secretKeys.jwtSecret }}
-                  optional: true
             - name: MMMAIL_BILLING_WEBHOOK_SECRET
               valueFrom:
                 secretKeyRef:
@@ -62,7 +60,6 @@ spec:
                 secretKeyRef:
                   name: {{ include "mmmail.secretName" . }}
                   key: {{ .Values.secrets.secretKeys.bootstrapAdminToken }}
-                  optional: true
             - name: MMMAIL_OIDC_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:

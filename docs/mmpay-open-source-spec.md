@@ -421,7 +421,7 @@ MMPay 在本阶段只实现「license 交付通道」，不实现任何 license 
 
 1. 任一运营方本地 `openssl genpkey` 生成一对密钥。
 2. 将私钥投到本地 MMPay license signer。
-3. 将公钥写到自己 fork 的 MMMail 部署的 `MMMAIL_LICENSE_PUBLIC_KEY`。
+3. 修改自己 fork 的 MMMail 运行时代码或显式打开本地公钥 override 后注入自签公钥。
 4. 本地签任意 `edition: BUSINESS` license，上传、验证通过。
 
 这条路径与有没有 MMPay 无关——但 spec 一旦提供“MMPay license signer”，就等于把这一条路径“化零为零”。反之，只要 license signer 不随 MMPay 发布，需要“拿到 MMMail 尊重的私钥”的零件代码在公开仓中都不存在，运营方要伪造 license 就需要自己重新实现（与任何开源自托管产品本来面临的越狱问题同级）。
@@ -431,7 +431,7 @@ MMPay 在本阶段只实现「license 交付通道」，不实现任何 license 
 MMMail 侧现有设计已有三道防线，本 spec 不动主仓代码但明确依赖于它们：
 
 1. **服务端强制**：`CommercialAuthorizationGate` / `FeatureGate` 是唯一安全边界，前端 `EntitlementGate` 只是 UX hint（`docs/commercial/edition-entitlement-surface.md`）。
-2. **subscription state 优先**：运行时 edition 解析顺序是 subscription state → active license → fallback；非付费 subscription 不会被 license 静默覆盖。伪 license 在没有真实 webhook 推送的 paid subscription 时仍解析为 Free。
+2. **verified license 优先，workspace 不授权**：运行时 edition 解析顺序是 verified active license → trusted webhook subscription state → organization existence fallback to Free；`org_workspace.edition` 不再授予 paid features。
 3. **Webhook 边界**：`POST /api/v2/billing/webhook` HMAC + time window + idempotency + `none` provider 拒绝 paid。这三项与 MMPay 开源与否无关。
 
 ### 11.4 MMPay 必须遵守的边界（含在 governance 里）

@@ -6,7 +6,8 @@
 ## 1. 入口清单
 - 健康检查：`GET /actuator/health`
 - Prometheus 导出：`GET /actuator/prometheus`
-- 管理页：`/settings/system-health`
+- 设置页：`/settings`
+- 系统健康 API：`GET /api/v2/system/health`
 - API 文档：
   - `GET /v3/api-docs`
   - `/swagger-ui.html`
@@ -19,8 +20,8 @@
   - `curl -sf http://127.0.0.1:8080/actuator/health`
 - Frontend：
   - 访问 `http://127.0.0.1:3001`
-- 系统健康页：
-  - 使用管理员账号登录后访问 `/settings/system-health`
+- 系统健康：
+  - 调用 `curl -sf http://127.0.0.1:8080/api/v2/system/health`
 - Support boundaries：
   - 打开 `docs/release/v2-support-boundaries.md`
   - 确认 `GA / Beta / Preview` 说明与当前公开基线一致
@@ -92,13 +93,13 @@
 
 ### 离线 License 上传失败
 - 确认当前组织上下文已选中，操作者是该组织管理员。
-- 确认后端环境包含 `MMMAIL_LICENSE_PUBLIC_KEY`，且值为 Ed25519 X.509 public key 的 base64 DER 或 PEM 内容。
+- 生产默认使用内置 vendor trust root；仅本地 smoke / dev override 时确认 `MMMAIL_LICENSE_ALLOW_LOCAL_PUBLIC_KEY_OVERRIDE=true` 且 `MMMAIL_LICENSE_PUBLIC_KEY` 为 Ed25519 X.509 public key 的 base64 DER 或 PEM 内容。
 - 使用 API 直接复查状态：
   - `curl -sf -H "Authorization: Bearer <admin-access-token>" -H "X-MMMAIL-ORG-ID: <org-id>" http://127.0.0.1:8080/api/v2/billing/license/status`
 - 使用 multipart 上传授权文件：
   - `curl -sf -H "Authorization: Bearer <admin-access-token>" -H "X-MMMAIL-ORG-ID: <org-id>" -F "file=@customer.license;type=application/json" http://127.0.0.1:8080/api/v2/billing/license/file`
 - 常见失败原因：
-  - `PUBLIC_KEY_INVALID`：`MMMAIL_LICENSE_PUBLIC_KEY` 缺失或不是 Ed25519 公钥。
+  - `PUBLIC_KEY_INVALID`：本地 override 公钥缺失或不是 Ed25519 公钥。
   - `SIGNATURE_INVALID`：授权内容被改动，或签发公钥与运行环境公钥不匹配。
   - `ORG_MISMATCH`：license 中的 `orgId` 与请求组织不一致。
   - `EXPIRED`：license 已过期，需要重新签发。
@@ -130,7 +131,8 @@
 - 本地：
   - `bash scripts/validate-local.sh`
 - 手动确认：
-  - 管理员可打开 `/settings/system-health`
+  - 管理员可打开 `/settings`
+  - `GET /api/v2/system/health` 返回正常
   - `/actuator/prometheus` 可导出核心指标
   - `docs/release/v2-support-boundaries.md` 与当前公开基线一致
   - 公开基线与 `docs/open-source/module-maturity-matrix.md` 一致
