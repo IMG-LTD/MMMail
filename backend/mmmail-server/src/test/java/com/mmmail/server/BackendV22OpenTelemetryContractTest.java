@@ -84,13 +84,15 @@ class BackendV22OpenTelemetryContractTest {
         String billingRepository = readServerJava("commercial/JdbcBillingWebhookEventRepository.java");
         String licenseRepository = readServerJava("commercial/JdbcLicenseStateRepository.java");
         String driveRateLimiter = readServerJava("service/DrivePublicShareRateLimiter.java");
+        String sharedRateLimiter = readServerJava("service/PublicShareRateLimiter.java");
 
         assertThat(requestFilter).contains("mmmail.http.request", "runtimeTraceService.start(");
         assertThat(billingWebhook).contains("mmmail.billing.webhook", "runtimeTraceService.observe(");
         assertThat(licenseSync).contains("mmmail.license.verify", "runtimeTraceService.observe(");
         assertThat(billingRepository).contains("mmmail.db.operation", "billing_webhook_event");
         assertThat(licenseRepository).contains("mmmail.db.operation", "license_state");
-        assertThat(driveRateLimiter).contains("mmmail.redis.operation", "public_share_rate_limit");
+        assertThat(driveRateLimiter).contains("PublicShareRateLimiter");
+        assertThat(sharedRateLimiter).contains("mmmail.redis.operation", "public_share_rate_limit");
     }
 
     @Test

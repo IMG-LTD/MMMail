@@ -26,6 +26,7 @@ import com.mmmail.server.model.vo.UserProfileVo;
 import com.mmmail.server.observability.RuntimeTraceService;
 import com.mmmail.server.security.AuthCookieService;
 import com.mmmail.server.security.CommercialAuthorizationGate;
+import com.mmmail.server.security.SecurityRateLimitService;
 import com.mmmail.server.service.OrgAccessService;
 import io.micrometer.observation.ObservationRegistry;
 import org.junit.jupiter.api.Test;
@@ -247,7 +248,8 @@ class BackendV22OidcSsoSecurityContractTest {
                 mock(CommercialAuthorizationGate.class),
                 mock(OrgAccessService.class),
                 oidcSsoService,
-                mock(AuthCookieService.class)
+                mock(AuthCookieService.class),
+                mock(SecurityRateLimitService.class)
         );
         return MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new com.mmmail.common.exception.GlobalExceptionHandler(mock(ErrorReporter.class)))
