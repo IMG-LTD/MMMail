@@ -40,11 +40,11 @@ public class PublicShareRateLimiter {
     private final ObjectProvider<StringRedisTemplate> stringRedisTemplateProvider;
     private final RuntimeTraceService runtimeTraceService;
     private final Map<String, PublicRateCounter> publicRateCounterMap = new ConcurrentHashMap<>();
-    @Value("${mmmail.drive.public-share-rate-limit.window-seconds:60}")
+    @Value("${mmmail.public-share-rate-limit.window-seconds:${mmmail.drive.public-share-rate-limit.window-seconds:60}}")
     private Integer windowSeconds;
-    @Value("${mmmail.drive.public-share-rate-limit.max-requests:30}")
+    @Value("${mmmail.public-share-rate-limit.max-requests:${mmmail.drive.public-share-rate-limit.max-requests:30}}")
     private Integer maxRequests;
-    @Value("${mmmail.drive.public-share-rate-limit.redis-key-prefix:mmmail}")
+    @Value("${mmmail.public-share-rate-limit.redis-key-prefix:${mmmail.drive.public-share-rate-limit.redis-key-prefix:mmmail}}")
     private String redisKeyPrefix;
 
     public PublicShareRateLimiter(
@@ -171,11 +171,16 @@ public class PublicShareRateLimiter {
         if (!StringUtils.hasText(redisKeyPrefix)) {
             return DEFAULT_REDIS_KEY_PREFIX;
         }
-        // Accept "mmmail" and the legacy "mmmail:drive:share-rate" form by
-        // taking the first colon-separated segment as the root.
         String trimmed = redisKeyPrefix.trim();
-        int firstColon = trimmed.indexOf(':');
-        return firstColon < 0 ? trimmed : trimmed.substring(0, firstColon);
+        // The legacy property name shipped the suffix "mmmail:drive:share-rate"; strip
+        // that exact suffix when present so the new multi-module layout can reuse the
+        // operator-supplied root segment without silently dropping arbitrary colons.
+        String legacySuffix = ":drive:share-rate";
+        if (trimmed.endsWith(legacySuffix)) {
+            String head = trimmed.substring(0, trimmed.length() - legacySuffix.length());
+            return head.isEmpty() ? DEFAULT_REDIS_KEY_PREFIX : head;
+        }
+        return trimmed;
     }
 
     private record RateLimitRequest(String module, String token, String normalizedIp, String action, int windowSeconds, int maxRequests) {
