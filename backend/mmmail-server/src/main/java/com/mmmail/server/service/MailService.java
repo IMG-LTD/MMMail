@@ -1787,6 +1787,7 @@ public class MailService {
             List<String> labels = objectMapper.readValue(labelsJson, LABEL_TYPE);
             return labels == null ? List.of() : labels;
         } catch (Exception ex) {
+            log.warn("Failed to parse mail labels payload (length={}): {}", labelsJson.length(), ex.toString());
             return List.of();
         }
     }

@@ -12,6 +12,8 @@ import com.mmmail.server.model.dto.UpdateMailFilterRequest;
 import com.mmmail.server.model.entity.MailFilter;
 import com.mmmail.server.model.entity.MailLabel;
 import com.mmmail.server.model.vo.MailFilterVo;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -26,6 +28,7 @@ import java.util.Set;
 @Service
 public class MailFilterService {
 
+    private static final Logger log = LoggerFactory.getLogger(MailFilterService.class);
     private static final TypeReference<List<String>> LABEL_TYPE = new TypeReference<>() {
     };
     private static final Set<String> SUPPORTED_TARGET_FOLDERS = Set.of("INBOX", "ARCHIVE", "SPAM", "TRASH");
@@ -390,6 +393,7 @@ public class MailFilterService {
             List<String> labels = objectMapper.readValue(labelsJson, LABEL_TYPE);
             return labels == null ? List.of() : labels;
         } catch (Exception ex) {
+            log.warn("Failed to parse mail filter labels payload (length={}): {}", labelsJson.length(), ex.toString());
             return List.of();
         }
     }
