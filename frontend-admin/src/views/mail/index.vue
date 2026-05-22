@@ -13,12 +13,11 @@ import {
   NGi,
   NGrid,
   NInput,
-  NResult,
   NSpace,
   NTag
 } from 'naive-ui';
 import type { DataTableRowKey } from 'naive-ui';
-import { LoadingState } from '@/components/feedback';
+import { EmptyState, LoadingState } from '@/components/feedback';
 import {
   bulkActionMailMessages,
   listMailLabels,
@@ -378,7 +377,7 @@ onMounted(async () => {
               <p class="whitespace-pre-wrap">{{ selectedMessage.body }}</p>
             </NSpace>
             <LoadingState v-else-if="detailLoading" compact />
-            <NResult v-else status="info" :title="$t('page.mail.reader')" />
+            <EmptyState v-else compact :description="$t('page.mail.reader')" />
           </NCard>
           <MailRulesPanel :labels="labels" />
         </NSpace>

@@ -32,6 +32,11 @@
 - 使用 `./scripts/db-rotate-backups.sh ./backups` 按目录名字典序保留最新 `MMMAIL_BACKUP_RETAIN`（默认 `7`）个备份。
 - 缺失 `manifest.txt` 的目录会被视为部分备份并跳过，不会被删除；运维需手动检查后处理。
 
+## 恢复演练（Restore drill）
+- `./scripts/smoke-restore.sh .env` 会：(1) 取一份新备份；(2) 启动一个临时 `mysql:8.4` docker 容器；(3) 把备份恢复进临时库；(4) 比较关键表（`MMMAIL_SMOKE_RESTORE_TABLES` 控制白名单，默认 `user_account,org_workspace,mail_message,drive_item`）的行数与生产库一致；(5) 自动销毁临时容器。
+- 任何一次行数不一致都会以非零退出码失败。
+- 该脚本目前作为运维手动演练入口，CI 集成留到后续 ops minor。
+
 ## 回滚
 - 升级失败时使用：
   - `./scripts/db-rollback.sh .env ./backups/pre-upgrade`
