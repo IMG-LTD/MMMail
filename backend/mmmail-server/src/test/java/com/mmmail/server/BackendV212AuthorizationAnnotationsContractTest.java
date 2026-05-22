@@ -86,6 +86,22 @@ class BackendV212AuthorizationAnnotationsContractTest {
     }
 
     @Test
+    void entitlementInterceptorShouldRejectMissingOrgScope() throws Exception {
+        OrgProductAccessGuardService guardService = mock(OrgProductAccessGuardService.class);
+        OrgProductAccessService accessService = mock(OrgProductAccessService.class);
+        AuthorizationAnnotationInterceptor interceptor = interceptor(guardService, accessService);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/wallet/accounts");
+        HandlerMethod handler = new HandlerMethod(new EntitlementFixtureController(), "handle");
+        authenticateAs("USER");
+
+        when(guardService.resolveActiveOrgId(request)).thenReturn(null);
+
+        assertThatThrownBy(() -> interceptor.preHandle(request, new MockHttpServletResponse(), handler))
+                .isInstanceOf(BizException.class)
+                .satisfies(error -> assertThat(((BizException) error).getCode()).isEqualTo(30052));
+    }
+
+    @Test
     void roleInterceptorShouldRejectMissingRole() throws Exception {
         AuthorizationAnnotationInterceptor interceptor = interceptor(
                 mock(OrgProductAccessGuardService.class),
