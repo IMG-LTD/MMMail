@@ -31,6 +31,7 @@ fi
 
 retained=()
 removed=()
+skipped=()
 for entry in "${entries[@]}"; do
   if (( ${#retained[@]} < RETAIN )); then
     retained+=("$entry")
@@ -38,22 +39,27 @@ for entry in "${entries[@]}"; do
   fi
   candidate="$BACKUP_DIR/$entry"
   manifest="$candidate/manifest.txt"
-  # Defense in depth: refuse to remove a backup whose manifest does not
-  # contain a directory marker matching the candidate dirname.
-  if [[ -f "$manifest" ]]; then
-    if grep -q "^directory=${entry}$" "$manifest" || ! grep -q "^directory=" "$manifest"; then
-      rm -rf -- "$candidate"
-      removed+=("$entry")
-    else
-      echo "[db-rotate-backups] skipping $entry: manifest.txt directory marker mismatch" >&2
-    fi
-  else
+  if [[ ! -f "$manifest" ]]; then
+    # A backup directory missing manifest.txt is almost certainly a partial
+    # backup (mysqldump aborted before manifest write). Do not prune it; let
+    # the operator inspect and remove manually.
+    echo "[db-rotate-backups] skipping $entry: manifest.txt missing — partial backup, preserve for operator inspection" >&2
+    skipped+=("$entry")
+    continue
+  fi
+  if grep -q "^directory=${entry}$" "$manifest" || ! grep -q "^directory=" "$manifest"; then
     rm -rf -- "$candidate"
     removed+=("$entry")
+  else
+    echo "[db-rotate-backups] skipping $entry: manifest.txt directory marker mismatch" >&2
+    skipped+=("$entry")
   fi
 done
 
 echo "[db-rotate-backups] retained ${#retained[@]}: ${retained[*]}"
 if (( ${#removed[@]} > 0 )); then
   echo "[db-rotate-backups] removed ${#removed[@]}: ${removed[*]}"
+fi
+if (( ${#skipped[@]} > 0 )); then
+  echo "[db-rotate-backups] skipped ${#skipped[@]}: ${skipped[*]}"
 fi

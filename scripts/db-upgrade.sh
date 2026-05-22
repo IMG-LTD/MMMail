@@ -20,12 +20,13 @@ prepare_server_artifacts() {
   if [[ "$SERVER_ARTIFACTS_PREPARED" -eq 1 ]]; then
     return
   fi
-  timeout 60s "$MVN_BIN" \
-    -f "$BACKEND_POM" \
-    -pl mmmail-server \
-    -am \
-    -DskipTests \
-    install
+  local mvn_cmd=("$MVN_BIN" -f "$BACKEND_POM" -pl mmmail-server -am -DskipTests install)
+  local prepare_timeout="${MMMAIL_DB_UPGRADE_PREPARE_TIMEOUT_SECONDS:-60}"
+  if [[ "$prepare_timeout" =~ ^[0-9]+$ && "$prepare_timeout" -gt 0 ]]; then
+    timeout "${prepare_timeout}s" "${mvn_cmd[@]}"
+  else
+    "${mvn_cmd[@]}"
+  fi
   SERVER_ARTIFACTS_PREPARED=1
 }
 
