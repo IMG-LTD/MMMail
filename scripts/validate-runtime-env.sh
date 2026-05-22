@@ -39,6 +39,14 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   [[ "$stripped" != *=* ]] && continue
   key="${stripped%%=*}"
   value="${stripped#*=}"
+  key="${key%"${key##*[![:space:]]}"}"
+  if [[ "$value" == \ * ]]; then
+    value="${value# }"
+  fi
+  if ! [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+    echo "env file $ENV_FILE has invalid env variable name '${key}'" >&2
+    exit 1
+  fi
   if [[ "$value" =~ ^\"(.*)\"$ ]]; then
     value="${BASH_REMATCH[1]}"
   elif [[ "$value" =~ ^\'(.*)\'$ ]]; then

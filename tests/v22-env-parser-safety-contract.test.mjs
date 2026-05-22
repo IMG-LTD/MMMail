@@ -65,3 +65,15 @@ test('env loader unwraps a surrounding single-quote pair without evaluation', ()
   assert.equal(result.ok, true, result.output);
   assert.match(result.output, /MMMAIL_TEST_VALUE=single-quoted-\$value/);
 });
+
+test('env loader tolerates a single space around the equals sign', () => {
+  const result = runHarness('MMMAIL_TEST_VALUE = padded-with-spaces\n');
+  assert.equal(result.ok, true, result.output);
+  assert.match(result.output, /MMMAIL_TEST_VALUE=padded-with-spaces/);
+});
+
+test('env loader rejects keys that are not valid identifiers', () => {
+  const result = runHarness('1NVALID-KEY=oops\n');
+  assert.equal(result.ok, false);
+  assert.match(result.output, /invalid env variable name/);
+});

@@ -24,6 +24,17 @@ load_env_file() {
     [[ "$stripped" != *=* ]] && continue
     local key="${stripped%%=*}"
     local value="${stripped#*=}"
+    # Trim trailing whitespace on the key half so `KEY = value` is tolerated
+    key="${key%"${key##*[![:space:]]}"}"
+    # Trim a single space immediately after `=` (e.g. `KEY = value`) without
+    # stripping intentional leading whitespace inside quoted values.
+    if [[ "$value" == \ * ]]; then
+      value="${value# }"
+    fi
+    if ! [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+      echo "env file $env_file line $line_no has invalid env variable name '${key}'" >&2
+      exit 1
+    fi
     # Strip a surrounding quote pair without evaluating the contents
     if [[ "$value" =~ ^\"(.*)\"$ ]]; then
       value="${BASH_REMATCH[1]}"

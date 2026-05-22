@@ -8,13 +8,10 @@ const root = new URL('../', import.meta.url);
 const repoRoot = fileURLToPath(root);
 
 const LEGACY_BRANCH_ALLOWLIST = new Set([
-  'master',
-  'feature_0.0.1',
   'release/2.0.0',
   'release/v1.0',
   'release/v1.1',
-  'release/v1.2',
-  'archive/v2-only-pre-cleanup-20260423'
+  'release/v1.2'
 ]);
 
 const LEGACY_TAG_PATTERNS = [
