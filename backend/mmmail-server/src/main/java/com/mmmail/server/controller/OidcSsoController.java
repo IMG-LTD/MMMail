@@ -12,7 +12,6 @@ import com.mmmail.server.commercial.oidc.OidcConfigVo;
 import com.mmmail.server.commercial.oidc.OidcSsoService;
 import com.mmmail.server.security.AuthCookieService;
 import com.mmmail.server.security.CommercialAuthorizationGate;
-import com.mmmail.server.security.SecurityRateLimitService;
 import com.mmmail.server.service.OrgAccessService;
 import com.mmmail.server.util.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,20 +32,17 @@ public class OidcSsoController {
     private final OrgAccessService orgAccessService;
     private final OidcSsoService oidcSsoService;
     private final AuthCookieService authCookieService;
-    private final SecurityRateLimitService securityRateLimitService;
 
     public OidcSsoController(
             CommercialAuthorizationGate commercialAuthorizationGate,
             OrgAccessService orgAccessService,
             OidcSsoService oidcSsoService,
-            AuthCookieService authCookieService,
-            SecurityRateLimitService securityRateLimitService
+            AuthCookieService authCookieService
     ) {
         this.commercialAuthorizationGate = commercialAuthorizationGate;
         this.orgAccessService = orgAccessService;
         this.oidcSsoService = oidcSsoService;
         this.authCookieService = authCookieService;
-        this.securityRateLimitService = securityRateLimitService;
     }
 
     @GetMapping("/api/v2/orgs/{orgId}/oidc/config")
@@ -66,8 +62,7 @@ public class OidcSsoController {
     }
 
     @PostMapping("/api/v2/auth/oidc/login")
-    public Result<OidcAuthorizationStartVo> start(@RequestBody OidcAuthorizationStartRequest request, HttpServletRequest httpRequest) {
-        securityRateLimitService.recordOidcLoginStartAttempt(httpRequest.getRemoteAddr());
+    public Result<OidcAuthorizationStartVo> start(@RequestBody OidcAuthorizationStartRequest request) {
         return Result.success(oidcSsoService.start(request));
     }
 

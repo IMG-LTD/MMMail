@@ -470,7 +470,7 @@ public class ContactService {
         ContactCsvRow csvRow = toContactCsvRow(columns);
         String normalizedEmail = normalizeImportEmail(csvRow.email());
         if (normalizedEmail == null) {
-            log.warn("Contact CSV row {} skipped: email '{}' failed normalization", rowIndex, csvRow.email());
+            log.warn("Contact CSV row {} skipped: email failed normalization (domain={})", rowIndex, redactEmailDomain(csvRow.email()));
             return counters.incrementTotal().incrementInvalid();
         }
         ContactEntry existing = contactEntryMapper.selectOne(new LambdaQueryWrapper<ContactEntry>()
@@ -534,6 +534,17 @@ public class ContactService {
         } catch (BizException ex) {
             return null;
         }
+    }
+
+    private String redactEmailDomain(String email) {
+        if (email == null) {
+            return "<null>";
+        }
+        int at = email.lastIndexOf('@');
+        if (at < 0 || at == email.length() - 1) {
+            return "<no-domain>";
+        }
+        return email.substring(at);
     }
 
     private void createImportedContact(Long userId, ContactCsvRow csvRow, String normalizedEmail, LocalDateTime now) {
