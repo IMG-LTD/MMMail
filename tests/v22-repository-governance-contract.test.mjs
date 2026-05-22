@@ -143,18 +143,7 @@ test('v2.2 repository agent instructions describe MMMail boundaries', async () =
 });
 
 test('v2.2 touched oversized files keep new route, locale, and limiter logic split out', async () => {
-  const [
-    agents,
-    routeIndex,
-    customRoutes,
-    publicShareRoutes,
-    enLocale,
-    zhLocale,
-    enCommercialLocale,
-    zhCommercialLocale,
-    driveService,
-    rateLimiter
-  ] = await Promise.all([
+  const [agents, routeIndex, customRoutes, publicShareRoutes, enLocale, zhLocale, enCommercialLocale, zhCommercialLocale, driveService, rateLimiter, sharedRateLimiter] = await Promise.all([
     read('AGENTS.md'),
     read('frontend-admin/src/router/routes/index.ts'),
     read('frontend-admin/src/router/routes/custom-routes.ts'),
@@ -164,9 +153,9 @@ test('v2.2 touched oversized files keep new route, locale, and limiter logic spl
     read('frontend-admin/src/locales/langs/v22-commercial/en-us.ts'),
     read('frontend-admin/src/locales/langs/v22-commercial/zh-cn.ts'),
     read('backend/mmmail-server/src/main/java/com/mmmail/server/service/DriveService.java'),
-    read('backend/mmmail-server/src/main/java/com/mmmail/server/service/DrivePublicShareRateLimiter.java')
+    read('backend/mmmail-server/src/main/java/com/mmmail/server/service/DrivePublicShareRateLimiter.java'),
+    read('backend/mmmail-server/src/main/java/com/mmmail/server/service/PublicShareRateLimiter.java')
   ]);
-
   assert.match(agents, /不得继续扩大已超限文件/);
   assert.match(agents, /新增逻辑落到更小的模块/);
   assert.ok(lineCount(routeIndex) <= 500, 'router index should stay below the regular source file limit');
@@ -174,7 +163,8 @@ test('v2.2 touched oversized files keep new route, locale, and limiter logic spl
   assert.ok(lineCount(publicShareRoutes) <= 500, 'public share route registry should stay below the regular source file limit');
   assert.ok(lineCount(enCommercialLocale) <= 500, 'English commercial locale module should stay below the limit');
   assert.ok(lineCount(zhCommercialLocale) <= 500, 'Chinese commercial locale module should stay below the limit');
-  assert.ok(lineCount(rateLimiter) <= 500, 'public share rate limiter should stay below the regular source file limit');
+  assert.ok(lineCount(rateLimiter) <= 500, 'drive public share rate limiter delegate should stay below the regular source file limit');
+  assert.ok(lineCount(sharedRateLimiter) <= 500, 'shared public share rate limiter should stay below the regular source file limit');
   assert.match(routeIndex, /customRoutes/);
   assert.doesNotMatch(routeIndex, /name:\s*'admin_billing'/);
   assert.match(customRoutes, /publicShareRoutes/);
@@ -188,7 +178,8 @@ test('v2.2 touched oversized files keep new route, locale, and limiter logic spl
   assert.doesNotMatch(enCommercialLocale, /licenseKeyPlaceholder: 'Paste the license key'/);
   assert.doesNotMatch(zhCommercialLocale, /licenseKeyPlaceholder: '粘贴许可证密钥'/);
   assert.doesNotMatch(driveService, /public_share_rate_limit/);
-  assert.match(rateLimiter, /public_share_rate_limit/);
+  assert.match(sharedRateLimiter, /public_share_rate_limit/);
+  assert.match(rateLimiter, /PublicShareRateLimiter/);
 });
 
 test('v2.2 support policy routes help and security reports without public vulnerability disclosure', async () => {

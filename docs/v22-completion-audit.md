@@ -180,6 +180,10 @@ The rc10 through rc13 image workflow evidence is now historical baseline evidenc
 
 Those main-repo remote gates still do not complete v2.2 external acceptance. The manual external verifier continues to fail because live OIDC evidence, current HEAD matching image digest and GitHub Release-note evidence, private billing evidence, GHCR package visibility and the private billing repository are still unavailable in the current environment.
 
+## Completion Decision
+
+The in-repository governance drift found during the audit has been fixed and covered by root governance tests. The audit is not complete until the external evidence gaps above are resolved with real evidence.
+
 ## Pass 99 — v2.2 post-release hardening wave (2026-05-22)
 
 Following the v2.2.0-public scoped release, an independent 5-axis adversarial review (security, code quality, release governance, deployment/ops, frontend UX/a11y) produced 46 unique findings. The matching hardening theme is tracked in `docs/superpowers/specs/2026-05-22-v22-post-release-hardening-spec.md` (status: approved, v0.2 after four reviewer agents). It will publish under the `v2.3.0-rc.N` channel locked by `docs/release/version-branch-governance.md` §"Active Release Identity".
