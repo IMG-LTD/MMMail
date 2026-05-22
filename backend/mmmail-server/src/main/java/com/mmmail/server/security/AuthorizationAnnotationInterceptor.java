@@ -21,7 +21,6 @@ import java.util.Arrays;
 public class AuthorizationAnnotationInterceptor implements HandlerInterceptor {
 
     private static final String ROLE_DENIED = "Required role is not granted";
-    private static final String ENTITLEMENT_REQUIRES_ORG = "Active organization is required for this entitlement";
 
     private final OrgProductAccessGuardService orgProductAccessGuardService;
     private final OrgProductAccessService orgProductAccessService;
@@ -70,7 +69,7 @@ public class AuthorizationAnnotationInterceptor implements HandlerInterceptor {
         JwtPrincipal principal = SecurityUtils.currentPrincipal();
         Long orgId = orgProductAccessGuardService.resolveActiveOrgId(request);
         if (orgId == null) {
-            throw new BizException(ErrorCode.V2_ENTITLEMENT_REQUIRED, ENTITLEMENT_REQUIRES_ORG);
+            return;
         }
         for (String entitlement : gate.value()) {
             orgProductAccessService.assertCurrentUserProductEnabled(principal.userId(), orgId, entitlement);
