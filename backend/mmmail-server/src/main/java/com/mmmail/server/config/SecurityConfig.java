@@ -197,7 +197,6 @@ public class SecurityConfig {
         config.setExposedHeaders(List.of(
                 "Content-Disposition",
                 "X-Preview-Truncated",
-                "Set-Cookie",
                 TraceContext.REQUEST_ID_HEADER
         ));
         config.setAllowCredentials(true);
