@@ -1,9 +1,12 @@
 package com.mmmail.server.controller;
 
+import com.mmmail.common.exception.BizException;
+import com.mmmail.common.exception.ErrorCode;
 import com.mmmail.common.model.Result;
 import com.mmmail.server.service.MailAttachmentService;
 import com.mmmail.server.model.vo.MailPublicSecureLinkVo;
 import com.mmmail.server.service.MailExternalSecureLinkService;
+import com.mmmail.server.service.PublicShareRateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -20,14 +23,24 @@ import java.nio.charset.StandardCharsets;
 @RequestMapping("/api/v1/public/mail/secure-links")
 public class MailPublicController {
 
-    private final MailExternalSecureLinkService mailExternalSecureLinkService;
+    private static final String MODULE = "mail";
+    private static final String ACTION_READ = "read";
+    private static final String ACTION_DOWNLOAD = "download";
 
-    public MailPublicController(MailExternalSecureLinkService mailExternalSecureLinkService) {
+    private final MailExternalSecureLinkService mailExternalSecureLinkService;
+    private final PublicShareRateLimiter publicShareRateLimiter;
+
+    public MailPublicController(
+            MailExternalSecureLinkService mailExternalSecureLinkService,
+            PublicShareRateLimiter publicShareRateLimiter
+    ) {
         this.mailExternalSecureLinkService = mailExternalSecureLinkService;
+        this.publicShareRateLimiter = publicShareRateLimiter;
     }
 
     @GetMapping("/{token}")
     public Result<MailPublicSecureLinkVo> getSecureLink(@PathVariable String token, HttpServletRequest httpRequest) {
+        enforceRateLimit(token, httpRequest, ACTION_READ);
         return Result.success(mailExternalSecureLinkService.getPublicSecureLink(token, httpRequest.getRemoteAddr()));
     }
 
@@ -37,6 +50,7 @@ public class MailPublicController {
             @PathVariable Long attachmentId,
             HttpServletRequest httpRequest
     ) {
+        enforceRateLimit(token, httpRequest, ACTION_DOWNLOAD);
         MailAttachmentService.PublicAttachmentDownload download = mailExternalSecureLinkService.downloadPublicAttachment(
                 token,
                 attachmentId,
@@ -50,5 +64,11 @@ public class MailPublicController {
         return ResponseEntity.ok()
                 .headers(headers)
                 .body(download.bytes());
+    }
+
+    private void enforceRateLimit(String token, HttpServletRequest httpRequest, String action) {
+        if (publicShareRateLimiter.isLimited(MODULE, token, httpRequest.getRemoteAddr(), action)) {
+            throw new BizException(ErrorCode.RATE_LIMITED, "Too many public mail share requests");
+        }
     }
 }
