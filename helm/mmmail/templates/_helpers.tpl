@@ -27,6 +27,12 @@
 {{- default (printf "%s-runtime" (include "mmmail.fullname" .)) .Values.secrets.existingSecret | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
+{{- define "mmmail.assertSecretsResolvable" -}}
+{{- if and (not .Values.secrets.create) (eq (.Values.secrets.existingSecret | toString) "") -}}
+{{- fail "values.secrets.create=false requires values.secrets.existingSecret to name a pre-provisioned secret" -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "mmmail.labels" -}}
 helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | quote }}
 app.kubernetes.io/name: {{ include "mmmail.name" . }}

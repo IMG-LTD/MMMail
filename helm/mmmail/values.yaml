@@ -118,6 +118,12 @@ commercial:
     tracesExporter: otlp
     endpoint: ""
 
+# Optional Nacos integration. Default false matches the minimal compose path
+# (`docker-compose.minimal.yml`). Enable only when the standard-mode service
+# discovery / config center is required and a Nacos endpoint is available.
+nacos:
+  enabled: false
+
 ingress:
   enabled: false
   className: ""

@@ -18,7 +18,7 @@ data:
   SPRING_REDIS_PORT: {{ $redis.port | quote }}
   SPRING_REDIS_DATABASE: {{ $redis.database | quote }}
   SPRING_REDIS_TIMEOUT: {{ $redis.timeout | quote }}
-  MMMAIL_NACOS_ENABLED: "false"
+  MMMAIL_NACOS_ENABLED: {{ .Values.nacos.enabled | default false | quote }}
   MMMAIL_PUBLIC_BASE_URL: {{ .Values.global.publicBaseUrl | quote }}
   MMMAIL_CORS_ALLOWED_ORIGINS: {{ .Values.global.corsAllowedOrigins | quote }}
   MMMAIL_DRIVE_STORAGE_ROOT: {{ .Values.backend.driveStorageRoot | quote }}

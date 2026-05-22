@@ -18,6 +18,7 @@ test("v2.2 Helm chart exposes the required deployment files", () => {
     "helm/mmmail/Chart.yaml",
     "helm/mmmail/values.yaml",
     "helm/mmmail/templates/_helpers.tpl",
+    "helm/mmmail/templates/NOTES.txt",
     "helm/mmmail/templates/backend-configmap.yaml",
     "helm/mmmail/templates/backend-deployment.yaml",
     "helm/mmmail/templates/backend-secret.yaml",
@@ -27,6 +28,7 @@ test("v2.2 Helm chart exposes the required deployment files", () => {
     "helm/mmmail/templates/ingress.yaml",
     "helm/mmmail/ci/values-existing-secret.yaml",
     "helm/mmmail/ci/values-secret-create.yaml",
+    "helm/mmmail/ci/values-no-secret.yaml",
     "docs/ops/helm.md",
     "scripts/validate-helm-chart.sh",
   ]) {
@@ -86,8 +88,13 @@ test("v2.2 Helm templates publish backend and frontend-admin only", async () => 
   assert.match(templates, /mmmail\.backendName/);
   assert.match(templates, /secretKeyRef/);
   assert.match(templates, /frontend-admin/);
+  assert.match(templates, /assertSecretsResolvable/);
+  assert.match(templates, /\.Values\.nacos\.enabled/);
+  assert.match(templates, /initialDelaySeconds:\s*90/);
+  assert.match(templates, /initialDelaySeconds:\s*15/);
   assert.doesNotMatch(templates, /VITE_API_BASE_URL/);
   assert.doesNotMatch(templates, /frontend-v2/);
+  assert.doesNotMatch(templates, /MMMAIL_NACOS_ENABLED:\s*"false"/);
 });
 
 test("v2.2 Helm validation is wired into local, release, CI, and spec gates", async () => {
