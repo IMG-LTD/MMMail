@@ -1,0 +1,29 @@
+{{- $fullname := include "mmmail.fullname" . -}}
+MMMail {{ .Chart.AppVersion | default "v2.x" }} installed as release "{{ .Release.Name }}".
+
+Frontend service: {{ $fullname }}-frontend.{{ .Release.Namespace }} (port {{ .Values.frontend.service.port }})
+Backend service:  {{ $fullname }}-backend.{{ .Release.Namespace }} (port {{ .Values.backend.service.port }})
+
+Next steps:
+  1. Apply your secret. The chart references key "{{ include "mmmail.secretName" . }}";
+     set values.secrets.create to true with stringData, or point existingSecret at a
+     pre-provisioned secret containing the keys under values.secrets.secretKeys.
+  2. Confirm liveness/readiness by:
+        kubectl rollout status deployment/{{ $fullname }}-backend -n {{ .Release.Namespace }}
+        kubectl rollout status deployment/{{ $fullname }}-frontend -n {{ .Release.Namespace }}
+
+{{- if not .Values.backend.persistence.enabled }}
+
+WARNING: backend.persistence.enabled is false. Drive uploads will live in an
+emptyDir volume and be LOST on Pod restart. Set persistence.enabled=true (and
+either persistence.existingClaim or persistence.storageClassName) for any
+production deployment that needs durable uploaded files.
+{{- end }}
+
+{{- if and (not .Values.secrets.create) (eq (.Values.secrets.existingSecret | toString) "") }}
+
+WARNING: secrets.create is false and secrets.existingSecret is empty. The backend
+Pod will fail to start because it cannot resolve the required secret. Either
+set secrets.create to true with stringData or set secrets.existingSecret to an
+existing secret name.
+{{- end }}
