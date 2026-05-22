@@ -34,8 +34,36 @@ fi
 
 mysql_cli < "$DATABASE_DUMP"
 
-rm -rf "$MMMAIL_BACKUP_DRIVE_PATH"
-mkdir -p "$MMMAIL_BACKUP_DRIVE_PATH"
-tar -xzf "$DRIVE_ARCHIVE" -C "$MMMAIL_BACKUP_DRIVE_PATH"
+if ! tar -tzf "$DRIVE_ARCHIVE" >/dev/null 2>&1; then
+  echo "drive archive is corrupted or unreadable: $DRIVE_ARCHIVE" >&2
+  exit 1
+fi
+
+DRIVE_PARENT="$(dirname "$MMMAIL_BACKUP_DRIVE_PATH")"
+DRIVE_BASENAME="$(basename "$MMMAIL_BACKUP_DRIVE_PATH")"
+STAGING_DIR="$(mktemp -d "${DRIVE_PARENT}/.${DRIVE_BASENAME}.restore.XXXXXX")"
+trap 'rm -rf "$STAGING_DIR"' EXIT
+
+if ! tar -xzf "$DRIVE_ARCHIVE" -C "$STAGING_DIR"; then
+  echo "failed to extract drive archive: $DRIVE_ARCHIVE" >&2
+  exit 1
+fi
+
+QUARANTINE_DIR=""
+if [[ -e "$MMMAIL_BACKUP_DRIVE_PATH" ]]; then
+  QUARANTINE_DIR="${MMMAIL_BACKUP_DRIVE_PATH}.replaced.$(date +%s)"
+  mv "$MMMAIL_BACKUP_DRIVE_PATH" "$QUARANTINE_DIR"
+fi
+if ! mv "$STAGING_DIR" "$MMMAIL_BACKUP_DRIVE_PATH"; then
+  echo "failed to swap restored drive data into place" >&2
+  if [[ -n "$QUARANTINE_DIR" ]]; then
+    mv "$QUARANTINE_DIR" "$MMMAIL_BACKUP_DRIVE_PATH" || true
+  fi
+  exit 1
+fi
+trap - EXIT
+if [[ -n "$QUARANTINE_DIR" ]]; then
+  echo "previous drive data preserved at $QUARANTINE_DIR (remove after verifying restore)"
+fi
 
 echo "restore completed from $BACKUP_DIR"

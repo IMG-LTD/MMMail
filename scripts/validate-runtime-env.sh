@@ -38,6 +38,7 @@ required_keys=(
   SPRING_REDIS_PASSWORD
   MYSQL_ROOT_PASSWORD
   MMMAIL_BOOTSTRAP_ADMIN_TOKEN
+  MMMAIL_MAIL_EXTERNAL_ACCOUNT_SECRET
 )
 
 nacos_enabled="$(normalize_boolean "${MMMAIL_NACOS_ENABLED:-true}" "MMMAIL_NACOS_ENABLED")"
@@ -49,6 +50,11 @@ if [[ "$nacos_enabled" == "true" ]]; then
     NACOS_AUTH_IDENTITY_KEY
     NACOS_AUTH_IDENTITY_VALUE
   )
+fi
+
+billing_provider="${MMMAIL_BILLING_PROVIDER:-none}"
+if [[ "$billing_provider" != "none" ]]; then
+  required_keys+=(MMMAIL_BILLING_WEBHOOK_SECRET)
 fi
 
 errors=()
