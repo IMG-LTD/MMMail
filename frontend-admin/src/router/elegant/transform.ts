@@ -130,9 +130,8 @@ function transformElegantRouteToVueRoute(
       }
 
     }
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.warn(`[router] failed to transform route "${route.name}": ${message}`);
+  } catch (error: any) {
+    console.error(`Error transforming route "${route.name}": ${error.toString()}`);
     return [];
   }
 
