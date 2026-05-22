@@ -30,4 +30,4 @@ COPY --from=build /app/dist ./dist
 
 EXPOSE 3001
 
-CMD ["sh", "-c", "node -e \"const fs=require('fs'); const config={serviceBaseUrl:process.env.VITE_SERVICE_BASE_URL || ''}; fs.writeFileSync('dist/mmmail-runtime-config.js','window.__MMMAIL_RUNTIME_CONFIG__ = '+JSON.stringify(config)+';\\n');\" && pnpm exec vite preview --host 0.0.0.0 --port 3001"]
+CMD ["sh", "-c", "if [ -z \"$VITE_SERVICE_BASE_URL\" ]; then echo 'FATAL: VITE_SERVICE_BASE_URL is required (frontend cannot reach the backend without it)' >&2; exit 1; fi && node -e \"const fs=require('fs'); const config={serviceBaseUrl:process.env.VITE_SERVICE_BASE_URL}; fs.writeFileSync('dist/mmmail-runtime-config.js','window.__MMMAIL_RUNTIME_CONFIG__ = '+JSON.stringify(config)+';\\n');\" && pnpm exec vite preview --host 0.0.0.0 --port 3001"]
