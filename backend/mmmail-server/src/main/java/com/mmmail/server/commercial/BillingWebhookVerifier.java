@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.Duration;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -18,6 +19,7 @@ public class BillingWebhookVerifier {
     private final Clock clock;
     private final Duration window;
 
+    @Autowired
     public BillingWebhookVerifier() {
         this(Clock.systemUTC(), DEFAULT_WINDOW);
     }
