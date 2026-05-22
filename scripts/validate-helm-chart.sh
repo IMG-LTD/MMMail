@@ -44,7 +44,7 @@ if helm template mmmail-no-secret "$CHART_DIR" -f "$NO_SECRET_VALUES" >"$no_secr
   echo "helm template should have failed with values-no-secret.yaml but rendered successfully" >&2
   exit 1
 fi
-if ! grep -q 'values.secrets.create=false requires values.secrets.existingSecret' "$no_secret_output"; then
+if ! grep -q 'requires values.secrets.existingSecret to name a pre-provisioned secret' "$no_secret_output"; then
   echo "helm template negative render did not surface the expected assertSecretsResolvable error" >&2
   cat "$no_secret_output" >&2
   exit 1
