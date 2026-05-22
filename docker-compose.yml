@@ -50,14 +50,6 @@ services:
       - "127.0.0.1:${MMMAIL_NACOS_HOST_PORT:-8848}:8848"
     volumes:
       - mmmail-nacos-data:/home/nacos/data
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - "curl -fsS http://127.0.0.1:8848/nacos/v1/console/health/liveness || wget -qO- http://127.0.0.1:8848/nacos/v1/console/health/liveness >/dev/null"
-      interval: 15s
-      timeout: 5s
-      retries: 12
-      start_period: 60s
 
   backend:
     build:
@@ -127,7 +119,7 @@ services:
       redis:
         condition: service_healthy
       nacos:
-        condition: service_healthy
+        condition: service_started
     ports:
       - "127.0.0.1:${MMMAIL_BACKEND_HOST_PORT:-8080}:8080"
     volumes:
