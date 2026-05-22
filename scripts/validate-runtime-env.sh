@@ -25,9 +25,25 @@ normalize_boolean() {
 }
 
 while IFS= read -r line || [[ -n "$line" ]]; do
+  if [[ "$line" == *$'\r'* ]]; then
+    echo "env file $ENV_FILE has CRLF; convert to LF before validating" >&2
+    exit 1
+  fi
   [[ -z "$line" || "${line#\#}" != "$line" ]] && continue
-  key="${line%%=*}"
-  value="${line#*=}"
+  stripped="$line"
+  stripped="${stripped#"${stripped%%[![:space:]]*}"}"
+  if [[ "$stripped" == export\ * ]]; then
+    stripped="${stripped#export }"
+    stripped="${stripped#"${stripped%%[![:space:]]*}"}"
+  fi
+  [[ "$stripped" != *=* ]] && continue
+  key="${stripped%%=*}"
+  value="${stripped#*=}"
+  if [[ "$value" =~ ^\"(.*)\"$ ]]; then
+    value="${BASH_REMATCH[1]}"
+  elif [[ "$value" =~ ^\'(.*)\'$ ]]; then
+    value="${BASH_REMATCH[1]}"
+  fi
   export "$key=$value"
 done < "$ENV_FILE"
 

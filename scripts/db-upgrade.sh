@@ -32,12 +32,13 @@ prepare_server_artifacts() {
 run_cli() {
   local action="$1"
   prepare_server_artifacts
-  timeout 60s "$MVN_BIN" \
-    -f "$SERVER_POM" \
-    -DskipTests \
-    exec:java \
-    -Dexec.mainClass=com.mmmail.server.migration.MigrationCli \
-    -Dexec.args="$action"
+  local mvn_cmd=("$MVN_BIN" -f "$SERVER_POM" -DskipTests exec:java -Dexec.mainClass=com.mmmail.server.migration.MigrationCli -Dexec.args="$action")
+  local timeout_seconds="${MMMAIL_DB_UPGRADE_TIMEOUT_SECONDS:-0}"
+  if [[ "$timeout_seconds" =~ ^[0-9]+$ && "$timeout_seconds" -gt 0 ]]; then
+    timeout "${timeout_seconds}s" "${mvn_cmd[@]}"
+  else
+    "${mvn_cmd[@]}"
+  fi
 }
 
 case "$COMMAND" in

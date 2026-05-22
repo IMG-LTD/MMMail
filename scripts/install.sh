@@ -132,7 +132,9 @@ select_mode() {
     read -r selected_mode
     selected_mode="${selected_mode:-minimal}"
   else
-    selected_mode="minimal"
+    printf '%s\n' "Install mode is required when stdin is not a TTY." >&2
+    printf '%s\n' "Re-run with: bash scripts/install.sh minimal|standard" >&2
+    exit 1
   fi
 
   case "$selected_mode" in

@@ -5,10 +5,31 @@ CONTAINER_MYSQL_IMAGE="${CONTAINER_MYSQL_IMAGE:-mysql:8.4}"
 
 load_env_file() {
   local env_file="$1"
+  local line_no=0
   while IFS= read -r line || [[ -n "$line" ]]; do
+    line_no=$((line_no + 1))
+    # Reject CRLF — operators editing the file on Windows hit subtle parse bugs
+    if [[ "$line" == *$'\r'* ]]; then
+      echo "env file $env_file line $line_no has CRLF; convert to LF before loading" >&2
+      exit 1
+    fi
     [[ -z "$line" || "${line#\#}" != "$line" ]] && continue
-    local key="${line%%=*}"
-    local value="${line#*=}"
+    local stripped="$line"
+    # Strip leading whitespace and an optional `export ` prefix
+    stripped="${stripped#"${stripped%%[![:space:]]*}"}"
+    if [[ "$stripped" == export\ * ]]; then
+      stripped="${stripped#export }"
+      stripped="${stripped#"${stripped%%[![:space:]]*}"}"
+    fi
+    [[ "$stripped" != *=* ]] && continue
+    local key="${stripped%%=*}"
+    local value="${stripped#*=}"
+    # Strip a surrounding quote pair without evaluating the contents
+    if [[ "$value" =~ ^\"(.*)\"$ ]]; then
+      value="${BASH_REMATCH[1]}"
+    elif [[ "$value" =~ ^\'(.*)\'$ ]]; then
+      value="${BASH_REMATCH[1]}"
+    fi
     export "$key=$value"
   done < "$env_file"
 }
