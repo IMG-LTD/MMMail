@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.3.0-rc.1 (unreleased)
+- Post-release hardening theme closing 46 findings from the 5-axis pre-launch adversarial review (security, code quality, release governance, deployment/ops, frontend UX/a11y). See `docs/superpowers/specs/2026-05-22-v22-post-release-hardening-spec.md`.
+- Tag pending explicit authorization; rc tags `v2.2.0-rc.1`..`v2.2.0-rc.13` retained on origin as historical evidence chain.
+
+## v2.2.0-public
+- Scoped public release of the MMMail Free self-host surface bound to commit `f3446b75`. See `docs/release/v2.2.0-public-release-notes.md`.
+- Full GA remains blocked on external OIDC live evidence, image-digest binding, and private billing repository per `docs/v22-external-evidence-checklist.md`.
+
 ## v2.1.2
 - Renamed legacy admin frontend to frontend-admin; moved dev-only artifacts to a local filesystem archive; ingested v2.1.3 closure code into main history.
 - Closed v2.1.2 release-gate via v2.1.3 followups (T-1..T-7 + U-1..U-6).

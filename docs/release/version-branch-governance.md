@@ -12,6 +12,23 @@ Allowed human or agent-created branch patterns:
 - `fix/<scope>-<short-purpose>` for narrow bug fixes.
 - `chore/<scope>-<short-purpose>` for maintenance that does not change product behavior.
 
+Legacy release lines preceding `v2.2.0-public` use the historical
+grammar `release/v?<major>.<minor>(.<patch>)?` (for example
+`release/v1.0`, `release/v1.1`, `release/v1.2`, `release/2.0.0`).
+These branches are frozen: no new commits may land on them, but they
+are not deleted and the state-aware governance contract test
+(`tests/v22-version-branch-governance-contract.test.mjs`) keeps them
+on an explicit `legacyBranchAllowlist`.
+
+## Active Release Identity
+
+The current active release line is `v2.3.0-rc.N` (post-`v2.2.0-public`
+hardening theme). The next tag in this line will be `v2.3.0-rc.1` once
+the user explicitly authorizes the tag operation per the rule below.
+Full GA `v2.3.0` requires the external evidence verifier
+(`scripts/validate-v22-external-evidence.sh`) to pass for the same
+commit; until then only scoped RC releases are produced.
+
 `main` is the integration branch. Agents must not create branches unless the
 user explicitly asks for a branch or the current task cannot be completed
 safely on the existing branch. Dependabot branches are owned by GitHub
