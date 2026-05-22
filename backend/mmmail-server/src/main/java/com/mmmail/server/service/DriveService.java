@@ -47,6 +47,8 @@ import com.mmmail.server.model.vo.DriveUsageVo;
 import com.mmmail.server.model.vo.DriveVersionCleanupVo;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -74,6 +76,7 @@ import java.security.NoSuchAlgorithmException;
 @Service
 public class DriveService {
 
+    private static final Logger log = LoggerFactory.getLogger(DriveService.class);
     private static final String ITEM_TYPE_FOLDER = "FOLDER";
     private static final String ITEM_TYPE_FILE = "FILE";
     private static final String SHARE_PERMISSION_VIEW = "VIEW";
@@ -1733,7 +1736,8 @@ public class DriveService {
                 return parent.getId();
             }
             return null;
-        } catch (BizException ignored) {
+        } catch (BizException ex) {
+            log.debug("Drive parent folder lookup failed for user={} parentId={}: {}", userId, parentId, ex.getMessage());
             return null;
         }
     }

@@ -11,6 +11,8 @@ import com.mmmail.server.model.vo.ContactDuplicateGroupVo;
 import com.mmmail.server.model.vo.ContactImportResultVo;
 import com.mmmail.server.model.vo.ContactItemVo;
 import com.mmmail.server.model.vo.ContactSuggestionVo;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -27,6 +29,7 @@ import java.util.regex.Pattern;
 @Service
 public class ContactService {
 
+    private static final Logger log = LoggerFactory.getLogger(ContactService.class);
     private static final int DEFAULT_LIMIT = 8;
     private static final int MAX_LIMIT = 20;
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
@@ -461,11 +464,13 @@ public class ContactService {
         }
         List<String> columns = parseCsvColumns(row);
         if (columns.size() < 2) {
+            log.warn("Contact CSV row {} skipped: needs at least 2 columns (displayName, email), got {}", rowIndex, columns.size());
             return counters.incrementTotal().incrementInvalid();
         }
         ContactCsvRow csvRow = toContactCsvRow(columns);
         String normalizedEmail = normalizeImportEmail(csvRow.email());
         if (normalizedEmail == null) {
+            log.warn("Contact CSV row {} skipped: email '{}' failed normalization", rowIndex, csvRow.email());
             return counters.incrementTotal().incrementInvalid();
         }
         ContactEntry existing = contactEntryMapper.selectOne(new LambdaQueryWrapper<ContactEntry>()
