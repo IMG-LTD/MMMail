@@ -31,6 +31,16 @@
 {{- if and (not .Values.secrets.create) (eq (.Values.secrets.existingSecret | toString) "") -}}
 {{- fail "values.secrets.create=false requires values.secrets.existingSecret to name a pre-provisioned secret" -}}
 {{- end -}}
+{{- if .Values.secrets.create -}}
+{{- $stringData := .Values.secrets.stringData | default dict -}}
+{{- range $field, $key := .Values.secrets.secretKeys -}}
+{{- if and (not (eq $field "billingWebhookSecret")) (not (eq $field "licensePublicKey")) (not (eq $field "oidcClientSecret")) -}}
+{{- if not (hasKey $stringData (toString $key)) -}}
+{{- fail (printf "values.secrets.create=true but stringData is missing the required key %q (declared under secretKeys.%s)" (toString $key) $field) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 
 {{- define "mmmail.labels" -}}
