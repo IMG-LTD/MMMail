@@ -30,5 +30,6 @@ test('v2.2 keeps MMPay as a sibling repository instead of a MMMail subtree', asy
   assert.doesNotMatch(backendPom, /MMPay|mmpay/i);
   assert.doesNotMatch(`${compose}\n${minimalCompose}`, /\.\.\/MMPay|\.\.\/mmpay/i);
   assert.match(agents, /MMPay.*同级/);
-  assert.match(agents, /不得.*误嵌|误嵌.*不得/);
+  assert.match(agents, /不允许新增 `MMMail\/MMPay`/);
+  assert.match(agents, /不得误嵌到 MMMail 工作树内/);
 });
