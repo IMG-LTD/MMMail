@@ -180,6 +180,45 @@ The rc10 through rc13 image workflow evidence is now historical baseline evidenc
 
 Those main-repo remote gates still do not complete v2.2 external acceptance. The manual external verifier continues to fail because live OIDC evidence, current HEAD matching image digest and GitHub Release-note evidence, private billing evidence, GHCR package visibility and the private billing repository are still unavailable in the current environment.
 
-## Completion Decision
+## Pass 99 — v2.2 post-release hardening wave (2026-05-22)
 
-The in-repository governance drift found during the audit has been fixed and covered by root governance tests. The overall objective is not complete until the external evidence gaps above are resolved with real evidence.
+Following the v2.2.0-public scoped release, an independent 5-axis adversarial review (security, code quality, release governance, deployment/ops, frontend UX/a11y) produced 46 unique findings. The matching hardening theme is tracked in `docs/superpowers/specs/2026-05-22-v22-post-release-hardening-spec.md` (status: approved, v0.2 after four reviewer agents). It will publish under the `v2.3.0-rc.N` channel locked by `docs/release/version-branch-governance.md` §"Active Release Identity".
+
+Commits landed in this hardening wave on `main`:
+
+- `d5106430` — chore(repo): untrack vendored maven binary.
+- `4e29ff66` — fix(security): require active org on entitlement gates (later reverted as `7ca3e749` because the change broke the documented "activate entitlement before org binding" e2e flow in `enableMeetForAccount`; the original null-org skip is intentional product behavior).
+- `01ccac33` — fix(commercial): annotate billing webhook verifier runtime ctor.
+- `52d7af6b` — fix(mail): surface label JSON deserialization failures.
+- `583e53a6` — fix(ops): atomicize drive restore and require runtime secrets.
+- `d17ae4f5` — ci: cap workflow job durations.
+- `7ca3e749` — revert: relax entitlement gate to allow null org context.
+- `5308458d` — docs(release): add v2.2 post-release hardening spec v0.2.
+- `ea287a7a` — docs(release): add v2.3.0-rc.1 channel and legacy branch grammar.
+- `989a84db` — fix(frontend-admin): tighten elegant-router error handling (QUAL-DEF-2).
+- `602e418c` — fix(security): tighten CORS exposed headers and OIDC SSRF guard (SEC-DEF-6, SEC-DEF-8).
+- `b264d5bb` — fix(backend): log skipped contact CSV rows and drive parent lookups (QUAL-DEF-3, QUAL-DEF-5).
+- `c631f0ad` — docs(ops): add operator hints to env example, helm values, and NOTES (OPS-DEF-9, OPS-DEF-10, OPS-DEF-12, OPS-DEF-15).
+- `ad288dfb` — fix(ops): harden helm chart guards, probes, and nacos knob (OPS-DEF-1, OPS-DEF-6, OPS-DEF-11).
+- ops-scripts bundle — fix(ops): harden install, env loader, and db lifecycle scripts (OPS-DEF-4, OPS-DEF-5, OPS-DEF-7, OPS-DEF-8, OPS-DEF-13).
+- `ef37f5c0` — fix(ops): wait for nacos healthcheck in standard compose stack (OPS-DEF-2).
+- `ccb4df17` — fix(frontend-admin): fail container start when API base URL is unset (OPS-DEF-3 reframed as a runtime assertion).
+- `2b0bd29e` — fix(security): refine CORS wildcard rule and require cookie Secure in prod (SEC-DEF-3, SEC-DEF-7).
+- `7be338c1` — fix(security): apply public-share rate limit to mail and pass (SEC-DEF-2, QUAL-DEF-4).
+- `bf7b28cd` — fix(security): rate-limit anonymous OIDC login start by remote IP (SEC-DEF-4 half).
+- `7e73cd0e` — test(governance): add state-aware ref grammar and tighten mmpay regex (GOV-DEF-3, GOV-DEF-6).
+
+Items intentionally deferred to a follow-up minor (recorded in
+`docs/superpowers/specs/2026-05-22-v22-post-release-hardening-spec.md` §10
+deferral log):
+
+- **SEC-DEF-1** Refresh token cookie migration. Behind feature flag, large frontend surface, deferred to `v2.4.0-auth-cookie` to isolate session-loss risk.
+- **SEC-DEF-4 (billing webhook half)** Idempotency + HMAC + 5-min timestamp window already neutralize the documented abuse surface; an IP-keyed limiter risks ack-dropping legitimate provider retries.
+- **SEC-DEF-5** IP-prefix risk on refresh requires a Flyway migration to add `user_session.last_seen_ip` plus a new SecurityEvent type; pulled into a dedicated `v2.4.0-session-hardening` minor.
+- **QUAL-DEF-1** V21→V2 controller rename (15 files + governance text + OpenAPI catalog regen) is mechanically large; deferred to a refactor-only `v2.4.0-refactor` minor.
+- **QUAL-DEF-6** `admin/index.vue` split — pairs with the above refactor minor.
+- **OPS-DEF-14** Smoke-restore script + CI wire — requires a scratch MySQL container lifecycle that needs broader CI plumbing; deferred to a dedicated ops follow-up.
+- **UX-DEF-1..10 and UX-DEF-NEW-A11Y** — UX/a11y work belongs in a dedicated `v2.4.0-ux-a11y` minor with full visual QA + axe expansion.
+- **GOV-DEF-2** CHANGELOG entry created with `(unreleased)` placeholder; tag operation pending explicit user authorization.
+
+These deferrals do not invalidate the current commit's release-readiness for an `v2.3.0-rc.N` cut, but they document where the next minor themes should land.

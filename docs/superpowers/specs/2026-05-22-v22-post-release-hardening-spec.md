@@ -1,11 +1,12 @@
 ---
-status: approved
+status: in-progress-with-deferrals
 spec_version: v22-post-release-hardening-v0.2
 spec_owner: main
 target_release: v2.3.0-rc.1 (post-v2.2.0-public hardening minor)
 review_history:
   - pass-0 draft after 5-axis adversarial review (2026-05-22)
   - pass-1 revised after 4-axis spec review (scope, security, ops, ux) (2026-05-22)
+  - pass-2 execution closed Waves A, B, partial C, partial F; deferrals recorded in §10 (2026-05-22)
 authoritative_sources:
   - AGENTS.md
   - docs/v22-open-source-commercial-spec.md
@@ -258,9 +259,26 @@ or drop the offending item, recompute §5 order.
 
 ## 10. Recorded Deferrals (added to keep theme tractable)
 
-None yet. If any item proves to need more than two wave-failure
-rollbacks, document the deferral here with: ID, reason, target follow-up
-version, evidence link.
+After Wave A–C and partial Wave F landed on `main`, the following items
+were deferred from this theme into the next minor cycle. Reason given
+per item; landed commits referenced in `docs/v22-completion-audit.md`
+pass-99.
+
+| ID | Target | Reason |
+|---|---|---|
+| SEC-DEF-1 | `v2.4.0-auth-cookie` | Refresh token cookie migration spans the entire frontend service layer + backend CSRF flow; isolating session-loss risk into its own minor is safer than bundling. |
+| SEC-DEF-4 (billing webhook half) | not re-scheduled | Existing HMAC + 5-min timestamp window + idempotency via `BillingWebhookEventRepository` already neutralize the documented abuse surface; an IP-keyed limiter risks ack-dropping legitimate provider retries. |
+| SEC-DEF-5 | `v2.4.0-session-hardening` | Requires a Flyway migration adding `user_session.last_seen_ip` plus a new `SecurityEvent` type; out of `chore/fix` scope for this theme. |
+| QUAL-DEF-1 | `v2.4.0-refactor` | V21→V2 controller rename across 15 files + tests + AGENTS.md + OpenAPI catalog regen + governance text contracts is mechanically large and earns its own refactor minor for clean review. |
+| QUAL-DEF-6 | `v2.4.0-refactor` | Paired with QUAL-DEF-1 because the admin module is part of the same touch. |
+| OPS-DEF-14 | ops follow-up | Smoke-restore script requires a scratch MySQL container lifecycle in CI; needs broader workflow plumbing than a single commit. |
+| UX-DEF-1..10 + UX-DEF-NEW-A11Y | `v2.4.0-ux-a11y` | UX/a11y work belongs in a dedicated minor with full visual QA + axe expansion + Playwright mobile projection. |
+| GOV-DEF-2 (tag operation) | pending user authorization | CHANGELOG section created as `## v2.3.0-rc.1 (unreleased)`; the actual tag is held until the user names the exact release operation per AGENTS.md §"分支、版本与发布规范". |
+
+The remaining 25 items landed in `main` between commits `d5106430`
+(chore: untrack vendored maven binary) and the head of this theme;
+each is paired with the contract or integration test that asserts the
+fix.
 
 ## 11. Spec Self-Review (pass-1 results)
 
