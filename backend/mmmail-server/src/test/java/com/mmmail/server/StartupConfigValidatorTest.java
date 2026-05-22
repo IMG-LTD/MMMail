@@ -104,6 +104,69 @@ class StartupConfigValidatorTest {
                 .hasMessageContaining("Ed25519 X.509 public key");
     }
 
+    @Test
+    void rejectsBareWildcardCorsOriginInAnyProfile() {
+        StartupConfigValidator validator = newValidator(false, "", "");
+        setField(validator, "corsAllowedOrigins", "*");
+
+        assertThatThrownBy(validator::validate)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("mmmail.cors-allowed-origins")
+                .hasMessageContaining("bare wildcard");
+    }
+
+    @Test
+    void rejectsSchemeOnlyWildcardCorsOrigin() {
+        StartupConfigValidator validator = newValidator(false, "", "");
+        setField(validator, "corsAllowedOrigins", "https://*");
+
+        assertThatThrownBy(validator::validate)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("bare wildcard");
+    }
+
+    @Test
+    void allowsFqdnSubdomainWildcardCorsOriginInProd() {
+        StartupConfigValidator validator = newValidator(false, "", "", true);
+        setField(validator, "corsAllowedOrigins", "https://*.example.com");
+
+        assertThatCode(validator::validate).doesNotThrowAnyException();
+    }
+
+    @Test
+    void requiresSecureAuthCookieInProdWhenPublicBaseUrlIsHttps() {
+        StartupConfigValidator validator = newValidator(false, "", "", true);
+        setField(validator, "corsAllowedOrigins", "https://app.example.com");
+        setField(validator, "publicBaseUrl", "https://app.example.com");
+        setField(validator, "authCookieSecure", false);
+        setField(validator, "authCookieSecureOverride", false);
+
+        assertThatThrownBy(validator::validate)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("mmmail.auth.cookie.secure");
+    }
+
+    @Test
+    void acceptsSecureCookieOverrideInProdBehindTlsTerminator() {
+        StartupConfigValidator validator = newValidator(false, "", "", true);
+        setField(validator, "corsAllowedOrigins", "https://app.example.com");
+        setField(validator, "publicBaseUrl", "https://app.example.com");
+        setField(validator, "authCookieSecure", false);
+        setField(validator, "authCookieSecureOverride", true);
+
+        assertThatCode(validator::validate).doesNotThrowAnyException();
+    }
+
+    @Test
+    void doesNotRequireCookieSecureWhenPublicBaseUrlIsHttp() {
+        StartupConfigValidator validator = newValidator(false, "", "");
+        setField(validator, "corsAllowedOrigins", "http://localhost:3001");
+        setField(validator, "publicBaseUrl", "http://localhost:3001");
+        setField(validator, "authCookieSecure", false);
+
+        assertThatCode(validator::validate).doesNotThrowAnyException();
+    }
+
     private StartupConfigValidator newValidator(boolean nacosEnabled, String username, String password) {
         return newValidator(nacosEnabled, username, password, false);
     }

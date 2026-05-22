@@ -53,6 +53,15 @@ public class StartupConfigValidator {
     @Value("${mmmail.cors-allowed-origins}")
     private String corsAllowedOrigins;
 
+    @Value("${mmmail.auth.cookie.secure:false}")
+    private boolean authCookieSecure;
+
+    @Value("${mmmail.auth.cookie.secure-override:false}")
+    private boolean authCookieSecureOverride;
+
+    @Value("${mmmail.public-base-url:}")
+    private String publicBaseUrl;
+
     @Value("${spring.datasource.url}")
     private String datasourceUrl;
 
@@ -104,15 +113,14 @@ public class StartupConfigValidator {
         }
 
         validateNotBlank("mmmail.cors-allowed-origins", corsAllowedOrigins, errors);
-        if (corsAllowedOrigins != null && corsAllowedOrigins.contains("*")) {
-            errors.add("`mmmail.cors-allowed-origins` cannot contain wildcard `*`");
-        }
+        validateCorsAllowedOrigins(prodProfile, errors);
 
         validateCoreConfig(errors);
         validateNacosConfig(prodProfile, errors);
         validateBillingWebhookConfig(errors);
         validateLicenseOverrideConfig(errors);
         validateProdSecurity(prodProfile, resolvedJwtSecret, errors);
+        validateProdCookieSecurity(prodProfile, errors);
 
         if (prodProfile && corsAllowedOrigins != null) {
             String normalized = corsAllowedOrigins.toLowerCase();
@@ -123,6 +131,68 @@ public class StartupConfigValidator {
 
         if (!errors.isEmpty()) {
             throw new IllegalStateException("Startup configuration validation failed: " + String.join("; ", errors));
+        }
+    }
+
+    private void validateCorsAllowedOrigins(boolean prodProfile, List<String> errors) {
+        if (corsAllowedOrigins == null || corsAllowedOrigins.isBlank()) {
+            return;
+        }
+        for (String rawOrigin : corsAllowedOrigins.split(",")) {
+            String origin = rawOrigin.trim();
+            if (origin.isEmpty()) {
+                continue;
+            }
+            if (isBareWildcard(origin)) {
+                errors.add("`mmmail.cors-allowed-origins` cannot contain bare wildcard `" + origin
+                        + "`; specify explicit origins or fully-qualified subdomain patterns like `https://*.example.com`");
+                continue;
+            }
+            if (prodProfile && origin.contains("*") && !isFqdnSubdomainWildcard(origin)) {
+                errors.add("`mmmail.cors-allowed-origins` entry `" + origin
+                        + "` is not a fully-qualified subdomain wildcard; reject in prod profile to prevent subdomain takeover");
+            }
+        }
+    }
+
+    private static boolean isBareWildcard(String origin) {
+        return "*".equals(origin)
+                || "*://*".equals(origin)
+                || origin.startsWith("*://")
+                || "https://*".equals(origin)
+                || "http://*".equals(origin);
+    }
+
+    private static boolean isFqdnSubdomainWildcard(String origin) {
+        // Allow https://*.example.com or http://*.example.com (single wildcard,
+        // immediately followed by a dot, then a host name with at least one
+        // labeled segment).
+        if (!origin.startsWith("https://*.") && !origin.startsWith("http://*.")) {
+            return false;
+        }
+        String hostPart = origin.substring(origin.indexOf("*.") + 2);
+        if (hostPart.isEmpty() || hostPart.startsWith(".") || hostPart.contains("*")) {
+            return false;
+        }
+        return hostPart.contains(".");
+    }
+
+    private void validateProdCookieSecurity(boolean prodProfile, List<String> errors) {
+        if (!prodProfile) {
+            return;
+        }
+        if (publicBaseUrl == null || !publicBaseUrl.toLowerCase().startsWith("https://")) {
+            return;
+        }
+        if (!authCookieSecure) {
+            if (authCookieSecureOverride) {
+                System.err.println("[StartupConfigValidator] WARNING: mmmail.auth.cookie.secure-override=true accepted; "
+                        + "auth cookies will ship without the Secure flag despite https public base url. "
+                        + "Use this only behind a TLS-terminating reverse proxy that re-adds the flag.");
+                return;
+            }
+            errors.add("`mmmail.auth.cookie.secure` must be true in prod profile when `mmmail.public-base-url` starts with https://; "
+                    + "set `mmmail.auth.cookie.secure-override=true` only if a TLS terminator reissues the cookie");
         }
     }
 
