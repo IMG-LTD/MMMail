@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 CHART_DIR="$ROOT_DIR/helm/mmmail"
 EXISTING_SECRET_VALUES="$CHART_DIR/ci/values-existing-secret.yaml"
 MANAGED_RUNTIME_VALUES="$CHART_DIR/ci/values-secret-create.yaml"
+NO_SECRET_VALUES="$CHART_DIR/ci/values-no-secret.yaml"
 
 if ! command -v helm >/dev/null 2>&1; then
   echo "helm is required for DEP-01 validation. Install Helm 3 before running this gate." >&2
@@ -14,7 +15,8 @@ fi
 default_rendered="$(mktemp)"
 existing_secret_rendered="$(mktemp)"
 managed_runtime_rendered="$(mktemp)"
-trap 'rm -f "$default_rendered" "$existing_secret_rendered" "$managed_runtime_rendered"' EXIT
+no_secret_output="$(mktemp)"
+trap 'rm -f "$default_rendered" "$existing_secret_rendered" "$managed_runtime_rendered" "$no_secret_output"' EXIT
 
 assert_contains() {
   local file="$1" expected="$2"
@@ -32,10 +34,21 @@ assert_not_contains() {
   fi
 }
 
-helm lint "$CHART_DIR"
-helm template mmmail "$CHART_DIR" >"$default_rendered"
+helm lint "$CHART_DIR" -f "$MANAGED_RUNTIME_VALUES"
+helm template mmmail "$CHART_DIR" -f "$MANAGED_RUNTIME_VALUES" >"$default_rendered"
 helm template mmmail-existing "$CHART_DIR" -f "$EXISTING_SECRET_VALUES" >"$existing_secret_rendered"
 helm template mmmail-managed "$CHART_DIR" -f "$MANAGED_RUNTIME_VALUES" >"$managed_runtime_rendered"
+
+# Negative case: the chart must fail fast when no secret is resolvable.
+if helm template mmmail-no-secret "$CHART_DIR" -f "$NO_SECRET_VALUES" >"$no_secret_output" 2>&1; then
+  echo "helm template should have failed with values-no-secret.yaml but rendered successfully" >&2
+  exit 1
+fi
+if ! grep -q 'values.secrets.create=false requires values.secrets.existingSecret' "$no_secret_output"; then
+  echo "helm template negative render did not surface the expected assertSecretsResolvable error" >&2
+  cat "$no_secret_output" >&2
+  exit 1
+fi
 
 assert_contains "$default_rendered" 'app.kubernetes.io/component: backend'
 assert_contains "$default_rendered" 'app.kubernetes.io/component: frontend-admin'
