@@ -63,6 +63,10 @@ backend:
 frontend:
   apiBaseUrl: https://api.example.com
 
+# Standard mode that needs Nacos discovery/config:
+# nacos:
+#   enabled: true
+
 ingress:
   enabled: true
   host: mail.example.com

@@ -32,6 +32,13 @@
   - `./scripts/db-upgrade.sh .env repair`
   - `./scripts/db-upgrade.sh .env upgrade`
 
+### 大库迁移的 timeout 调优
+- `./scripts/db-upgrade.sh` 的 `run_cli` 阶段默认无 timeout（`MMMAIL_DB_UPGRADE_TIMEOUT_SECONDS=0`）。
+- 对小窗口维护期需要硬性截止时间的场景：
+  - `MMMAIL_DB_UPGRADE_TIMEOUT_SECONDS=600 ./scripts/db-upgrade.sh .env upgrade`
+- Maven 准备阶段（首次构建依赖）默认 60s 上限；可以通过 `MMMAIL_DB_UPGRADE_PREPARE_TIMEOUT_SECONDS=0` 关闭，或设为更大数字以适配冷启动。
+- 若迁移在 timeout 命中后中断：登录数据库执行 `select * from flyway_schema_history where success=0`，识别卡住的版本后运行 `./scripts/db-upgrade.sh .env repair` 清掉失败行，再重试 upgrade。
+
 ### 回滚策略：备份恢复
 - 当前不支持自动 down migration。
 - 若无法前滚修复，使用升级前备份执行完整恢复：

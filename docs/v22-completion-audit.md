@@ -191,7 +191,7 @@ Following the v2.2.0-public scoped release, an independent 5-axis adversarial re
 Commits landed in this hardening wave on `main`:
 
 - `d5106430` — chore(repo): untrack vendored maven binary.
-- `4e29ff66` — fix(security): require active org on entitlement gates (later reverted as `7ca3e749` because the change broke the documented "activate entitlement before org binding" e2e flow in `enableMeetForAccount`; the original null-org skip is intentional product behavior).
+- `4e29ff66` ⇒ reverted by `7ca3e749` (fix(security): require active org on entitlement gates); the change broke the documented "activate entitlement before org binding" e2e flow in `enableMeetForAccount`, so the original null-org skip is intentional product behavior. Net effect on `main`: no change.
 - `01ccac33` — fix(commercial): annotate billing webhook verifier runtime ctor.
 - `52d7af6b` — fix(mail): surface label JSON deserialization failures.
 - `583e53a6` — fix(ops): atomicize drive restore and require runtime secrets.
@@ -199,18 +199,29 @@ Commits landed in this hardening wave on `main`:
 - `7ca3e749` — revert: relax entitlement gate to allow null org context.
 - `5308458d` — docs(release): add v2.2 post-release hardening spec v0.2.
 - `ea287a7a` — docs(release): add v2.3.0-rc.1 channel and legacy branch grammar.
-- `989a84db` — fix(frontend-admin): tighten elegant-router error handling (QUAL-DEF-2).
+- `989a84db` ⇒ reverted by `c44e072b` (fix(frontend-admin): tighten elegant-router error handling — QUAL-DEF-2). The elegant-router codegen regenerated `transform.ts` and reset the catch-block on every release-gate run. Deferred to the v2.4.0 refactor minor that patches the upstream template. Net effect on `main`: no change.
 - `602e418c` — fix(security): tighten CORS exposed headers and OIDC SSRF guard (SEC-DEF-6, SEC-DEF-8).
 - `b264d5bb` — fix(backend): log skipped contact CSV rows and drive parent lookups (QUAL-DEF-3, QUAL-DEF-5).
-- `c631f0ad` — docs(ops): add operator hints to env example, helm values, and NOTES (OPS-DEF-9, OPS-DEF-10, OPS-DEF-12, OPS-DEF-15).
+- `a6291534` — docs(ops): add operator hints to env example, helm values, and NOTES (OPS-DEF-9, OPS-DEF-10, OPS-DEF-12, OPS-DEF-15).
 - `ad288dfb` — fix(ops): harden helm chart guards, probes, and nacos knob (OPS-DEF-1, OPS-DEF-6, OPS-DEF-11).
-- ops-scripts bundle — fix(ops): harden install, env loader, and db lifecycle scripts (OPS-DEF-4, OPS-DEF-5, OPS-DEF-7, OPS-DEF-8, OPS-DEF-13).
-- `ef37f5c0` — fix(ops): wait for nacos healthcheck in standard compose stack (OPS-DEF-2).
+- `2237c552` — fix(ops): harden install, env loader, and db lifecycle scripts (OPS-DEF-4, OPS-DEF-5, OPS-DEF-7, OPS-DEF-8, OPS-DEF-13).
+- `ef37f5c0` ⇒ reverted by `a5b8bac2` (fix(ops): wait for nacos healthcheck in standard compose stack — OPS-DEF-2). The `nacos/nacos-server:v2.4.2` image does not expose `/nacos/v1/console/health/liveness` anonymously, so CI reported the container as unhealthy on every cold boot. Net effect on `main`: no change.
 - `ccb4df17` — fix(frontend-admin): fail container start when API base URL is unset (OPS-DEF-3 reframed as a runtime assertion).
 - `2b0bd29e` — fix(security): refine CORS wildcard rule and require cookie Secure in prod (SEC-DEF-3, SEC-DEF-7).
 - `7be338c1` — fix(security): apply public-share rate limit to mail and pass (SEC-DEF-2, QUAL-DEF-4).
 - `bf7b28cd` — fix(security): rate-limit anonymous OIDC login start by remote IP (SEC-DEF-4 half).
 - `7e73cd0e` — test(governance): add state-aware ref grammar and tighten mmpay regex (GOV-DEF-3, GOV-DEF-6).
+- `c49229f2` — docs(governance): close pass-99 audit with theme commits and deferrals (GOV-DEF-1).
+- `78b8ad45` — test(governance): re-anchor oversize and audit contracts after limiter hoist.
+- `98ce977c` — test(backend): align oidc and otel contracts with limiter and ctor changes.
+- `303adf1d` — fix(ops): adjust helm validation around the new fail-fast secret guard.
+- `0971dd10` — fix(ops): reword helm validator grep so secret-scan stops flagging it.
+- `018c3683` — fix(ops): use shell redirect + size guard for mysqldump backup.
+- `c8f38923` — fix(backend): retract double oidc-start counter and surface latent logs.
+- `4ffd4402` — fix(security): decouple public-share rate-limit config from drive.
+- `47ed7cba` — fix(ops): assertSecretsResolvable also checks stringData has required keys.
+- `26f7c60d` — fix(ops): tunable db-upgrade prepare timeout and rotate manifest guard.
+- `a2d16775` — test(governance): add startup-config contract, env-key validation, trim allowlist.
 
 Items intentionally deferred to a follow-up minor (recorded in
 `docs/superpowers/specs/2026-05-22-v22-post-release-hardening-spec.md` §10

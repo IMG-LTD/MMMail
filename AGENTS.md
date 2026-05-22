@@ -74,6 +74,13 @@ MMMail 是一个开源可自托管的邮件、日历、云盘、密码库与协�
 - Spring 管理组件优先使用单一构造器注入；如果因测试或边界适配保留多个构造器，运行时构造器必须显式 `@Autowired`，避免启动时被 Spring 选错。
 - 后端单元或集成测试在本地执行时使用 `timeout 60s` 包裹，避免卡死。
 - 数据库、缓存、Nacos、JWT、billing webhook 等 secret 只通过环境变量或 secret file 注入，不能写入源码。
+- 自 v2.3.0-rc.1 起新增的操作员可调旋钮（必须在变更时同步更新 `.env.example`、相关 `docs/ops/*.md` 与 helm 文档）：
+  - `MMMAIL_AUTH_COOKIE_SECURE_OVERRIDE` — prod profile + https public-base-url 时强制 Secure cookie 的逃生通道；只允许位于 TLS 终止反向代理后的部署设置为 `true`，并伴随启动 WARN 日志。
+  - `MMMAIL_DB_UPGRADE_TIMEOUT_SECONDS` — `scripts/db-upgrade.sh` run_cli 阶段的 `timeout` 上限，默认 `0` 不加 timeout。
+  - `MMMAIL_DB_UPGRADE_PREPARE_TIMEOUT_SECONDS` — `prepare_server_artifacts` 阶段的 timeout，默认 60 秒；设为 `0` 跳过封顶。
+  - `MMMAIL_BACKUP_RETAIN` — `scripts/db-rotate-backups.sh` 保留的最新备份数量，默认 `7`。
+  - `mmmail.public-share-rate-limit.{window-seconds,max-requests,redis-key-prefix}` — 公共分享限流的模块无关配置；legacy `mmmail.drive.public-share-rate-limit.*` 作为升级期 fallback。
+  - Helm chart `nacos.enabled`（默认 `false`）— 替换之前硬写在 `backend-configmap.yaml` 的 `MMMAIL_NACOS_ENABLED`。
 
 ## 供应链安全
 

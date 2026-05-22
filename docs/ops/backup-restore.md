@@ -25,6 +25,12 @@
 ## 恢复
 - 完整恢复数据库与 Drive 数据：
   - `./scripts/db-restore.sh .env ./backups/pre-upgrade`
+- 恢复脚本会原子化替换 Drive 目录：先将归档解压到临时 staging 路径，校验 tar 完整性，把现有目录改名为 `<drive>.replaced.<timestamp>` 作为隔离备份，然后将新内容 mv 进位。验证成功后再手动删除 `<drive>.replaced.*`。
+
+## 备份轮转
+- 默认在 `backups/` 下使用时间戳目录名（如 `20260521-120000`）。
+- 使用 `./scripts/db-rotate-backups.sh ./backups` 按目录名字典序保留最新 `MMMAIL_BACKUP_RETAIN`（默认 `7`）个备份。
+- 缺失 `manifest.txt` 的目录会被视为部分备份并跳过，不会被删除；运维需手动检查后处理。
 
 ## 回滚
 - 升级失败时使用：
