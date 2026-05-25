@@ -133,7 +133,7 @@ onMounted(loadAdmin);
           <OidcSetupEntry />
         </NGi>
         <NGi span="24">
-          <NCard class="card-wrapper" :title="$t('page.license.title')">
+          <NCard class="card-wrapper" :title="$t('page.license.title')" data-testid="billing-status-a11y-scope">
             <NSpace vertical :size="16">
               <NAlert v-if="commercialLicenseLoadError" type="error" :title="$t('page.license.loadFailed')">
                 <div class="api-error-detail">{{ commercialLicenseLoadError }}</div>
