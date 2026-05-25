@@ -12,6 +12,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.LocalDate;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -37,22 +39,30 @@ class BackendV21CalendarRuntimeBridgeTest {
         String ownerEmail = "v21-calendar-owner-" + suffix + "@mmmail.local";
         String token = register(ownerEmail, "V21 Calendar Owner");
 
+        // Use a tomorrow-based date so the agenda view's "now + N days" filter
+        // never lapses past the fixture window when the test fires on later
+        // calendar days. Original test used a hardcoded 2026-05-22 fixture which
+        // silently broke once the wall clock moved past it.
+        LocalDate eventDay = LocalDate.now().plusDays(1);
+        String eventDayIso = eventDay.toString();
+        String dayAfterIso = eventDay.plusDays(1).toString();
+
         String eventId = createV21Event(token, """
                 {
                   "title": "V2 runtime review",
                   "location": "Room V2",
-                  "startAt": "2026-05-22T09:00:00",
-                  "endAt": "2026-05-22T10:00:00",
+                  "startAt": "%s",
+                  "endAt": "%s",
                   "timezone": "Asia/Shanghai",
                   "reminderMinutes": 15,
                   "attendees": []
                 }
-                """);
+                """.formatted(eventDayIso + "T09:00:00", eventDayIso + "T10:00:00"));
 
         mockMvc.perform(get("/api/v2/calendar/events")
                         .header("Authorization", "Bearer " + token)
-                        .param("from", "2026-05-22T00:00:00")
-                        .param("to", "2026-05-23T00:00:00"))
+                        .param("from", eventDayIso + "T00:00:00")
+                        .param("to", dayAfterIso + "T00:00:00"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].id").value(eventId))
                 .andExpect(jsonPath("$.data[0].title").value("V2 runtime review"));
@@ -69,11 +79,11 @@ class BackendV21CalendarRuntimeBridgeTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "startAt": "2026-05-22T09:30:00",
-                                  "endAt": "2026-05-22T09:45:00",
+                                  "startAt": "%s",
+                                  "endAt": "%s",
                                   "attendeeEmails": ["%s"]
                                 }
-                                """.formatted(ownerEmail)))
+                                """.formatted(eventDayIso + "T09:30:00", eventDayIso + "T09:45:00", ownerEmail)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.summary.busyCount").value(1));
 
@@ -84,13 +94,13 @@ class BackendV21CalendarRuntimeBridgeTest {
                                 {
                                   "title": "V2 runtime review updated",
                                   "location": "Room V2",
-                                  "startAt": "2026-05-22T09:00:00",
-                                  "endAt": "2026-05-22T10:30:00",
+                                  "startAt": "%s",
+                                  "endAt": "%s",
                                   "timezone": "Asia/Shanghai",
                                   "reminderMinutes": 30,
                                   "attendees": []
                                 }
-                                """))
+                                """.formatted(eventDayIso + "T09:00:00", eventDayIso + "T10:30:00")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.title").value("V2 runtime review updated"))
                 .andExpect(jsonPath("$.data.reminderMinutes").value(30));

@@ -77,13 +77,16 @@ test('admin billing shows external license billing status without payment succes
   assert.match(licenseBridge, /syncedAt/);
   assert.match(licenseBridge, /page\.billing\.publicRepoBoundary/);
   assert.match(licenseBridge, /page\.license\.openSettings/);
-  assert.match(adminPage, /billingLoadError/);
+  // v2.3.0-rc.2 collapsed the OSS billing surface to the License panel only:
+  // the load-error banner now keys on the license loader and the NAlert
+  // family surfaces the same error code + trace id path.
   assert.match(adminPage, /commercialLicenseLoadError/);
   assert.match(adminPage, /formatApiFailure/);
-  assert.match(adminPage, /page\.billing\.loadFailed/);
+  assert.match(adminPage, /page\.license\.loadFailed/);
   assert.match(adminPage, /NAlert/);
-  assert.match(adminPage, /page\.billing\.externalBillingStatus/);
+  assert.match(adminPage, /page\.license\.title/);
   assert.doesNotMatch(adminPage, /payment.*success|paid.*success|\(mock\)/i);
+  assert.doesNotMatch(adminPage, /readSuiteBilling|executeSuiteBilling|createSuiteBilling/);
 });
 
 test('commercial surfaces preserve backend error codes and trace ids on screen', async () => {
@@ -99,7 +102,9 @@ test('commercial surfaces preserve backend error codes and trace ids on screen',
   assert.match(apiErrorUtil, /requestId/);
   assert.match(apiErrorUtil, /requiredAction/);
   assert.match(licensePanel, /panelError/);
-  assert.match(adminPage, /billingLoadError/);
+  // After v2.3.0-rc.2 the admin view exposes license + OIDC trace surfaces
+  // via the AdminLicenseBridge and commercialLicenseLoadError pathways.
+  assert.match(adminPage, /commercialLicenseLoadError/);
 });
 
 test('admin exposes OIDC setup entry through the commercial entitlement gate', async () => {

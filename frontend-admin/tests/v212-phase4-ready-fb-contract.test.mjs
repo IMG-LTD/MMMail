@@ -21,10 +21,13 @@ test('v2.1.2 phase 4 exposes ready F-B service APIs', async () => {
   assert.match(drive, /\/api\/v1\/drive\/files\/\$\{fileId\}\/versions/);
   assert.match(drive, /\/api\/v1\/drive\/files\/\$\{fileId\}\/versions\/\$\{versionId\}\/restore/);
   assert.match(drive, /\/api\/v2\/public-share\/capabilities/);
-  assert.match(billing, /\/api\/v1\/suite\/pricing\/offers/);
-  assert.match(billing, /\/api\/v1\/suite\/billing\/overview/);
-  assert.match(billing, /\/api\/v1\/suite\/billing\/center/);
-  assert.match(billing, /\/api\/v1\/suite\/billing\/subscription-actions/);
+  // v2.3.0-rc.2 collapsed the OSS billing surface to License-only.
+  // The /api/v1/suite/billing/** + /api/v1/suite/pricing/** routes were
+  // retired; only the commercial license endpoints survive.
+  assert.match(billing, /\/api\/v2\/billing\/license\/status/);
+  assert.match(billing, /\/api\/v2\/billing\/license/);
+  assert.match(billing, /\/api\/v2\/billing\/license\/file/);
+  assert.doesNotMatch(billing, /\/api\/v1\/suite\/(billing|pricing)\//);
   assert.match(apiIndex, /export \* from '\.\/mail-filters'/);
   assert.match(apiIndex, /export \* from '\.\/billing'/);
 });
@@ -44,9 +47,12 @@ test('v2.1.2 phase 4 binds ready F-B pages to real services', async () => {
   assert.match(drivePage, /listDriveFileVersions/);
   assert.match(drivePage, /restoreDriveFileVersion/);
   assert.match(drivePage, /readPublicShareCapabilities/);
-  assert.match(adminPage, /readSuiteBillingOverview/);
-  assert.match(adminPage, /readSuiteBillingCenter/);
-  assert.match(adminPage, /executeSuiteBillingSubscriptionAction/);
+  // v2.3.0-rc.2 admin view binds to the license panel only; the SuiteBilling
+  // quote/checkout/payment-methods/subscription-actions surface was retired.
+  assert.match(adminPage, /readCommercialLicenseStatus/);
+  assert.match(adminPage, /AdminLicenseBridge/);
+  assert.doesNotMatch(adminPage, /readSuiteBilling(Overview|Center)/);
+  assert.doesNotMatch(adminPage, /executeSuiteBillingSubscriptionAction/);
 });
 
 test('v2.1.2 phase 4 adds ready F-B i18n namespaces', async () => {
