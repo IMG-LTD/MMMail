@@ -23,8 +23,11 @@ test('v2.1.3 U-1 keeps only documented info-only NAlert usages in closure views'
 
   assert.match(admin, /import \{ ErrorState \} from '@\/components\/feedback'/);
   assert.match(admin, /<ErrorState[\s\S]+v-if="!orgStore\.currentOrgId"/);
-  assert.equal(countMatches(combined, /<NAlert(?![^>]*type="error")/g), 4);
-  assert.equal(countMatches(combined, /info-only, see v213-closure-spec-v1\.1 §2\.1/g), 4);
+  // Admin shrank from 4 to 1 info-only NAlert after v2.3.0-rc.2 collapsed the
+  // SuiteBilling UI; calendar + share each still own 1 info-only banner per
+  // v213-closure-spec-v1.1 §2.1. Total: 2 info-only matches across closure views.
+  assert.equal(countMatches(combined, /<NAlert(?![^>]*type="error")/g), 2);
+  assert.equal(countMatches(combined, /info-only, see v213-closure-spec-v1\.1 §2\.1/g), 2);
 });
 
 test('v2.1.3 U-2 makes oxfmt a hard release gate for the product frontend', async () => {

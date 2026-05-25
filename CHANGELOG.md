@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.3.0-rc.2 (unreleased)
+- Commercial line convergence: collapse OSS billing surface to License-as-the-paid-line. See `docs/superpowers/specs/2026-05-25-v23-commercial-line-convergence-spec.md`.
+- **Removed** (forward-only; back up before upgrading):
+  - `SuiteBillingController` and the entire `/api/v1/suite/billing/**` + `/api/v1/suite/pricing/**` surface (quote, checkout-draft, payment-methods, subscription-actions, offers, overview, center, invoices).
+  - Frontend `/admin/billing/{subscriptions,invoices,payment_methods,offers}` sub-routes; `admin/index.vue` shrinks from 500 to ~160 lines.
+  - SQL tables `suite_billing_invoice`, `suite_billing_payment_method`, `suite_billing_subscription_state`, `suite_checkout_draft`, `suite_subscription` (dropped by `V43__drop_retired_suite_billing_tables.sql`).
+  - Backend tests `SuiteBillingCenterIntegrationTest`, `SuiteBillingParityIntegrationTest`, `SuitePricingCatalogServiceTest`; frontend contract `v212-admin-billing-workflow-contract.test.mjs`.
+  - `data-inventory.yaml` rows for the five retired tables.
+- **Kept (commercial surface)**: `CommercialLicenseController`, `BillingReadinessController`, `BillingWebhookController` (external `mmmail-billing-gateway` integration seam; HMAC + idempotency + 5-min window already hardened in v2.3.0-rc.1).
+- **Promoted in maturity matrix**: Contacts → GA (was undeclared); Community → BETA (was undeclared); Authenticator → BETA (was Preview); Meet → BETA-gated (was Preview).
+- **New contract test** `tests/v23-billing-surface-shrunk-contract.test.mjs` asserts the retired routes/files/tables stay retired and the license/readiness/webhook trio remains.
+- Tag pending explicit authorization.
+
 ## v2.3.0-rc.1 (unreleased)
 - Post-release hardening theme closing 25 of 46 findings from the 5-axis pre-launch adversarial review (security, code quality, release governance, deployment/ops, frontend UX/a11y). See `docs/superpowers/specs/2026-05-22-v22-post-release-hardening-spec.md` and `docs/v22-completion-audit.md` pass-99.
 - Tag pending explicit authorization; rc tags `v2.2.0-rc.1`..`v2.2.0-rc.13` retained on origin as historical evidence chain.

@@ -24,55 +24,7 @@ export const customRoutes: ElegantConstRoute[] = [
     component: 'layout.base$view.admin',
     meta: {
       title: 'admin_billing',
-      i18nKey: 'page.billing.title',
-      hideInMenu: true,
-      roles: ['BILLING_ADMIN'],
-      fallback: 'forbidden'
-    }
-  },
-  {
-    name: 'admin_billing_subscriptions',
-    path: '/admin/billing/subscriptions',
-    component: 'layout.base$view.admin',
-    meta: {
-      title: 'admin_billing_subscriptions',
-      i18nKey: 'page.billing.subscriptions',
-      hideInMenu: true,
-      roles: ['BILLING_ADMIN'],
-      fallback: 'forbidden'
-    }
-  },
-  {
-    name: 'admin_billing_invoices',
-    path: '/admin/billing/invoices',
-    component: 'layout.base$view.admin',
-    meta: {
-      title: 'admin_billing_invoices',
-      i18nKey: 'page.billing.invoices',
-      hideInMenu: true,
-      roles: ['BILLING_ADMIN'],
-      fallback: 'forbidden'
-    }
-  },
-  {
-    name: 'admin_billing_payment_methods',
-    path: '/admin/billing/payment-methods',
-    component: 'layout.base$view.admin',
-    meta: {
-      title: 'admin_billing_payment_methods',
-      i18nKey: 'page.billing.paymentMethods',
-      hideInMenu: true,
-      roles: ['BILLING_ADMIN'],
-      fallback: 'forbidden'
-    }
-  },
-  {
-    name: 'admin_billing_offers',
-    path: '/admin/billing/offers',
-    component: 'layout.base$view.admin',
-    meta: {
-      title: 'admin_billing_offers',
-      i18nKey: 'page.billing.offers',
+      i18nKey: 'page.license.title',
       hideInMenu: true,
       roles: ['BILLING_ADMIN'],
       fallback: 'forbidden'

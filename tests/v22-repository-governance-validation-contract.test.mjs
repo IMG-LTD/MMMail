@@ -52,7 +52,6 @@ const legacyOversizedSourceAllowlist = new Set([
   "backend/mmmail-server/src/main/java/com/mmmail/server/service/PassService.java",
   "backend/mmmail-server/src/main/java/com/mmmail/server/service/SheetsService.java",
   "backend/mmmail-server/src/main/java/com/mmmail/server/service/StandardNotesService.java",
-  "backend/mmmail-server/src/main/java/com/mmmail/server/service/SuiteBillingCenterService.java",
   "backend/mmmail-server/src/main/java/com/mmmail/server/service/SuiteCollaborationService.java",
   "backend/mmmail-server/src/main/java/com/mmmail/server/service/SuiteCommandCenterService.java",
   "backend/mmmail-server/src/main/java/com/mmmail/server/service/SuiteInsightService.java",
