@@ -485,6 +485,19 @@ create table if not exists mail_easy_switch_session (
 
 create index idx_mail_easy_switch_owner_created on mail_easy_switch_session(owner_id, created_at);
 
+create table if not exists suite_subscription (
+    id bigint primary key,
+    owner_id bigint not null,
+    plan_code varchar(32) not null,
+    status varchar(32) not null,
+    created_at timestamp not null,
+    updated_at timestamp not null,
+    deleted tinyint not null default 0
+);
+
+create unique index uk_suite_subscription_owner on suite_subscription(owner_id);
+create index idx_suite_subscription_plan on suite_subscription(plan_code, updated_at);
+
 create table if not exists suite_governance_request (
     id bigint primary key,
     owner_id bigint not null,

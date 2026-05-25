@@ -64,9 +64,13 @@ test('v2.3.0-rc.2 license + readiness + webhook controllers stay as the only OSS
 
 test('v2.3.0-rc.2 retired SuiteBilling SQL tables are dropped by a forward-only migration', async () => {
   const migration = await readFile(new URL('backend/mmmail-server/src/main/resources/db/migration/V43__drop_retired_suite_billing_tables.sql', root), 'utf8');
-  for (const table of ['suite_billing_invoice', 'suite_billing_payment_method', 'suite_billing_subscription_state', 'suite_checkout_draft', 'suite_subscription']) {
+  for (const table of ['suite_billing_invoice', 'suite_billing_payment_method', 'suite_billing_subscription_state', 'suite_checkout_draft']) {
     assert.match(migration, new RegExp(`drop table if exists ${table};`));
   }
+  // suite_subscription is intentionally PRESERVED -- it is the generic subscription
+  // state consumed by Meet/Suite/SuiteInsight/SuiteController, not part of the
+  // SuiteBilling surface this theme retired.
+  assert.doesNotMatch(migration, /drop table if exists suite_subscription;/);
   assert.match(migration, /-- DESCRIPTION:/);
   assert.match(migration, /-- ROLLBACK:/);
 });
@@ -76,10 +80,13 @@ test('v2.3.0-rc.2 retired SuiteBilling tables are removed from the data-inventor
     readFile(new URL('backend/mmmail-server/src/main/resources/schema.sql', root), 'utf8'),
     readFile(new URL('docs/compliance/data-inventory.yaml', root), 'utf8')
   ]);
-  for (const table of ['suite_billing_invoice', 'suite_billing_payment_method', 'suite_billing_subscription_state', 'suite_checkout_draft', 'suite_subscription']) {
+  for (const table of ['suite_billing_invoice', 'suite_billing_payment_method', 'suite_billing_subscription_state', 'suite_checkout_draft']) {
     assert.doesNotMatch(schema, new RegExp(`create table if not exists ${table}\\b`),
       `${table} must be absent from schema.sql baseline; v2.3.0-rc.2 dropped it`);
     assert.doesNotMatch(inventory, new RegExp(`^  ${table}:`, 'm'),
       `${table} must be absent from docs/compliance/data-inventory.yaml; v2.3.0-rc.2 retired the surface`);
   }
+  // suite_subscription is preserved (general-purpose subscription state, not SuiteBilling).
+  assert.match(schema, /create table if not exists suite_subscription\b/);
+  assert.match(inventory, /^  suite_subscription:/m);
 });

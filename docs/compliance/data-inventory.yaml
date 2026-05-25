@@ -99,6 +99,7 @@ tables:
   suite_governance_request: {owner: suite, retention: governance_400d, subjectRef: requester_id:user_id, export: include_rows, delete: retain_governance}
   suite_notification_operation_log: {owner: notifications, retention: operational_180d, subjectRef: user_id:user_id, export: metadata_only, delete: delete_rows}
   suite_notification_state: {owner: notifications, retention: account_lifecycle, subjectRef: user_id:user_id, export: include_rows, delete: delete_rows}
+  suite_subscription: {owner: suite, retention: org_lifecycle, subjectRef: owner_id:user_id, export: include_rows, delete: soft_delete}
   system_release_metadata: {owner: platform, retention: release_history, subjectRef: none, export: exclude_operational, delete: retain_operational}
   trusted_domain: {owner: mail, retention: account_lifecycle, subjectRef: owner_id:user_id, export: include_rows, delete: soft_delete}
   trusted_sender: {owner: mail, retention: account_lifecycle, subjectRef: owner_id:user_id, export: include_rows, delete: soft_delete}
