@@ -133,19 +133,16 @@ onMounted(loadAdmin);
           <OidcSetupEntry />
         </NGi>
         <NGi span="24">
-          <div data-testid="billing-status-a11y-scope">
-            <NCard class="card-wrapper">
-              <template #header>
-                <h3 class="license-card-title">{{ $t('page.license.title') }}</h3>
-              </template>
+          <NCard class="card-wrapper" :title="$t('page.license.title')">
+            <div data-testid="billing-status-a11y-scope">
               <NSpace vertical :size="16">
                 <NAlert v-if="commercialLicenseLoadError" type="error" :title="$t('page.license.loadFailed')">
                   <div class="api-error-detail">{{ commercialLicenseLoadError }}</div>
                 </NAlert>
                 <AdminLicenseBridge :status="commercialLicenseStatus" />
               </NSpace>
-            </NCard>
-          </div>
+            </div>
+          </NCard>
         </NGi>
       </NGrid>
     </NSpace>
@@ -155,12 +152,5 @@ onMounted(loadAdmin);
 <style scoped>
 .api-error-detail {
   white-space: pre-line;
-}
-
-.license-card-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.5;
 }
 </style>
