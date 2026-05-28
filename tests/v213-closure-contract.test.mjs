@@ -90,6 +90,7 @@ test('v2.1.3 docker backend tests use the MySQL driver with the MySQL test URL',
   assert.match(dockerRunner, /-Dspring\.redis\.port="\$REDIS_HOST_PORT"/);
   assert.match(dockerRunner, /-Dspring\.flyway\.enabled=true/);
   assert.match(dockerRunner, /-Dspring\.sql\.init\.mode=never/);
+  assert.match(dockerRunner, /-DskipTests\s+.*-Djacoco\.skip=true\s+.*install/s);
   assert.match(dockerRunner, /start_infra\(\) \{[\s\S]+compose down -v --remove-orphans/);
 });
 

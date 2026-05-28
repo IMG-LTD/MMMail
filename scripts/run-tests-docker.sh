@@ -176,7 +176,7 @@ start_host_backend() {
   mkdir -p "$(dirname "$BACKEND_PID_FILE")"
   rm -f "$BACKEND_PID_FILE" "$BACKEND_LOG_FILE"
   echo "[run-tests-docker] 构建 backend 依赖..."
-  mvn -q -f backend/pom.xml -pl mmmail-server -am -DskipTests install
+  mvn -q -f backend/pom.xml -pl mmmail-server -am -DskipTests -Djacoco.skip=true install
   echo "[run-tests-docker] 启动宿主机 backend（$BACKEND_BASE_URL，日志: $BACKEND_LOG_FILE）..."
   setsid bash -c '
     set -euo pipefail
