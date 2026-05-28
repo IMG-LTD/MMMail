@@ -6,9 +6,10 @@ const AXE_CORE_PATH = require.resolve('axe-core/axe.min.js');
 const API_SUCCESS_CODE = 0;
 const ACCESS_TOKEN = 'v22-a11y-access-token';
 const REFRESH_TOKEN = 'v22-a11y-refresh-token';
+const TOKEN_STORAGE_KEY = 'MMMAIL_token';
+const REFRESH_TOKEN_STORAGE_KEY = 'MMMAIL_refreshToken';
 const ORG_ID = 'org_v22_a11y';
 const E2E_USER = 'a11y@mmmail.local';
-const E2E_PASSWORD = 'Password_123';
 const OIDC_REQUIRED_FEATURE = 'oidc.sso';
 const SEVERE_IMPACTS = new Set(['critical', 'serious']);
 const DOCUMENT_A11Y_SCOPE = 'document';
@@ -81,12 +82,20 @@ test('v22 billing and OIDC blocked state have no severe a11y violations', async 
 });
 
 async function authenticate(page: Page) {
+  // This gate validates protected-page a11y; the login shell flow is covered by v212-auth-shell.
   await gotoAppRoute(page, '/login');
-  await page.getByPlaceholder(/邮箱|email/i).fill(E2E_USER);
-  await page.getByPlaceholder(/密码|password/i).fill(E2E_PASSWORD);
-  await page.getByRole('button', { name: /确认|confirm/i }).click();
-  await expect(page).toHaveURL(/\/home$/, { timeout: 20_000 });
-  await waitForAppIdle(page);
+  await page.evaluate(
+    ({ accessToken, refreshToken, refreshTokenStorageKey, tokenStorageKey }) => {
+      window.localStorage.setItem(tokenStorageKey, JSON.stringify(accessToken));
+      window.localStorage.setItem(refreshTokenStorageKey, JSON.stringify(refreshToken));
+    },
+    {
+      accessToken: ACCESS_TOKEN,
+      refreshToken: REFRESH_TOKEN,
+      refreshTokenStorageKey: REFRESH_TOKEN_STORAGE_KEY,
+      tokenStorageKey: TOKEN_STORAGE_KEY
+    }
+  );
 }
 
 async function gotoAppRoute(page: Page, route: string) {
@@ -125,12 +134,9 @@ function formatViolations(violations: AxeViolation[]) {
 }
 
 async function registerUnexpectedApiGuard(page: Page) {
-  await page.route(
-    url => url.pathname.startsWith('/api/'),
-    route => {
-      throw new Error(`Unexpected API request in v22 a11y gate: ${route.request().method()} ${route.request().url()}`);
-    }
-  );
+  await page.route('**/api/**', route => {
+    throw new Error(`Unexpected API request in v22 a11y gate: ${route.request().method()} ${route.request().url()}`);
+  });
 }
 
 async function registerAuthRoutes(page: Page) {

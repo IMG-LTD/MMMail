@@ -5,12 +5,15 @@ const DEFAULT_BACKEND_PORT = process.env.MMMAIL_E2E_BACKEND_PORT || 18080;
 const DEFAULT_API_BASE_URL = `http://127.0.0.1:${DEFAULT_BACKEND_PORT}`;
 const APP_IDLE_TIMEOUT_MS = 20_000;
 const E2E_PASSWORD = 'Password_123';
+const TOKEN_STORAGE_KEY = 'MMMAIL_token';
+const REFRESH_TOKEN_STORAGE_KEY = 'MMMAIL_refreshToken';
 
 export interface E2EAccount {
   displayName: string;
   email: string;
   orgId: string;
   password: string;
+  refreshToken: string;
   token: string;
 }
 
@@ -22,6 +25,7 @@ interface ApiEnvelope<T> {
 
 interface AuthPayload {
   accessToken: string;
+  refreshToken: string;
 }
 
 interface OrgPayload {
@@ -72,7 +76,29 @@ export async function createE2EAccount(
   if (orgId) {
     await enableSuitePreviewAccess(request, register.accessToken);
   }
-  return { displayName, email, orgId, password: E2E_PASSWORD, token: register.accessToken };
+  return {
+    displayName,
+    email,
+    orgId,
+    password: E2E_PASSWORD,
+    refreshToken: register.refreshToken,
+    token: register.accessToken
+  };
+}
+
+export async function seedStoredAuth(page: Page, account: E2EAccount) {
+  await page.addInitScript(
+    ({ refreshToken, refreshTokenStorageKey, token, tokenStorageKey }) => {
+      window.localStorage.setItem(tokenStorageKey, JSON.stringify(token));
+      window.localStorage.setItem(refreshTokenStorageKey, JSON.stringify(refreshToken));
+    },
+    {
+      refreshToken: account.refreshToken,
+      refreshTokenStorageKey: REFRESH_TOKEN_STORAGE_KEY,
+      token: account.token,
+      tokenStorageKey: TOKEN_STORAGE_KEY
+    }
+  );
 }
 
 export async function loginViaUi(page: Page, account: E2EAccount) {

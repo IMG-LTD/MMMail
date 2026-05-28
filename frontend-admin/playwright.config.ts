@@ -21,7 +21,6 @@ export default defineConfig({
   // Docker-backed e2e shares one real backend and one preview process.
   workers: 1,
   reporter: [['list']],
-  globalSetup: './e2e/global-setup.ts',
   globalTeardown: './e2e/global-teardown.ts',
   expect: {
     timeout: 10_000

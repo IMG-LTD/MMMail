@@ -47,7 +47,7 @@ env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u al
 
 echo "[validate-local] mmmail admin v2.1.2 browser e2e"
 env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy \
-  pnpm --dir frontend-admin test:e2e >/tmp/mmmail-admin-e2e.log 2>&1
+  bash scripts/run-tests-docker.sh e2e >/tmp/mmmail-admin-e2e.log 2>&1
 
 echo "[validate-local] mmmail admin v2.1.2 style/i18n/bundle gates"
 env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u all_proxy \

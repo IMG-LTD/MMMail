@@ -105,6 +105,7 @@ test('v2.1.2 browser gates are part of CI and validate-local', async () => {
 
   assert.match(workflow, /pnpm --dir frontend-admin test:e2e/);
   assert.match(workflow, /pnpm --dir frontend-admin test:lighthouse/);
-  assert.match(validateLocal, /pnpm --dir frontend-admin test:e2e/);
+  assert.match(validateLocal, /bash scripts\/run-tests-docker\.sh e2e/);
+  assert.doesNotMatch(validateLocal, /pnpm --dir frontend-admin test:e2e/);
   assert.match(validateLocal, /pnpm --dir frontend-admin test:lighthouse/);
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createDocsNote, createE2EAccount, gotoAppRoute, loginViaUi } from './real-backend';
+import { createDocsNote, createE2EAccount, gotoAppRoute, seedStoredAuth } from './real-backend';
 
 test('v212 docs CRDT syncs edits between two browser contexts over the real websocket', async ({
   browser,
@@ -16,8 +16,8 @@ test('v212 docs CRDT syncs edits between two browser contexts over the real webs
   const rightPage = await rightContext.newPage();
 
   try {
-    await loginViaUi(leftPage, account);
-    await loginViaUi(rightPage, account);
+    await seedStoredAuth(leftPage, account);
+    await seedStoredAuth(rightPage, account);
     await openNote(leftPage, noteTitle);
     await openNote(rightPage, noteTitle);
 

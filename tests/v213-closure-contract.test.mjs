@@ -53,22 +53,31 @@ test('v2.1.3 U-3 turns docker-backed e2e placeholders into runnable specs', asyn
     'frontend-admin/e2e/v212-entitlement-paywall.spec.ts',
     'frontend-admin/e2e/v212-docs-crdt.spec.ts'
   ];
-  const [playwrightConfig, e2eWebServer, dockerRunner, ...specs] = await Promise.all([
+  const [playwrightConfig, e2eWebServer, dockerRunner, validateLocal, ...specs] = await Promise.all([
     read('frontend-admin/playwright.config.ts'),
     read('frontend-admin/scripts/e2e-web-server.sh'),
     read('scripts/run-tests-docker.sh'),
+    read('scripts/validate-local.sh'),
     ...specPaths.map(read)
   ]);
 
-  assert.match(playwrightConfig, /globalSetup:\s*'\.\/e2e\/global-setup\.ts'/);
+  assert.doesNotMatch(playwrightConfig, /globalSetup:/);
   assert.match(playwrightConfig, /globalTeardown:\s*'\.\/e2e\/global-teardown\.ts'/);
   assert.match(playwrightConfig, /workers:\s*1/);
   assert.match(playwrightConfig, /scripts\/e2e-web-server\.sh/);
+  assert.match(e2eWebServer, /MMMAIL_E2E_SKIP_DOCKER_SETUP/);
+  assert.match(e2eWebServer, /run-tests-docker\.sh" e2e --setup-only/);
   assert.match(e2eWebServer, /pnpm build:test/);
   assert.match(e2eWebServer, /pnpm preview --host "\$HOST" --port "\$PORT"/);
   assert.match(e2eWebServer, /normalize-generated-types\.mjs/);
+  assert.ok(
+    e2eWebServer.indexOf('run-tests-docker.sh" e2e --setup-only') <
+      e2eWebServer.indexOf('pnpm preview --host "$HOST" --port "$PORT"')
+  );
   assert.match(dockerRunner, /--setup-only/);
   assert.match(dockerRunner, /--teardown-only/);
+  assert.match(validateLocal, /bash scripts\/run-tests-docker\.sh e2e/);
+  assert.doesNotMatch(validateLocal, /pnpm --dir frontend-admin test:e2e/);
 
   specs.forEach((source, index) => {
     assert.doesNotMatch(source, /test\.skip|describe\.skip|TODO|placeholder/, specPaths[index]);
