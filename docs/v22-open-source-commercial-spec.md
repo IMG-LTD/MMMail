@@ -1,7 +1,7 @@
 ---
 name: v2.2 开源 + 商业化筹备 spec
 date: 2026-05-16
-spec_version: oss-comm-v1.98
+spec_version: oss-comm-v1.99
 based_on:
   - docs/v213-closure-spec-v1.1.md (implemented)
   - docs/v212-shipping-cleanup-spec.md (implemented)
@@ -126,6 +126,8 @@ iteration_history:
   - v1.95 同步外部 verifier 当前输出复查：当前主分支已发布且 tag-push Images workflow 可见，未发布实现和 Images workflow 不可见不再计入当前 read-only gap；实际失败口径为 7 个 status markers 加 6 个 read-only evidence gaps
   - v1.96 同步 DEP-02 release notes verifier：外部 verifier 完成态必须通过 `gh release view` 看到同 tag release notes，且 release body 同时包含 backend/frontend-admin 镜像名和对应 immutable digest；当前失败口径变为 7 个 status markers 加 7 个 read-only evidence gaps
   - v1.97 同步 DEP-02 状态表口径：P0 status table 不再只说真实 digest 由 tag push 生成，而是把 completed image digest evidence、同 tag GitHub Release notes、GHCR package visibility 和同 Public MMMail commit 绑定全部列为 remaining evidence
+  - v1.98 同步上线与 Docker 总门禁复查：`scripts/release-gate.sh` 和 Docker-backed `scripts/validate-local.sh` 均在当前主仓 commit 通过，作为 RC tag 前置门禁证据
+  - v1.99 同步 DEP-02 rc2 证据：`v2.3.0-rc.2` tag-push `MMMail Images` workflow、同 tag GitHub prerelease 和 backend/frontend-admin immutable digest 已落成；DEP-02 整体仍等待 GHCR package API visibility、live OIDC 和 private billing evidence 绑定同一个 Public MMMail commit
 review_passes:
   - pass-1 现状对账：用 grep / ls / package.json / CI / release-gate 核对已存在与缺失项
   - pass-2 一致性复查：统一 Free-Pro-Business、Adapay 独立仓、个人开发者容量
@@ -225,6 +227,7 @@ review_passes:
   - pass-96 DEP-02 status table 复查：§4.2 的 DEP-02 remaining column 同步 completed evidence 文件、同 tag GitHub Release notes、GHCR package visibility 和同 Public MMMail commit 绑定要求，避免旧的“tag push 后生成 digest”简写弱化验收条件
   - pass-97 上线门禁复查：release-gate 单独运行时已覆盖 root contracts、security gates、commercial boundaries、OpenAPI generated type diff guard、Helm fixtures、image workflow、DSR inventory、legacy freeze 和 compose image smoke，避免只依赖 CI job dependency 补足发布门禁
   - pass-98 Docker 本地总门禁复查：`scripts/validate-local.sh` 不再在 Docker daemon 不可用时跳过 compose config / compose image smoke，而是复用 `scripts/check-docker-group.sh` 显式失败；`scripts/release-gate.sh` 本地诊断 skip 注释同步当前 backend/e2e 步骤号 9/12
+  - pass-99 DEP-02 rc2 证据复查：`v2.3.0-rc.2` tag-push Images workflow run `26572914120` 成功，release notes 记录 backend/frontend-admin digest，`docs/release/image-digest-evidence-v2.3.0-rc.2.md` 固定证据；Full GA 仍需 GHCR package API visibility、live OIDC 和 private billing evidence
 ---
 
 # v2.2 开源 + 商业化筹备 spec
@@ -391,7 +394,7 @@ v2.2 的落地结论是：**只保留一个产品前端：`frontend-admin`。`fr
 | 企业 | 审计日志导出 | 已新增 v2 JSONL / SIEM export、Business `audit.export` gate 和 `docs/compliance/audit-export.md` | P0 done |
 | 企业 | DSR 导出 / 删除 / 匿名化 | 已新增 Business-gated DSR export/erasure job、public status、`docs/compliance/data-inventory.yaml` 和 inventory gate | P0 done |
 | 部署 | Helm chart | 已新增 `helm/mmmail` chart、`docs/ops/helm.md` 和 `scripts/validate-helm-chart.sh`，CI / validate-local / release-gate 已接入 Helm 校验 | P0 done；真实镜像 tag / digest 归 DEP-02 |
-| 部署 | 镜像发布流水 | 已新增 GHCR buildx multi-arch workflow，matrix 只包含 backend 与 frontend-admin，release notes 模板要求记录 digest；远端可见 `v2.2.0-rc.10` 到 `v2.2.0-rc.13` 的 `MMMail Images` tag-baseline 已成功构建 backend 与 frontend-admin | P0 partial done；仍需完成 image digest evidence 文件、可见 GHCR package / digest 证据和 release note 记录后才能转 done |
+| 部署 | 镜像发布流水 | 已新增 GHCR buildx multi-arch workflow，matrix 只包含 backend 与 frontend-admin，release notes 模板要求记录 digest；远端可见 `v2.2.0-rc.10` 到 `v2.2.0-rc.13` 的 historical tag-baseline；`v2.3.0-rc.2` tag-push Images workflow run `26572914120` 已成功并发布 backend/frontend-admin immutable digest，GitHub prerelease 已记录同 tag digest | P0 partial done；`v2.3.0-rc.2` 已补齐 tag-push workflow / release notes / immutable digest 子证据，仍需 GHCR package API visibility、live OIDC 和 private billing evidence 绑定同一个 Public MMMail commit 后才能转 done |
 | 可观测 | OpenTelemetry tracing | 已新增 runtime tracing 依赖、配置、`RuntimeTraceService`、HTTP/DB/Redis/billing webhook/license/OIDC callback span、`docs/observability/opentelemetry.md`、`BackendV22OpenTelemetryContractTest` 和 `BackendV22OidcSsoContractTest` / `BackendV22OidcSsoSecurityContractTest` | P0 partial done；live Keycloak e2e 的真实 route/error trace evidence 待补 |
 | 可观测 | SLI/SLO 文档 | 已新增 `docs/observability/sli-slo.md`，覆盖 API p99、5xx rate、billing webhook success rate、license verification failure rate、OIDC callback failure rate，且明确不是对外 SLA | P0 done |
 
@@ -542,7 +545,7 @@ mmmail-billing-gateway (private)
 | BUS-02 | done | `OrgAuditExportController` 提供 `/api/v2/orgs/{orgId}/audit/events/export`，`OrgAuditQueryService` 输出 `application/x-ndjson` JSONL，`CommercialAuthorizationGate.enforceFeature(..., AUDIT_EXPORT)` 强制 Business 权益，`BackendV22AuditExportContractTest` 覆盖 JSONL 字段、cursor 和 gate，`docs/compliance/audit-export.md` 记录 SIEM 映射 | 对象存储归档和大文件异步任务仍是未来扩展，不在 v2.2 已交付范围内宣传 |
 | BUS-03 | done | `DsrRequestController` 提供 `/api/v2/orgs/{orgId}/dsr/export`、`/dsr/erasure`、`/dsr/jobs/{jobId}`；`DsrRequestService` 通过 `platform_job_run` 排队 `dsr.export` / `dsr.erasure`；`DsrExecutionService` 按 inventory 执行导出、软删、删除和匿名化；`docs/compliance/data-inventory.yaml` 覆盖 113 个 schema/Flyway 表；`scripts/validate-dsr-inventory.mjs`、`BackendV22DsrContractTest` 和 `tests/v22-dsr-inventory-contract.test.mjs` 固定 gate | 法定保留、财务、安全、治理记录按 inventory retain/anonymize，不宣传为物理全删除 |
 | DEP-01 | done | `helm/mmmail/Chart.yaml`、`helm/mmmail/values.yaml`、backend/frontend-admin/config/secret/ingress templates、`docs/ops/helm.md`、`scripts/validate-helm-chart.sh`、`tests/v22-deployment-helm-contract.test.mjs` | 真实镜像 tag / digest 由 DEP-02 image publishing 补齐 |
-| DEP-02 | partial done | `.github/workflows/images.yml`、`docs/release/release-notes-template.md` Image Digests 段、`docs/release/image-digest-evidence-template.md`、`tests/v22-image-publishing-contract.test.mjs`；workflow 使用 GHCR、QEMU、Buildx、metadata-action、build-push-action、linux/amd64+linux/arm64 | 仍需 completed image digest evidence 文件、同 tag GitHub Release notes 同时记录 backend/frontend-admin 镜像名和 immutable digest、GHCR package visibility，并且 tag / workflow / release notes / OIDC / billing evidence 绑定同一个 Public MMMail commit；Docker Hub 未作为 v2.2 首发目标 |
+| DEP-02 | partial done | `.github/workflows/images.yml`、`docs/release/release-notes-template.md` Image Digests 段、`docs/release/image-digest-evidence-template.md`、`docs/release/image-digest-evidence-v2.3.0-rc.2.md`、`tests/v22-image-publishing-contract.test.mjs`；workflow 使用 GHCR、QEMU、Buildx、metadata-action、build-push-action、linux/amd64+linux/arm64；`v2.3.0-rc.2` tag-push run `26572914120` 和同 tag GitHub Release notes 已记录 backend/frontend-admin 镜像名和 immutable digest | `v2.3.0-rc.2` 已补齐 tag-push workflow / release notes / immutable digest 子证据；仍需 GHCR package visibility，并且 tag / workflow / release notes / OIDC / billing evidence 绑定同一个 Public MMMail commit；Docker Hub 未作为 v2.2 首发目标 |
 | DEP-03 | done | `.env.example`、`config/backend.env.example`、`docs/ops/install.md`、`docs/ops/install.en.md`、`docs/ops/helm.md` 和 `docs/commercial/pricing-boundaries.md` 已记录 license、billing webhook、OIDC、OTel、Helm Secret 和商业自托管边界 | 文档只覆盖主仓可配置入口；商户证书、付款、客户门户和 license signing 私钥仍在独立计费仓 |
 | OBS-01 | partial done | `RuntimeTraceService` 统一包装 Micrometer Observation；`RequestTracingFilter` 输出 `mmmail.http.request`；commercial JDBC repository 输出 `mmmail.db.operation`；Drive Redis limiter 输出 `mmmail.redis.operation`；billing webhook 输出 `mmmail.billing.webhook`；license sync 输出 `mmmail.license.verify`；OIDC callback 输出 `mmmail.oidc.callback`；`.env.example`、`config/backend.env.example`、Helm config 和 `application.yml` 均默认关闭并暴露 OTLP 配置；`docs/observability/opentelemetry.md`、`BackendV22OpenTelemetryContractTest`、validate-local 和 CI 固定门禁 | live Keycloak e2e 中的真实 route/error trace evidence 仍需随 BUS-01 done 前补齐 |
 | OBS-02 | done | `docs/observability/sli-slo.md`、`tests/v22-observability-docs-contract.test.mjs`；文档声明 internal target、not a public SLA、not a contractual commitment | OIDC callback failure rate 已有主仓 route/error 基线；live Keycloak e2e 证据随 BUS-01 done 前补齐 |
@@ -1131,7 +1134,7 @@ mmmail-billing-gateway (private)
 - `backend/pom.xml` 固定 Spring Boot 3.5.14、Tomcat 10.1.55、Spring Security 6.5.10、Log4j 2.26.0、Netty 4.1.133.Final、OpenTelemetry semconv 1.41.1、Kotlin stdlib 2.3.21 和 Bouncy Castle 1.84；`DependencyVersionGuardTest` 覆盖这些运行时版本下限，避免后续 OWASP dependency-check 漂移或 Dependabot 漂移只在远端 validate 暴露。
 - `frontend-admin/package.json` 的 `pnpm.overrides` 固定当前 Dependabot 告警涉及的 `braces@3.0.3`、`glob@10.5.0`、`postcss@8.5.14` 和 `postcss-prefix-selector@2.1.1`，并由 `tests/v22-supply-chain-security-contract.test.mjs` 验证旧脆弱 lockfile 条目不回流。
 - `config/dependency-check-suppressions.xml` 只对 Java `opentelemetry-semconv@1.41.1` package URL 与 OpenTelemetry-Go CVE 做精确 suppression；`scripts/security-backend-dependency-scan.sh` 和 `scripts/validate-security.sh` 均把相对 `MMMAIL_SECURITY_REPORT_DIR` 解析到仓库根绝对路径，避免 Maven `-f backend/pom.xml` 把报告写入 `backend/artifacts/security`。
-- `MMMail CI` run `25977701508` 与 `MMMail Images` run `25977702756` 已在 commit `50165923` / tag `v2.2.0-rc.10` 成功；后续可见 `MMMail Images` run `25979632379` 已在 commit `de152921` / tag `v2.2.0-rc.13` 成功；这些是主仓远端门禁的可复查历史基线证据，不替代最新提交的 GitHub Actions 状态，也不替代 live Keycloak/OIDC、image digest evidence 文件或 private billing repository 的外部验收。
+- `MMMail CI` run `25977701508` 与 `MMMail Images` run `25977702756` 已在 commit `50165923` / tag `v2.2.0-rc.10` 成功；后续可见 `MMMail Images` run `25979632379` 已在 commit `de152921` / tag `v2.2.0-rc.13` 成功；`v2.3.0-rc.2` 已在 commit `15a55ad723257b04afaae658aa7497b227e6067a` 产生同 tag image digest evidence 和 prerelease notes。历史基线证据不替代最新提交的 GitHub Actions 状态，rc2 镜像证据也不替代 live Keycloak/OIDC、GHCR package API visibility 或 private billing repository 的外部验收。
 - `.github/workflows/ci.yml` 已在 validate / release-gate job 安装 Helm。
 - `tests/v22-repository-governance-contract.test.mjs`、`tests/v22-repository-governance-validation-contract.test.mjs`、`tests/v22-deployment-helm-contract.test.mjs` 与 `tests/v22-image-publishing-contract.test.mjs` 已覆盖脚本存在、门禁接入和产物可解析。
 

@@ -50,9 +50,10 @@ test('v2.2 image matrix publishes backend and frontend-admin only', async () => 
 });
 
 test('v2.2 image digests are part of release notes and release gates', async () => {
-  const [template, evidenceTemplate, verifier, releaseGate, validateLocal, spec] = await Promise.all([
+  const [template, evidenceTemplate, rc2Evidence, verifier, releaseGate, validateLocal, spec] = await Promise.all([
     read('docs/release/release-notes-template.md'),
     read('docs/release/image-digest-evidence-template.md'),
+    read('docs/release/image-digest-evidence-v2.3.0-rc.2.md'),
     read('scripts/validate-v22-external-evidence.sh'),
     read('scripts/release-gate.sh'),
     read('scripts/validate-local.sh'),
@@ -69,6 +70,12 @@ test('v2.2 image digests are part of release notes and release gates', async () 
   assert.match(evidenceTemplate, /Frontend immutable digest/);
   assert.match(evidenceTemplate, /workflow_dispatch.*without tag-published image digests/s);
   assert.match(evidenceTemplate, /Release notes that omit either image name or either immutable digest/);
+  assert.match(rc2Evidence, /Evidence status: completed-external-evidence/);
+  assert.match(rc2Evidence, /Release tag: v2\.3\.0-rc\.2/);
+  assert.match(rc2Evidence, /Workflow event: push/);
+  assert.match(rc2Evidence, /Workflow conclusion: success/);
+  assert.match(rc2Evidence, /sha256:ec0b1dd1ff49970355e95c24a12731cb6014a2745ea6fec012414015d4eba85e/);
+  assert.match(rc2Evidence, /sha256:180908d02b8959177d08d5f358eef2d0dea046ea4129665fc005792aef5a6279/);
   assert.match(verifier, /verify_image_release_notes/);
   assert.match(verifier, /gh release view "\$release_tag"/);
   assert.match(verifier, /v2\.2 image digest release notes are not visible/);
