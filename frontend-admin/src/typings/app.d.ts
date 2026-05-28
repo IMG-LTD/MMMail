@@ -686,6 +686,10 @@ declare namespace App {
           activity: string;
           tasks: string;
           completed: string;
+          taskUpdateFailed: string;
+        };
+        search: {
+          facets: string;
         };
         settings: {
           profile: string;
@@ -837,6 +841,16 @@ declare namespace App {
           note: string;
           create: string;
           groups: string;
+          csv: string;
+          duplicates: string;
+          mergeDuplicates: string;
+          csvContent: string;
+          import: string;
+          favoriteOn: string;
+          favoriteOff: string;
+          duplicateSignature: string;
+          duplicateCount: string;
+          merge: string;
         };
         wallet: {
           title: string;
@@ -882,6 +896,10 @@ declare namespace App {
           batchAdvance: string;
           batchRemediate: string;
           batchReconcile: string;
+          txPending: string;
+          txSigned: string;
+          txBroadcasted: string;
+          txConfirmed: string;
         };
         vpn: {
           title: string;
@@ -952,6 +970,14 @@ declare namespace App {
           jitter: string;
           packetLoss: string;
           roundTrip: string;
+          signalFrom: string;
+          signalTo: string;
+          signalOffer: string;
+          signalAnswer: string;
+          signalIce: string;
+          privateAccess: string;
+          publicAccess: string;
+          sequence: string;
         };
         authenticator: {
           title: string;

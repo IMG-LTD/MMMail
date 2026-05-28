@@ -90,10 +90,10 @@ const guestRequestModel = reactive<Api.Meet.GuestRequestPayload & { joinCode: st
 });
 const signalModel = reactive<Api.Meet.SignalPayload>({ fromParticipantId: '', toParticipantId: '', payload: '' });
 const qualityModel = reactive<Api.Meet.QualityPayload>({ jitterMs: 0, packetLossPercent: 0, roundTripMs: 0 });
-const accessOptions = [
-  { label: 'PRIVATE', value: 'PRIVATE' },
-  { label: 'PUBLIC', value: 'PUBLIC' }
-];
+const accessOptions = computed(() => [
+  { label: $t('page.meet.privateAccess'), value: 'PRIVATE' },
+  { label: $t('page.meet.publicAccess'), value: 'PUBLIC' }
+]);
 const activeRoomId = computed(() => selectedRoomId.value || currentRoom.value?.roomId || rooms.value[0]?.roomId || '');
 const activeParticipantId = computed(() => selectedParticipantId.value || participants.value[0]?.participantId || '');
 const sections = computed(() => [
@@ -131,7 +131,7 @@ const guestColumns = computed(() => [
   }
 ]);
 const signalColumns = computed(() => [
-  { title: 'Seq', key: 'eventSeq' },
+  { title: $t('page.meet.sequence'), key: 'eventSeq' },
   { title: $t('page.wallet.type'), key: 'signalType' },
   { title: $t('page.meet.payload'), key: 'payload' }
 ]);
@@ -453,19 +453,19 @@ onMounted(async () => {
           </NCard>
           <NCard class="card-wrapper" :title="$t('page.meet.signals')">
             <NForm :model="signalModel" label-placement="top">
-              <NFormItem path="fromParticipantId" label="From">
+              <NFormItem path="fromParticipantId" :label="$t('page.meet.signalFrom')">
                 <NInput v-model:value="signalModel.fromParticipantId" />
               </NFormItem>
-              <NFormItem path="toParticipantId" label="To">
+              <NFormItem path="toParticipantId" :label="$t('page.meet.signalTo')">
                 <NInput v-model:value="signalModel.toParticipantId" />
               </NFormItem>
               <NFormItem path="payload" :label="$t('page.meet.payload')">
                 <NInput v-model:value="signalModel.payload" type="textarea" />
               </NFormItem>
               <NSpace>
-                <NButton @click="sendSignal('offer')">Offer</NButton>
-                <NButton @click="sendSignal('answer')">Answer</NButton>
-                <NButton @click="sendSignal('ice')">ICE</NButton>
+                <NButton @click="sendSignal('offer')">{{ $t('page.meet.signalOffer') }}</NButton>
+                <NButton @click="sendSignal('answer')">{{ $t('page.meet.signalAnswer') }}</NButton>
+                <NButton @click="sendSignal('ice')">{{ $t('page.meet.signalIce') }}</NButton>
                 <NButton type="primary" @click="streamSignalsNow">{{ $t('page.meet.signals') }}</NButton>
               </NSpace>
             </NForm>

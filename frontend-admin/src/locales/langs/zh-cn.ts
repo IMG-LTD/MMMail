@@ -448,7 +448,11 @@ const local: App.I18n.Schema = {
       recommendations: '建议',
       activity: '活动',
       tasks: '任务',
-      completed: '已完成'
+      completed: '已完成',
+      taskUpdateFailed: '任务更新失败'
+    },
+    search: {
+      facets: '筛选维度'
     },
     settings: {
       profile: '个人资料',
@@ -573,7 +577,17 @@ const local: App.I18n.Schema = {
       email: '邮箱',
       note: '备注',
       create: '新建联系人',
-      groups: '联系人组'
+      groups: '联系人组',
+      csv: 'CSV',
+      duplicates: '重复联系人',
+      mergeDuplicates: '合并重复项',
+      csvContent: 'CSV 内容',
+      import: '导入',
+      favoriteOn: '已收藏',
+      favoriteOff: '未收藏',
+      duplicateSignature: '重复签名',
+      duplicateCount: '数量',
+      merge: '合并'
     },
     wallet: {
       title: '钱包',
@@ -618,7 +632,11 @@ const local: App.I18n.Schema = {
       fail: '标记失败',
       batchAdvance: '批量推进',
       batchRemediate: '批量补救',
-      batchReconcile: '批量对账'
+      batchReconcile: '批量对账',
+      txPending: '待处理',
+      txSigned: '已签名',
+      txBroadcasted: '已广播',
+      txConfirmed: '已确认'
     },
     vpn: {
       title: 'VPN',
@@ -688,7 +706,15 @@ const local: App.I18n.Schema = {
       payload: '载荷',
       jitter: '抖动',
       packetLoss: '丢包',
-      roundTrip: '往返延迟'
+      roundTrip: '往返延迟',
+      signalFrom: '发送方',
+      signalTo: '接收方',
+      signalOffer: 'Offer',
+      signalAnswer: 'Answer',
+      signalIce: 'ICE',
+      privateAccess: '私密访问',
+      publicAccess: '公开访问',
+      sequence: '序号'
     },
     authenticator: {
       title: '安全验证器',

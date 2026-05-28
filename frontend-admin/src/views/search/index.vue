@@ -10,14 +10,21 @@ defineOptions({ name: 'Search' });
 
 const PAGE_SIZE = 20;
 const MODULE_OPTIONS = [
-  { label: 'Mail', value: 'mail' },
-  { label: 'Docs', value: 'doc' },
-  { label: 'Sheets', value: 'sheet' },
-  { label: 'Drive', value: 'drive' },
-  { label: 'Contacts', value: 'contact' },
-  { label: 'Notes', value: 'note' },
-  { label: 'Community', value: 'community' }
+  { labelKey: 'route.mail' as App.I18n.I18nKey, value: 'mail' },
+  { labelKey: 'route.docs' as App.I18n.I18nKey, value: 'doc' },
+  { labelKey: 'route.sheets' as App.I18n.I18nKey, value: 'sheet' },
+  { labelKey: 'route.drive' as App.I18n.I18nKey, value: 'drive' },
+  { labelKey: 'route.contacts' as App.I18n.I18nKey, value: 'contact' },
+  { labelKey: 'route.notes' as App.I18n.I18nKey, value: 'note' },
+  { labelKey: 'route.community' as App.I18n.I18nKey, value: 'community' }
 ];
+
+const moduleOptions = computed(() =>
+  MODULE_OPTIONS.map(item => ({
+    label: $t(item.labelKey),
+    value: item.value
+  }))
+);
 
 const route = useRoute();
 const router = useRouter();
@@ -94,7 +101,7 @@ function moduleCount(type: string) {
 }
 
 function moduleLabel(type: string) {
-  return MODULE_OPTIONS.find(item => item.value === type)?.label || type;
+  return moduleOptions.value.find(item => item.value === type)?.label || type;
 }
 </script>
 
@@ -113,16 +120,16 @@ function moduleLabel(type: string) {
             v-model:value="selectedTypes"
             multiple
             clearable
-            :options="MODULE_OPTIONS"
+            :options="moduleOptions"
             @update:value="loadSearch"
           />
           <NButton block type="primary" :loading="loading" @click="runSearch">{{ $t('common.search') }}</NButton>
         </NSpace>
       </NCard>
 
-      <NCard class="card-wrapper mt-16px" title="Facets">
+      <NCard class="card-wrapper mt-16px" :title="$t('page.search.facets')">
         <NSpace>
-          <NTag v-for="item in MODULE_OPTIONS" :key="item.value" :bordered="false">
+          <NTag v-for="item in moduleOptions" :key="item.value" :bordered="false">
             {{ item.label }} {{ moduleCount(item.value) }}
           </NTag>
         </NSpace>

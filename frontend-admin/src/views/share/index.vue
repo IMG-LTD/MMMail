@@ -139,7 +139,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="min-h-screen bg-layout p-16px md:p-32px">
+  <section class="min-h-screen bg-layout p-16px md:p-32px">
     <NSpace vertical :size="16" class="mx-auto max-w-760px">
       <NCard :title="$t('page.publicShare.title')" :loading="loading">
         <NSpace v-if="driveShare" vertical :size="16">
@@ -206,5 +206,5 @@ onMounted(async () => {
         </NSpace>
       </NCard>
     </NSpace>
-  </main>
+  </section>
 </template>

@@ -125,12 +125,15 @@ test('v2.1.2 shipping cleanup updates active repository references to frontend-a
 
 test('v2.1.2 shipping cleanup scopes imported admin git hooks to frontend-admin', async () => {
   const packageJson = JSON.parse(await read('frontend-admin/package.json'));
+  const gitCommitScript = await read('frontend-admin/packages/scripts/src/commands/git-commit.ts');
   const hooks = packageJson['simple-git-hooks'];
 
   assert.match(hooks['pre-commit'], /pnpm --dir frontend-admin typecheck/);
   assert.match(hooks['pre-commit'], /pnpm --dir frontend-admin exec oxfmt --check/);
   assert.match(hooks['commit-msg'], /cd frontend-admin && pnpm sa git-commit-verify/);
   assert.doesNotMatch(hooks['pre-commit'], /^pnpm typecheck/);
+  assert.match(gitCommitScript, /--git-path['"],\s*['"]COMMIT_EDITMSG/);
+  assert.doesNotMatch(gitCommitScript, /\.git['"],\s*['"]COMMIT_EDITMSG/);
 });
 
 test('v2.1.2 shipping cleanup keeps release gate from leaving generated route type diffs', async () => {

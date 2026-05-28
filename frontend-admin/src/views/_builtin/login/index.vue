@@ -120,7 +120,7 @@ function handleLocaleChange(event: Event) {
           </div>
         </aside>
 
-        <main class="auth-form-panel flex flex-col justify-center p-40px lt-sm:p-24px">
+        <section class="auth-form-panel flex flex-col justify-center p-40px lt-sm:p-24px">
           <div class="mx-auto w-full max-w-430px">
             <div class="mb-28px flex-y-center justify-end gap-12px">
               <button
@@ -155,7 +155,7 @@ function handleLocaleChange(event: Event) {
               <component :is="activeModule.component" />
             </Transition>
           </div>
-        </main>
+        </section>
       </section>
     </div>
   </div>

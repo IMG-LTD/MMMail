@@ -452,7 +452,11 @@ const local: App.I18n.Schema = {
       recommendations: 'Recommendations',
       activity: 'Activity',
       tasks: 'Tasks',
-      completed: 'Completed'
+      completed: 'Completed',
+      taskUpdateFailed: 'Task update failed'
+    },
+    search: {
+      facets: 'Facets'
     },
     settings: {
       profile: 'Profile',
@@ -577,7 +581,17 @@ const local: App.I18n.Schema = {
       email: 'Email',
       note: 'Note',
       create: 'Create contact',
-      groups: 'Groups'
+      groups: 'Groups',
+      csv: 'CSV',
+      duplicates: 'Duplicates',
+      mergeDuplicates: 'Merge duplicates',
+      csvContent: 'CSV content',
+      import: 'Import',
+      favoriteOn: 'On',
+      favoriteOff: 'Off',
+      duplicateSignature: 'Signature',
+      duplicateCount: 'Count',
+      merge: 'Merge'
     },
     wallet: {
       title: 'Wallet',
@@ -622,7 +636,11 @@ const local: App.I18n.Schema = {
       fail: 'Mark failed',
       batchAdvance: 'Batch advance',
       batchRemediate: 'Batch remediate',
-      batchReconcile: 'Batch reconcile'
+      batchReconcile: 'Batch reconcile',
+      txPending: 'Pending',
+      txSigned: 'Signed',
+      txBroadcasted: 'Broadcasted',
+      txConfirmed: 'Confirmed'
     },
     vpn: {
       title: 'VPN',
@@ -692,7 +710,15 @@ const local: App.I18n.Schema = {
       payload: 'Payload',
       jitter: 'Jitter',
       packetLoss: 'Packet loss',
-      roundTrip: 'Round trip'
+      roundTrip: 'Round trip',
+      signalFrom: 'From',
+      signalTo: 'To',
+      signalOffer: 'Offer',
+      signalAnswer: 'Answer',
+      signalIce: 'ICE',
+      privateAccess: 'Private',
+      publicAccess: 'Public',
+      sequence: 'Seq'
     },
     authenticator: {
       title: 'Authenticator',

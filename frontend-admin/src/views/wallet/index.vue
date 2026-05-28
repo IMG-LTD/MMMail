@@ -368,10 +368,10 @@ onMounted(async () => {
 
           <NCard class="card-wrapper" :title="$t('page.wallet.transactionDetail')">
             <NSteps :current="transactionStep">
-              <NStep title="PENDING" />
-              <NStep title="SIGNED" />
-              <NStep title="BROADCASTED" />
-              <NStep title="CONFIRMED" />
+              <NStep :title="$t('page.wallet.txPending')" />
+              <NStep :title="$t('page.wallet.txSigned')" />
+              <NStep :title="$t('page.wallet.txBroadcasted')" />
+              <NStep :title="$t('page.wallet.txConfirmed')" />
             </NSteps>
             <NSpace class="mt-12px">
               <NButton @click="runAdvance">{{ $t('page.wallet.action') }}</NButton>

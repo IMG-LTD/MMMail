@@ -40,7 +40,7 @@ const columns = computed(() => [
           type: row.isFavorite ? 'warning' : 'default',
           onClick: () => toggleFavorite(row)
         },
-        { default: () => (row.isFavorite ? 'On' : 'Off') }
+        { default: () => (row.isFavorite ? $t('page.contacts.favoriteOn') : $t('page.contacts.favoriteOff')) }
       )
   },
   { title: $t('page.contacts.name'), key: 'displayName' },
@@ -50,8 +50,8 @@ const columns = computed(() => [
 ]);
 
 const duplicateColumns = computed(() => [
-  { title: 'Signature', key: 'signature' },
-  { title: 'Count', key: 'count' },
+  { title: $t('page.contacts.duplicateSignature'), key: 'signature' },
+  { title: $t('page.contacts.duplicateCount'), key: 'count' },
   {
     title: $t('common.action'),
     key: 'actions',
@@ -64,7 +64,7 @@ const duplicateColumns = computed(() => [
           type: 'primary',
           onClick: () => mergeDuplicateGroup(row)
         },
-        { default: () => 'Merge' }
+        { default: () => $t('page.contacts.merge') }
       )
   }
 ]);
@@ -162,7 +162,7 @@ onMounted(loadContacts);
             <NInput v-model:value="keyword" class="w-260px max-w-full" clearable @keyup.enter="loadContacts" />
             <NSwitch v-model:value="favoriteOnly" @update:value="loadContacts" />
             <NButton @click="loadContacts">{{ $t('common.refresh') }}</NButton>
-            <NButton @click="runExportContacts">CSV</NButton>
+            <NButton @click="runExportContacts">{{ $t('page.contacts.csv') }}</NButton>
           </NSpace>
           <NSpace>
             <NTag v-for="group in groups" :key="group.id">{{ group.name }}: {{ group.memberCount }}</NTag>
@@ -170,7 +170,7 @@ onMounted(loadContacts);
         </NSpace>
         <NDataTable :columns="columns" :data="contacts" />
       </NCard>
-      <NCard class="card-wrapper mt-16px" title="Duplicates">
+      <NCard class="card-wrapper mt-16px" :title="$t('page.contacts.duplicates')">
         <NDataTable :columns="duplicateColumns" :data="duplicateGroups" />
       </NCard>
     </NGi>
@@ -190,15 +190,15 @@ onMounted(loadContacts);
             <NButton type="primary" @click="submitContact">{{ $t('page.contacts.create') }}</NButton>
           </NForm>
         </NCard>
-        <NCard class="card-wrapper" title="CSV">
+        <NCard class="card-wrapper" :title="$t('page.contacts.csv')">
           <NForm :model="csvModel" label-placement="top">
-            <NFormItem path="mergeDuplicates" label="Merge duplicates">
+            <NFormItem path="mergeDuplicates" :label="$t('page.contacts.mergeDuplicates')">
               <NSwitch v-model:value="csvModel.mergeDuplicates" />
             </NFormItem>
-            <NFormItem path="content" label="CSV content">
+            <NFormItem path="content" :label="$t('page.contacts.csvContent')">
               <NInput v-model:value="csvModel.content" type="textarea" :autosize="{ minRows: 6 }" />
             </NFormItem>
-            <NButton type="primary" @click="submitImportCsv">Import</NButton>
+            <NButton type="primary" @click="submitImportCsv">{{ $t('page.contacts.import') }}</NButton>
           </NForm>
           <NSpace v-if="importResult" class="mt-12px">
             <NTag>{{ importResult.totalRows }}</NTag>
