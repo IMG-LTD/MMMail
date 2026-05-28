@@ -923,10 +923,17 @@ create table if not exists pass_vault_item (
     shared_vault_id bigint,
     scope_type varchar(16) not null default 'PERSONAL',
     item_type varchar(16) not null default 'LOGIN',
+    monitor_excluded tinyint not null default 0,
     title varchar(128) not null,
     website varchar(255),
     username varchar(254),
     secret_ciphertext varchar(512),
+    two_factor_issuer varchar(128),
+    two_factor_account_name varchar(254),
+    two_factor_secret_ciphertext varchar(512),
+    two_factor_algorithm varchar(16),
+    two_factor_digits int,
+    two_factor_period_seconds int,
     note varchar(2000),
     favorite tinyint not null default 0,
     created_at timestamp not null,
@@ -1011,9 +1018,17 @@ alter table pass_vault_item add column if not exists org_id bigint null;
 alter table pass_vault_item add column if not exists shared_vault_id bigint null;
 alter table pass_vault_item add column if not exists scope_type varchar(16) not null default 'PERSONAL';
 alter table pass_vault_item add column if not exists item_type varchar(16) not null default 'LOGIN';
+alter table pass_vault_item add column if not exists monitor_excluded tinyint not null default 0;
+alter table pass_vault_item add column if not exists two_factor_issuer varchar(128) null;
+alter table pass_vault_item add column if not exists two_factor_account_name varchar(254) null;
+alter table pass_vault_item add column if not exists two_factor_secret_ciphertext varchar(512) null;
+alter table pass_vault_item add column if not exists two_factor_algorithm varchar(16) null;
+alter table pass_vault_item add column if not exists two_factor_digits int null;
+alter table pass_vault_item add column if not exists two_factor_period_seconds int null;
 alter table pass_vault_item modify column secret_ciphertext varchar(512) null;
 update pass_vault_item set scope_type = 'PERSONAL' where scope_type is null or scope_type = '';
 update pass_vault_item set item_type = 'LOGIN' where item_type is null or item_type = '';
+update pass_vault_item set monitor_excluded = 0 where monitor_excluded is null;
 
 create table if not exists authenticator_entry (
     id bigint primary key,
