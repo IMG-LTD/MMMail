@@ -177,7 +177,7 @@ jobs:
 
       - name: Restore dependency-check data
         id: dependency-check-cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: .tools/dependency-check-data
           key: dependency-check-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -198,7 +198,7 @@ jobs:
 
       - name: Save dependency-check data
         if: always()
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: .tools/dependency-check-data
           key: dependency-check-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
